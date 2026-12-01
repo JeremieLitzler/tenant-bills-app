@@ -25,6 +25,13 @@ vi.mock('@/sync/periodsApi', async (importOriginal) => ({
   putPeriodFile,
 }))
 
+// The cached period list is IndexedDB, which flushPromises does not wait for: no cache here.
+vi.mock('@/sync/periodListCopy', () => ({
+  savePeriodIds: async () => {},
+  readPeriodIds: async () => undefined,
+  addPeriodId: async () => {},
+}))
+
 // Mounts the whole app at /, with the real router, session and period state.
 async function mountApp() {
   document.cookie = 'gh_login=JeremieLitzler; Path=/'

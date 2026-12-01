@@ -53,6 +53,7 @@ export const fr = {
     empty: 'Aucune période pour le moment.',
     retry: 'Réessayer',
     error: 'Impossible de charger les périodes. Merci de réessayer.',
+    localList: 'Liste locale affichée.',
     newPeriod: {
       button: 'Nouvelle période',
       refused:

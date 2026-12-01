@@ -29,12 +29,13 @@ import { type PeriodFileProblem, validatePeriodFile } from '@/domain/validatePer
 import {
   getPeriodFile,
   getPeriodSha,
-  listPeriodIds,
   MisconfiguredError,
   NotFoundError,
   putPeriodFile,
 } from '@/sync/periodsApi'
 import { loadPeriodWithCopy } from '@/sync/loadPeriod'
+import { loadPeriodIdsWithCopy } from '@/sync/loadPeriodList'
+import { addPeriodId } from '@/sync/periodListCopy'
 import { readEstimate, removeEstimate, saveEstimate } from '@/sync/estimateCopies'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
 
@@ -87,8 +88,10 @@ async function loadPeriodIds(): Promise<void> {
   // Q7 (#47): nothing here may clear queued edits when the proxy is misconfigured; see #30.
   listStatus.value = 'loading'
   try {
-    periodIds.value = await listPeriodIds()
+    const { ids, fromCopy } = await loadPeriodIdsWithCopy()
+    periodIds.value = ids
     listStatus.value = 'ready'
+    if (fromCopy) useToasts().notify({ level: 'info', message: fr.periods.localList })
   } catch (error) {
     listStatus.value = failureStatus(error)
     notifyLoadFailure(listStatus.value, fr.periods.error)
@@ -180,6 +183,7 @@ async function createPeriod(id: string, values: NewPeriodValues): Promise<void> 
     throw error
   }
   if (!periodIds.value.includes(id)) periodIds.value = [...periodIds.value, id].sort()
+  await addPeriodId(id)
   delete periodEntries.value[id]
 }
 
