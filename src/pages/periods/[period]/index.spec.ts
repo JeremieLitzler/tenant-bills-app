@@ -408,7 +408,7 @@ describe('period page', () => {
 
       const decreasing = cells('waterConsumption.mainMeter')[0]
       expect(decreasing.attributes('data-warning')).toBe('indexBelowPrevious')
-      expect(decreasing.text()).toBe('533,117')
+      expect(decreasing.text()).toBe('533 117')
       // The explanation shows under the cell once it is selected, and only there.
       expect(decreasing.find('[role="status"]').exists()).toBe(false)
       await decreasing.trigger('click')
@@ -422,10 +422,10 @@ describe('period page', () => {
       expect(cells('waterConsumption.mainMeter')[1].attributes('data-warning')).toBeUndefined()
     })
 
-    it('shows the water indexes in m³ and the consumption figures', async () => {
+    it('shows the water indexes in litres and the consumption figures', async () => {
       const { cells } = await openTable()
 
-      expect(cells('waterConsumption.mainMeter')[0].text()).toBe('533,117')
+      expect(cells('waterConsumption.mainMeter')[0].text()).toBe('533 117')
       expect(cells('waterConsumption.deltaMain')[0].text()).toBe('3,117')
       expect(cells('common.startDate')[0].text()).toBe('12/08/2026')
       expect(cells('waterConsumption.bill')[0].text()).toMatch(/^\d+,\d{2}\s€$/)

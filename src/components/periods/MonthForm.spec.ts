@@ -85,7 +85,7 @@ describe('Saisie du mois', () => {
       (l) => `field-${l.id}`,
     )
     expect(shown).toEqual(expected)
-    expect(wrapper.text()).toContain('Compteur général, index actuel (m³)')
+    expect(wrapper.text()).toContain('Compteur général, index actuel (L)')
   })
 
   it('shows the computed figures read-only', async () => {
@@ -95,9 +95,9 @@ describe('Saisie du mois', () => {
     expect(figure.text()).toContain('3,117')
   })
 
-  it('queues a patch on blur, typing a water index in m³ as litres', async () => {
+  it('queues a patch on blur, typing a water index in litres', async () => {
     const { fill } = await openForm()
-    await fill('waterConsumption.mainMeter', '534,5')
+    await fill('waterConsumption.mainMeter', '534500')
     expect(enqueuePatch).toHaveBeenCalledExactlyOnceWith({
       period: '2026-2027',
       month: '2026-09',

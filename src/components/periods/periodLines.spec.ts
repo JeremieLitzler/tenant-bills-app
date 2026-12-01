@@ -65,7 +65,8 @@ describe('parseValue', () => {
     ['electricity.tariffMode', 'nope', undefined],
     ['waterSoftener.description', 'Sel', 'Sel'],
     ['common.tenantBillAdvance', '70,5', 70.5],
-    ['waterConsumption.mainMeter', '1,2345', 1235],
+    ['waterConsumption.mainMeter', '1235', 1235],
+    ['waterConsumption.mainMeter', '1,5', undefined],
     ['common.landlordOccupants', '2,5', undefined],
     ['common.landlordOccupants', '  ', null],
   ])('%s typed "%s" is %j', (id, text, expected) => {
