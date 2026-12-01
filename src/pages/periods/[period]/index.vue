@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import NotFound from '@/components/NotFound.vue'
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 
 import CloseChecklist from '@/components/periods/CloseChecklist.vue'
@@ -27,13 +28,15 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
 </script>
 
 <template>
-  <!-- What a 404 page looks like is #15. -->
   <p v-if="period.status.value === 'loading'" data-testid="period-loading">
     {{ fr.period.loading }}
   </p>
-  <p v-else-if="period.status.value === 'not-found'" data-testid="period-not-found">
-    {{ fr.period.notFound }}
-  </p>
+  <NotFound
+    v-else-if="period.status.value === 'not-found'"
+    :message="fr.period.notFound(route.params.period)"
+    back-to="/"
+    :back-label="fr.notFound.backToPeriods"
+  />
   <!-- The toast tells what failed (usePeriod); the page only offers to load again. -->
   <div v-else-if="period.status.value === 'error' || period.status.value === 'misconfigured'">
     <Button data-testid="period-retry" @click="period.retry()">{{ fr.period.retry }}</Button>

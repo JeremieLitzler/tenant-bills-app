@@ -546,8 +546,22 @@ describe('period page', () => {
       const { wrapper } = await openPeriodPage()
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="period-not-found"]').exists()).toBe(true)
+      expect(wrapper.get('[data-testid="not-found-message"]').text()).toBe(
+        'La période 2026-2027 est introuvable.',
+      )
+      expect(wrapper.get('[data-testid="not-found-back"]').attributes('href')).toBe('/')
       expect(wrapper.find('[data-testid="period-table"]').exists()).toBe(false)
+    })
+
+    it('shows the same page for a malformed period id, without calling the proxy', async () => {
+      getPeriodFile.mockClear()
+      const { wrapper } = await openPeriodPage('/periods/abc')
+      await flushPromises()
+
+      expect(wrapper.get('[data-testid="not-found-message"]').text()).toBe(
+        'La période abc est introuvable.',
+      )
+      expect(getPeriodFile).not.toHaveBeenCalled()
     })
   })
 

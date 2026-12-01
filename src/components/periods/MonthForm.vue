@@ -7,6 +7,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import IconChevronDown from '@/components/icons/IconChevronDown.vue'
 import IconCircleCheck from '@/components/icons/IconCircleCheck.vue'
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
+import NotFound from '@/components/NotFound.vue'
 
 import { Button } from '@/components/ui/button'
 import { useOpenSections } from '@/composables/useOpenSections'
@@ -139,7 +140,12 @@ function answerConfirmReading(yes: boolean) {
 </script>
 
 <template>
-  <p v-if="file && !entry" data-testid="month-not-found">{{ fr.period.month.notFound }}</p>
+  <NotFound
+    v-if="file && !entry"
+    :message="fr.period.month.notFound"
+    :back-to="`/periods/${periodId}`"
+    :back-label="fr.period.month.backToPeriod"
+  />
   <form
     v-else-if="file && entry && monthFigures"
     ref="form"
