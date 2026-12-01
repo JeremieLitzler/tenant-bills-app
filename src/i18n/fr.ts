@@ -60,7 +60,6 @@ export const fr = {
     empty: 'Aucune période pour le moment.',
     retry: 'Réessayer',
     error: 'Impossible de charger les périodes. Merci de réessayer.',
-    localList: 'Liste locale affichée.',
     newPeriod: {
       button: 'Nouvelle période',
       refused:
@@ -133,7 +132,7 @@ export const fr = {
       cancel: 'Annuler',
       failed: 'Impossible de clôturer la période. Merci de réessayer.',
     },
-    localCopy: 'Copie locale affichée.',
+    localCopy: "L'application présente les données sauvegardées sur votre appareil.",
     refresh: {
       button: 'Rafraîchir',
       refreshing: 'Rafraîchissement…',

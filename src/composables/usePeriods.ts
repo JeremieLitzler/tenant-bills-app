@@ -94,7 +94,7 @@ async function loadPeriodIds(): Promise<void> {
     periodIds.value = ids
     listFromCopy.value = fromCopy
     listStatus.value = 'ready'
-    if (fromCopy) useToasts().notify({ level: 'info', message: fr.periods.localList })
+    if (fromCopy) useToasts().notify({ level: 'info', message: fr.period.localCopy })
   } catch (error) {
     listFromCopy.value = false
     listStatus.value = failureStatus(error)
