@@ -61,7 +61,7 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 
 ## PWA
 
-`vite-plugin-pwa` (issue #89, spec F9 #36) makes the app installable and opens its shell offline. Registration type is `prompt`: a new version waits until the landlord clicks "Recharger" in the info toast `UpdatePrompt.vue` raises (issue #90), built on the plugin's `useRegisterSW`; the page is never reloaded by itself.
+`vite-plugin-pwa` (issue #89, spec F9 #36) makes the app installable and opens its shell offline. Registration type is `prompt`: a new version waits until the landlord clicks "Recharger" in the info toast `UpdatePrompt.vue` raises (issue #90), built on the plugin's `useRegisterSW`; the page is never reloaded by itself. `InstallPrompt.vue`, next to it, keeps the browser's `beforeinstallprompt` event and offers "Installer" in a persistent info toast once signed in (issue #204); a `success` toast confirms `appinstalled`. Safari on iOS fires no such event and is not tested: there is no install offer there.
 
 - The service worker precaches the built app shell only: `index.html`, the hashed scripts and styles, the manifest and the icons. There is no runtime caching.
 - Offline data comes from IndexedDB (see "State"), not from the worker. The "signed in" hint is a cookie, so the router guard passes offline.

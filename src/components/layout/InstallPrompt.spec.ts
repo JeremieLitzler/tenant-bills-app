@@ -30,10 +30,12 @@ async function flush() {
 }
 
 beforeEach(() => {
+  document.cookie = 'gh_login=landlord'
   localStorage.clear()
   stubStandalone(false)
 })
 afterEach(() => {
+  document.cookie = 'gh_login=; max-age=0'
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
@@ -48,6 +50,15 @@ describe('InstallPrompt', () => {
     expect(document.querySelector('[data-testid="toast-action"]')?.textContent).toContain(
       'Installer',
     )
+  })
+
+  it('shows nothing while signed out, as on the sign-in page', async () => {
+    document.cookie = 'gh_login=; max-age=0'
+    await mountShellParts()
+    fireInstallable()
+    await flush()
+
+    expect(document.body.textContent).not.toContain("Installez l'application")
   })
 
   it('keeps the browser mini-infobar away', async () => {
