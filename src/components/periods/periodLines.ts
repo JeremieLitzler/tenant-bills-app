@@ -191,36 +191,35 @@ export function isInactiveTariffLine(line: PeriodLine, entry: MonthEntry): boole
 const FORMATS: Record<Exclude<LineKind, 'date' | 'int' | 'text'>, Intl.NumberFormatOptions> = {
   money: { style: 'currency', currency: 'EUR' },
   number: { maximumFractionDigits: 5 },
-  litres: { minimumFractionDigits: 3 },
+  litres: { maximumFractionDigits: 0 },
   m3: { minimumFractionDigits: 3 },
 }
 
-// A value as the table shows it. A water index is stored in litres and shown in m³.
+// A value as the table shows it. A water index is stored and shown in litres, a delta in m³.
 export function formatValue(kind: LineKind, value: string | number): string {
   if (kind === 'date') return String(value).split('-').reverse().join('/')
   if (kind === 'int') return String(value)
   if (kind === 'text')
     return fr.period.table.values[value as keyof typeof fr.period.table.values] ?? String(value)
-  const shown = kind === 'litres' ? Number(value) / 1000 : Number(value)
-  return shown.toLocaleString('fr-FR', FORMATS[kind])
+  return Number(value).toLocaleString('fr-FR', FORMATS[kind])
 }
 
 // Whether the landlord can type in the cell: an input the month's tariff mode reads.
 export const isEditableLine = (line: PeriodLine, entry: MonthEntry) =>
   !line.computed && !isInactiveTariffLine(line, entry)
 
-// The text the editor starts with: as shown, but a water index stays in m³ and a number has no
+// The text the editor starts with: as shown, but a number has no
 // currency or grouping, so what is typed parses back.
 export function editText(line: PeriodLine, value: string | number | undefined): string {
   if (value === undefined) return ''
   if (line.kind === 'date' || line.kind === 'int' || line.kind === 'text') {
     return formatValue(line.kind, value)
   }
-  return String(line.kind === 'litres' ? Number(value) / 1000 : value).replace('.', ',')
+  return String(value).replace('.', ',')
 }
 
 // The value a typed text stands for: `null` for an empty text (removes the value), `undefined` for
-// a text that is not a valid value (nothing is saved). A water index typed in m³ becomes litres.
+// a text that is not a valid value (nothing is saved). A water index is whole litres.
 export function parseValue(line: PeriodLine, text: string): string | number | null | undefined {
   const typed = text.trim()
   if (typed === '') return null
@@ -238,7 +237,7 @@ export function parseValue(line: PeriodLine, text: string): string | number | nu
   if (line.kind === 'int') return /^\d+$/.test(typed) ? Number(typed) : undefined
   const number = Number(typed.replace(',', '.'))
   if (!Number.isFinite(number)) return undefined
-  return line.kind === 'litres' ? Math.round(number * 1000) : number
+  return line.kind === 'litres' && !Number.isInteger(number) ? undefined : number
 }
 
 // The text a form field starts with. A date keeps the stored "YYYY-MM-DD", which a native date
