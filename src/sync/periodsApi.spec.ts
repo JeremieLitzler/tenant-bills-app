@@ -27,9 +27,7 @@ describe('listPeriodIds', () => {
 
     await listPeriodIds()
 
-    expect(fetchStub).toHaveBeenCalledWith('/.netlify/functions/github-api-proxy?path=periods', {
-      signal: undefined,
-    })
+    expect(fetchStub).toHaveBeenCalledWith('/.netlify/functions/github-api-proxy?path=periods')
   })
 
   it('returns the period identifiers, sorted, from the period files only', async () => {
@@ -144,9 +142,7 @@ describe('getPeriodSha', () => {
 
     expect(await getPeriodSha('2026-2027')).toBe('sha-new')
     expect(fetchStub).toHaveBeenCalledTimes(1)
-    expect(fetchStub).toHaveBeenCalledWith('/.netlify/functions/github-api-proxy?path=periods', {
-      signal: undefined,
-    })
+    expect(fetchStub).toHaveBeenCalledWith('/.netlify/functions/github-api-proxy?path=periods')
   })
 
   it('throws NotFoundError when the period is not listed', async () => {

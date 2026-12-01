@@ -35,15 +35,12 @@ import {
 } from '@/sync/periodsApi'
 import { loadPeriodWithCopy } from '@/sync/loadPeriod'
 import { loadPeriodIdsWithCopy } from '@/sync/loadPeriodList'
-import { addPeriodId, readPeriodIds } from '@/sync/periodListCopy'
+import { addPeriodId } from '@/sync/periodListCopy'
 import { readEstimate, removeEstimate, saveEstimate } from '@/sync/estimateCopies'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
 
 // "Se déconnecter" confirms with the real count of queued edits.
 useSession().setPendingCountSource(() => pendingCount.value)
-
-// How long the first load of the list waits before offering the local copy.
-const SLOW_LIST_MS = 3000
 
 type ListStatus = 'idle' | 'loading' | 'ready' | 'error' | 'misconfigured'
 
@@ -87,41 +84,13 @@ function notifyLoadFailure(status: 'error' | 'misconfigured', message: string): 
   useToasts().notify(status === 'misconfigured' ? misconfiguredToast : { level: 'error', message })
 }
 
-// Issue #207: after 3 seconds, and only when a copy exists, a warning toast lets the landlord stop
-// waiting: its button aborts `controller`, which rejects the request so the copy is shown. No hard
-// timeout. Returns what ends the offer: it drops the toast and cancels it if still waiting.
-function offerLocalListWhenSlow(controller: AbortController): () => void {
-  const { notify, dismiss } = useToasts()
-  let ended = false
-  let toastId: number | undefined
-  const timer = setTimeout(async () => {
-    if (!(await readPeriodIds()) || ended) return
-    toastId = notify({
-      level: 'warning',
-      message: fr.periods.slowNetwork,
-      action: { label: fr.periods.showLocalList, onClick: () => controller.abort() },
-    })
-  }, SLOW_LIST_MS)
-  return () => {
-    ended = true
-    clearTimeout(timer)
-    if (toastId !== undefined) dismiss(toastId)
-  }
-}
-
 // Reads the periods folder through the proxy. A 401 ends the session (the app shell then
-// redirects to the sign-in page); the state itself never redirects. A call while another is
-// pending is ignored: the pending one owns the slow-request toast.
+// redirects to the sign-in page); the state itself never redirects.
 async function loadPeriodIds(): Promise<void> {
-  if (listStatus.value === 'loading') return
   // Q7 (#47): nothing here may clear queued edits when the proxy is misconfigured; see #30.
   listStatus.value = 'loading'
-  const controller = new AbortController()
-  // Every load offers it, a reload too: the list page shows only "Chargement…" while loading, so the
-  // copy is hidden then even when a previous load showed it.
-  const endOffer = offerLocalListWhenSlow(controller)
   try {
-    const { ids, fromCopy } = await loadPeriodIdsWithCopy(controller.signal)
+    const { ids, fromCopy } = await loadPeriodIdsWithCopy()
     periodIds.value = ids
     listFromCopy.value = fromCopy
     listStatus.value = 'ready'
@@ -131,8 +100,6 @@ async function loadPeriodIds(): Promise<void> {
     listStatus.value = failureStatus(error)
     notifyLoadFailure(listStatus.value, fr.periods.error)
     expireOnUnauthorized(error)
-  } finally {
-    endOffer?.()
   }
 }
 

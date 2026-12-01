@@ -34,14 +34,10 @@ export const misconfiguredToast: ToastInput = {
 const queue = ref<Toast[]>([])
 let nextId = 1
 
-// A message already waiting or on screen is not shown again, whatever its level. Returns the id of
-// the toast showing the message, for `dismiss`.
-function notify(input: ToastInput): number {
-  const shown = queue.value.find((toast) => toast.message === input.message)
-  if (shown) return shown.id
-  const id = nextId++
-  queue.value.push({ ...input, id })
-  return id
+// A message already waiting or on screen is not shown again, whatever its level.
+function notify(input: ToastInput): void {
+  if (queue.value.some((toast) => toast.message === input.message)) return
+  queue.value.push({ ...input, id: nextId++ })
 }
 
 function dismiss(id: number): void {

@@ -1,12 +1,11 @@
 import { IDBFactory } from 'fake-indexeddb'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { effectScope, type MaybeRefOrGetter, ref } from 'vue'
 
-import { readPeriodIds } from '@/sync/periodListCopy'
 import { completeMonth, validPeriodJson } from '@tests/helpers/periodFile'
 
-const listPeriodIds = vi.fn<(signal?: AbortSignal) => Promise<string[]>>()
+const listPeriodIds = vi.fn<() => Promise<string[]>>()
 const getPeriodSha = vi.fn<(id: string) => Promise<string>>()
 const pendingCountFor = vi.fn<(id: string) => number>(() => 0)
 const putPeriodFile = vi.fn<(...args: unknown[]) => Promise<string>>()
@@ -130,144 +129,6 @@ describe('usePeriods, period list', () => {
     expect(periods.listStatus.value).toBe('ready')
     const { useToasts } = await import('./useToasts')
     expect(useToasts().toasts.value.map((t) => t.message)).toContain('Liste locale affichée.')
-  })
-
-  describe('a slow request (issue #207)', () => {
-    // A request that never answers, rejected only when its signal aborts.
-    const hang = () =>
-      listPeriodIds.mockImplementationOnce(
-        (signal) =>
-          new Promise((_resolve, reject) =>
-            signal?.addEventListener('abort', () => reject(signal.reason)),
-          ),
-      )
-    // Past the delay, then past the cache read the timer starts (real IndexedDB, not faked).
-    const waitPastDelay = async (ms = 10000) => {
-      await vi.advanceTimersByTimeAsync(ms)
-      await readPeriodIds()
-      await vi.advanceTimersByTimeAsync(0)
-    }
-    const warnings = async () => {
-      const { useToasts } = await import('./useToasts')
-      return useToasts().toasts.value.filter((t) => t.level === 'warning')
-    }
-
-    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
-    afterEach(() => vi.useRealTimers())
-
-    it('offers the local copy after 3 seconds, not before', async () => {
-      listPeriodIds.mockResolvedValueOnce(['2025-2026'])
-      const { periods } = await loadPeriods()
-      await periods.loadPeriodIds()
-      hang()
-
-      void periods.loadPeriodIds()
-      await vi.advanceTimersByTimeAsync(2999)
-      expect(await warnings()).toEqual([])
-      await vi.advanceTimersByTimeAsync(1)
-      await vi.waitFor(async () => expect(await warnings()).toHaveLength(1))
-
-      expect((await warnings())[0]).toMatchObject({
-        message: 'Le réseau répond lentement.',
-        action: { label: 'Afficher la copie locale' },
-      })
-    })
-
-    it('ignores a second load while the first is pending, so its toast stays', async () => {
-      listPeriodIds.mockResolvedValueOnce(['2025-2026'])
-      const { periods } = await loadPeriods()
-      await periods.loadPeriodIds()
-      let finish: (ids: string[]) => void = () => {}
-      listPeriodIds.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
-      const loading = periods.loadPeriodIds()
-      await vi.advanceTimersByTimeAsync(3000)
-      await vi.waitFor(async () => expect(await warnings()).toHaveLength(1))
-
-      await periods.loadPeriodIds()
-
-      expect(listPeriodIds).toHaveBeenCalledTimes(2)
-      expect(await warnings()).toHaveLength(1)
-      finish(['2025-2026'])
-      await loading
-    })
-
-    it('shows the copy and drops the warning when the landlord stops waiting', async () => {
-      listPeriodIds.mockResolvedValueOnce(['2025-2026'])
-      const { periods } = await loadPeriods()
-      await periods.loadPeriodIds()
-      hang()
-      const loading = periods.loadPeriodIds()
-      await vi.advanceTimersByTimeAsync(3000)
-      await vi.waitFor(async () => expect(await warnings()).toHaveLength(1))
-
-      ;(await warnings())[0].action!.onClick()
-      await loading
-
-      expect(periods.periodIds.value).toEqual(['2025-2026'])
-      expect(periods.listStatus.value).toBe('ready')
-      expect(await warnings()).toEqual([])
-      const { useToasts } = await import('./useToasts')
-      expect(useToasts().toasts.value.map((t) => t.message)).toContain('Liste locale affichée.')
-    })
-
-    it('drops the warning when the network answers after it showed', async () => {
-      listPeriodIds.mockResolvedValueOnce(['2025-2026'])
-      const { periods } = await loadPeriods()
-      await periods.loadPeriodIds()
-      let finish: (ids: string[]) => void = () => {}
-      listPeriodIds.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
-      const loading = periods.loadPeriodIds()
-      await vi.advanceTimersByTimeAsync(3000)
-      await vi.waitFor(async () => expect(await warnings()).toHaveLength(1))
-
-      finish(['2025-2026', '2026-2027'])
-      await loading
-
-      expect(await warnings()).toEqual([])
-      expect(periods.periodIds.value).toEqual(['2025-2026', '2026-2027'])
-    })
-
-    it('shows no warning when the network answers within 3 seconds', async () => {
-      listPeriodIds.mockResolvedValueOnce(['2025-2026'])
-      const { periods } = await loadPeriods()
-      await periods.loadPeriodIds()
-      listPeriodIds.mockResolvedValueOnce(['2025-2026'])
-
-      await periods.loadPeriodIds()
-      await waitPastDelay(5000)
-
-      expect(await warnings()).toEqual([])
-    })
-
-    it('offers nothing while there is no local copy', async () => {
-      const { periods } = await loadPeriods()
-      hang()
-
-      void periods.loadPeriodIds()
-      await waitPastDelay()
-
-      expect(await warnings()).toEqual([])
-      expect(periods.listStatus.value).toBe('loading')
-    })
-
-    // The list page shows only "Chargement…" while loading, so the copy is hidden on a reload too:
-    // coming back to the list after a cancel (or back online) must offer it again.
-    it('offers the copy again on a reload after the copy was shown', async () => {
-      listPeriodIds.mockResolvedValueOnce(['2025-2026']).mockRejectedValueOnce(new Error('offline'))
-      const { periods } = await loadPeriods()
-      await periods.loadPeriodIds()
-      await periods.loadPeriodIds() // fails: the copy is shown
-      hang()
-
-      const loading = periods.loadPeriodIds() // back on the list page
-      await waitPastDelay(3000)
-      await vi.waitFor(async () => expect(await warnings()).toHaveLength(1))
-
-      ;(await warnings())[0].action!.onClick()
-      await loading
-      expect(periods.periodIds.value).toEqual(['2025-2026'])
-      expect(periods.listStatus.value).toBe('ready')
-    })
   })
 
   it('reports an error on a failure, and keeps the session', async () => {
