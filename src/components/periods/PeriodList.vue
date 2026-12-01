@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
 import NewPeriod from '@/components/periods/NewPeriod.vue'
 import PeriodListItem from '@/components/periods/PeriodListItem.vue'
 import { Button } from '@/components/ui/button'
+import { useOnline } from '@/composables/useOnline'
 import { usePeriods } from '@/composables/usePeriods'
 import { fr } from '@/i18n/fr'
 
 const periods = usePeriods()
+const { online } = useOnline()
 
 onMounted(() => {
   void periods.loadPeriodIds()
+})
+
+// A cached list is reloaded once the network is back (issue #155).
+watch(online, (isOnline) => {
+  if (isOnline && periods.listFromCopy.value) void periods.loadPeriodIds()
 })
 </script>
 

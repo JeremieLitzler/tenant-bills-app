@@ -46,6 +46,8 @@ type ListStatus = 'idle' | 'loading' | 'ready' | 'error' | 'misconfigured'
 
 const periodIds = ref<string[]>([])
 const listStatus = ref<ListStatus>('idle')
+// The list on screen is the cached one, so the list page reloads it when the network is back.
+const listFromCopy = ref(false)
 
 type PeriodStatus = 'loading' | 'ready' | 'not-found' | 'error' | 'misconfigured'
 
@@ -90,9 +92,11 @@ async function loadPeriodIds(): Promise<void> {
   try {
     const { ids, fromCopy } = await loadPeriodIdsWithCopy()
     periodIds.value = ids
+    listFromCopy.value = fromCopy
     listStatus.value = 'ready'
     if (fromCopy) useToasts().notify({ level: 'info', message: fr.periods.localList })
   } catch (error) {
+    listFromCopy.value = false
     listStatus.value = failureStatus(error)
     notifyLoadFailure(listStatus.value, fr.periods.error)
     expireOnUnauthorized(error)
@@ -456,6 +460,7 @@ export function usePeriods() {
   return {
     periodIds: readonly(periodIds),
     listStatus: readonly(listStatus),
+    listFromCopy: readonly(listFromCopy),
     loadPeriodIds,
     createPeriod,
     previousBlocksNew,
