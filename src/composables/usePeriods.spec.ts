@@ -128,7 +128,9 @@ describe('usePeriods, period list', () => {
     expect(periods.periodIds.value).toEqual(['2025-2026'])
     expect(periods.listStatus.value).toBe('ready')
     const { useToasts } = await import('./useToasts')
-    expect(useToasts().toasts.value.map((t) => t.message)).toContain('Liste locale affichée.')
+    expect(useToasts().toasts.value.map((t) => t.message)).toContain(
+      "L'application présente les données sauvegardées sur votre appareil.",
+    )
   })
 
   it('reports an error on a failure, and keeps the session', async () => {
@@ -236,7 +238,10 @@ describe('usePeriod', () => {
     expect(period.sha.value).toBe('copy-sha')
     expect(period.file.value?.months[0].internet.billedAmount).toBe(42)
     expect(useToasts().toasts.value).toMatchObject([
-      { level: 'info', message: 'Copie locale affichée.' },
+      {
+        level: 'info',
+        message: "L'application présente les données sauvegardées sur votre appareil.",
+      },
     ])
   })
 
