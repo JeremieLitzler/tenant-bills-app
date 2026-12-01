@@ -2,9 +2,10 @@
 // Offers to install the app, as a persistent info toast with an "Installer" button, then confirms
 // with a success toast. Chromium-based browsers only: iOS Safari never fires `beforeinstallprompt`.
 // Closing the offer, or declining the browser dialog, is remembered so it never comes back.
-// Renders nothing itself.
+// The event is kept from the first page, but the offer shows only once signed in. Renders nothing itself.
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 
+import { useSession } from '@/composables/useSession'
 import { useToasts } from '@/composables/useToasts'
 import { fr } from '@/i18n/fr'
 
@@ -15,15 +16,15 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISSED_KEY = 'install-prompt-dismissed'
 
 const { toasts, notify, dismiss } = useToasts()
+const { isSignedIn } = useSession()
 let installEvent: BeforeInstallPromptEvent | undefined
 
 function offerShown() {
   return toasts.value.find((toast) => toast.message === fr.installApp.message)
 }
 
-function onInstallable(event: Event) {
-  event.preventDefault() // the browser's own mini-infobar stays away
-  installEvent = event as BeforeInstallPromptEvent
+function offer() {
+  if (!installEvent || !isSignedIn.value) return
   if (window.matchMedia('(display-mode: standalone)').matches) return
   if (localStorage.getItem(DISMISSED_KEY)) return
   notify({
@@ -34,11 +35,19 @@ function onInstallable(event: Event) {
   })
 }
 
+function onInstallable(event: Event) {
+  event.preventDefault() // the browser's own mini-infobar stays away
+  installEvent = event as BeforeInstallPromptEvent
+  offer()
+}
+
 function onInstalled() {
   const offer = offerShown()
   if (offer) dismiss(offer.id)
   notify({ level: 'success', message: fr.installApp.installed })
 }
+
+watch(isSignedIn, offer)
 
 // The offer leaving the screen, by its close button or by "Installer", means it was dealt with.
 watch(offerShown, (offer, wasShown) => {
