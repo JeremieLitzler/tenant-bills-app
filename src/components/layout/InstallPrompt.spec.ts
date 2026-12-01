@@ -36,6 +36,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   document.cookie = 'gh_login=; max-age=0'
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
@@ -109,6 +110,24 @@ describe('InstallPrompt', () => {
     await flush()
 
     expect(document.body.textContent).not.toContain("Installez l'application")
+  })
+
+  it('tells the landlord when the browser refuses to read or write the storage', async () => {
+    const refuse = () => {
+      throw new Error('blocked')
+    }
+    vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse })
+    await mountShellParts()
+    fireInstallable()
+    await flush()
+    expect(document.body.textContent).toContain(
+      'Votre navigateur ne permet pas de stockage temporaire',
+    )
+    expect(document.body.textContent).toContain("Installez l'application")
+
+    document.querySelector<HTMLButtonElement>('[data-testid="toast-action"]')!.click()
+    await flush()
+    expect(document.querySelectorAll('[data-level="warning"]')).toHaveLength(1)
   })
 
   it('does not show again after the browser dialog was declined', async () => {

@@ -19,8 +19,10 @@ export const fr = {
     reload: 'Recharger',
   },
   installApp: {
-    message: "Installez l'application sur cet appareil pour l'ouvrir plus vite et l'utiliser hors ligne.",
+    message:
+      "Installez l'application sur cet appareil pour l'ouvrir plus vite et l'utiliser hors ligne.",
     install: 'Installer',
+    storageUnavailable: 'Votre navigateur ne permet pas de stockage temporaire',
     installed: "L'application est installée. Chaque page visitée sera disponible hors ligne.",
   },
   toast: {

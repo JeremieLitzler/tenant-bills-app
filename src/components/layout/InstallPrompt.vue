@@ -19,6 +19,28 @@ const { toasts, notify, dismiss } = useToasts()
 const { isSignedIn } = useSession()
 let installEvent: BeforeInstallPromptEvent | undefined
 
+// The browser can refuse storage (private window, blocked site data): say so instead of failing silently.
+function storageFailed() {
+  notify({ level: 'warning', message: fr.installApp.storageUnavailable })
+}
+
+function wasDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) !== null
+  } catch {
+    storageFailed()
+    return false
+  }
+}
+
+function rememberDismissed() {
+  try {
+    localStorage.setItem(DISMISSED_KEY, '1')
+  } catch {
+    storageFailed()
+  }
+}
+
 function offerShown() {
   return toasts.value.find((toast) => toast.message === fr.installApp.message)
 }
@@ -26,7 +48,7 @@ function offerShown() {
 function offer() {
   if (!installEvent || !isSignedIn.value) return
   if (window.matchMedia('(display-mode: standalone)').matches) return
-  if (localStorage.getItem(DISMISSED_KEY)) return
+  if (wasDismissed()) return
   notify({
     level: 'info',
     message: fr.installApp.message,
@@ -51,7 +73,7 @@ watch(isSignedIn, offer)
 
 // The offer leaving the screen, by its close button or by "Installer", means it was dealt with.
 watch(offerShown, (offer, wasShown) => {
-  if (wasShown && !offer) localStorage.setItem(DISMISSED_KEY, '1')
+  if (wasShown && !offer) rememberDismissed()
 })
 
 onMounted(() => {
