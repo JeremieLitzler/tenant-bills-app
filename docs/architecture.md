@@ -78,6 +78,7 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 - `/periods/[period]`: period table, `[period]` as `2026-2027`.
 - `/periods/[period]/months/[month]`: "Saisie du mois", `[month]` as `2026-10`, the period file's own month identifier.
 - `/periods/[period]/settlement`: settlement view.
+- Any other path: `src/pages/[...path].vue`, the shared `NotFound` component ("Page introuvable." and a link "Retour à la liste des périodes" to `/`), never a redirect. It is not public, so a signed-out visitor signs in first (#15, `docs/grillings/2026-12-01-404-navigation-errors/GRILLING-SUMMARY.md`). An unknown period or month reuses `NotFound` with its own message and link (#219, #220).
 
 One global `router.beforeEach` guard requires a session on every route unless the page declares `meta: { public: true }`. Without a session, it redirects to `/sign-in?redirect=<path>`. A signed-in visitor who opens `/sign-in` is sent to `redirect` (or `/`), unless the page has an error to show. After the OAuth round trip, the callback function redirects straight to the asked page, so the sign-in page is only a button and the error messages.
 
