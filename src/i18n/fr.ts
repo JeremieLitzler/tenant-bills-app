@@ -14,7 +14,7 @@ export const fr = {
       "L'application n'est pas configurée correctement. Consultez les journaux des fonctions Netlify.",
     netlifyLink: 'Ouvrir Netlify',
   },
-  update: {
+  updatePwa: {
     message: 'Nouvelle version disponible. Vos modifications en attente sont conservées.',
     reload: 'Recharger',
   },
