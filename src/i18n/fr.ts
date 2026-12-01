@@ -15,7 +15,7 @@ export const fr = {
     netlifyLink: 'Ouvrir Netlify',
   },
   update: {
-    message: 'Nouvelle version disponible',
+    message: 'Nouvelle version disponible. Vos modifications en attente sont conservées.',
     reload: 'Recharger',
   },
   toast: {

@@ -12,6 +12,10 @@ export interface ToastInput {
   // Already translated, from src/i18n/fr.ts.
   message: string
   link?: { href: string; label: string }
+  // A button that runs `onClick`; the toast closes after it.
+  action?: { label: string; onClick: () => void }
+  // Stays until closed or acted on, even at the info level (no 5 second timer).
+  persistent?: boolean
 }
 
 export interface Toast extends ToastInput {

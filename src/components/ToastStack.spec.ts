@@ -63,4 +63,25 @@ describe('ToastStack', () => {
       ['warning', 'error'],
     )
   })
+
+  it('keeps a persistent info toast, and its action button runs and closes it', async () => {
+    vi.useFakeTimers()
+    const { wrapper, toasts } = await mountStack()
+    const onClick = vi.fn()
+    toasts.notify({
+      level: 'info',
+      message: 'i',
+      persistent: true,
+      action: { label: 'Go', onClick },
+    })
+    await nextTick()
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(wrapper.findAll('[data-testid="toast"]')).toHaveLength(1)
+
+    await wrapper.get('[data-testid="toast-action"]').trigger('click')
+
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(toasts.toasts.value).toEqual([])
+  })
 })

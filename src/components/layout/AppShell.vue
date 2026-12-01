@@ -35,7 +35,7 @@ watch(session.isSignedIn, (signedIn) => {
         </button>
       </p>
     </header>
-    <UpdatePrompt class="mx-4 mt-3" />
+    <UpdatePrompt />
     <main class="flex-1 px-4 py-6">
       <SyncBadge v-if="session.isSignedIn.value" />
       <slot />
