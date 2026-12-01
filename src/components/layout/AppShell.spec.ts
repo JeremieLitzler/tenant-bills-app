@@ -66,4 +66,18 @@ describe('AppShell, session end', () => {
     const { wrapper } = await mountShell('/')
     expect(wrapper.get('[data-testid="app-name"]').attributes('href')).toBe('/')
   })
+
+  it('puts the app icon left of the app name, named for screen readers on mobile', async () => {
+    const { wrapper } = await mountShell('/')
+    const link = wrapper.get('[data-testid="app-name"]')
+
+    expect(link.find('img').exists()).toBe(true)
+    expect(link.text()).toBe('Factures Locataire Simplifiées')
+    expect(link.attributes('aria-label')).toBe('Factures Locataire Simplifiées')
+  })
+
+  it('keeps "Se déconnecter" reachable by name when only its icon shows on mobile', async () => {
+    const { wrapper } = await mountShell('/')
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Se déconnecter')
+  })
 })
