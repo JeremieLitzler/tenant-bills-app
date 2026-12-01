@@ -17,9 +17,9 @@ watch(
     if (!waiting) return
     notify({
       level: 'info',
-      message: fr.update.message,
+      message: fr.updatePwa.message,
       persistent: true,
-      action: { label: fr.update.reload, onClick: () => void updateServiceWorker(true) },
+      action: { label: fr.updatePwa.reload, onClick: () => void updateServiceWorker(true) },
     })
   },
   { immediate: true },
