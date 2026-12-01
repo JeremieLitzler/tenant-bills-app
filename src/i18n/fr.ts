@@ -14,6 +14,10 @@ export const fr = {
       "L'application n'est pas configurée correctement. Consultez les journaux des fonctions Netlify.",
     netlifyLink: 'Ouvrir Netlify',
   },
+  notFound: {
+    page: 'Page introuvable.',
+    backToPeriods: 'Retour à la liste des périodes',
+  },
   updatePwa: {
     message: 'Nouvelle version disponible. Vos modifications en attente sont conservées.',
     reload: 'Recharger',

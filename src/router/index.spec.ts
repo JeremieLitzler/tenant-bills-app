@@ -1,4 +1,6 @@
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { RouterView } from 'vue-router'
 
 async function loadRouter(signedInAs?: string) {
   vi.resetModules()
@@ -68,5 +70,40 @@ describe('route guard', () => {
     await router.push('/sign-in?error=failed')
 
     expect(router.currentRoute.value.path).toBe('/sign-in')
+  })
+})
+
+describe('unknown path', () => {
+  it('shows the not-found page, with a link to the period list, to a signed-in visitor', async () => {
+    const router = await loadRouter('JeremieLitzler')
+    const wrapper = mount(RouterView, { global: { plugins: [router] } })
+
+    await router.push('/foo')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/foo')
+    expect(wrapper.find('[data-testid="not-found-message"]').text()).toBe('Page introuvable.')
+    const link = wrapper.find('a[data-testid="not-found-back"]')
+    expect(link.text()).toBe('Retour à la liste des périodes')
+    expect(link.attributes('href')).toBe('/')
+  })
+
+  it('shows it for a nested unknown path too', async () => {
+    const router = await loadRouter('JeremieLitzler')
+    const wrapper = mount(RouterView, { global: { plugins: [router] } })
+
+    await router.push('/periods/2026-2027/months/2026-09/nothing')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="not-found-back"]').exists()).toBe(true)
+  })
+
+  it('sends a signed-out visitor to sign-in first, remembering the path', async () => {
+    const router = await loadRouter()
+
+    await router.push('/foo')
+
+    expect(router.currentRoute.value.path).toBe('/sign-in')
+    expect(router.currentRoute.value.query.redirect).toBe('/foo')
   })
 })
