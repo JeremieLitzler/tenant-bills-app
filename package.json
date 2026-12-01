@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:build": "vitest run -c vitest.build.config.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -45,6 +46,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.3.7",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.0",
     "vue-tsc": "^3.3.14"
   }
