@@ -173,6 +173,24 @@ describe('usePeriods, period list', () => {
       })
     })
 
+    it('ignores a second load while the first is pending, so its toast stays', async () => {
+      listPeriodIds.mockResolvedValueOnce(['2025-2026'])
+      const { periods } = await loadPeriods()
+      await periods.loadPeriodIds()
+      let finish: (ids: string[]) => void = () => {}
+      listPeriodIds.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+      const loading = periods.loadPeriodIds()
+      await vi.advanceTimersByTimeAsync(3000)
+      await vi.waitFor(async () => expect(await warnings()).toHaveLength(1))
+
+      await periods.loadPeriodIds()
+
+      expect(listPeriodIds).toHaveBeenCalledTimes(2)
+      expect(await warnings()).toHaveLength(1)
+      finish(['2025-2026'])
+      await loading
+    })
+
     it('shows the copy and drops the warning when the landlord stops waiting', async () => {
       listPeriodIds.mockResolvedValueOnce(['2025-2026'])
       const { periods } = await loadPeriods()

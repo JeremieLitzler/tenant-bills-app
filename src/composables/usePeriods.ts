@@ -87,43 +87,51 @@ function notifyLoadFailure(status: 'error' | 'misconfigured', message: string): 
   useToasts().notify(status === 'misconfigured' ? misconfiguredToast : { level: 'error', message })
 }
 
+// Issue #207: after 3 seconds, and only when a copy exists, a warning toast lets the landlord stop
+// waiting: its button aborts `controller`, which rejects the request so the copy is shown. No hard
+// timeout. Returns what ends the offer: it drops the toast and cancels it if still waiting.
+function offerLocalListWhenSlow(controller: AbortController): () => void {
+  const { notify, dismiss } = useToasts()
+  let ended = false
+  let toastId: number | undefined
+  const timer = setTimeout(async () => {
+    if (!(await readPeriodIds()) || ended) return
+    toastId = notify({
+      level: 'warning',
+      message: fr.periods.slowNetwork,
+      action: { label: fr.periods.showLocalList, onClick: () => controller.abort() },
+    })
+  }, SLOW_LIST_MS)
+  return () => {
+    ended = true
+    clearTimeout(timer)
+    if (toastId !== undefined) dismiss(toastId)
+  }
+}
+
 // Reads the periods folder through the proxy. A 401 ends the session (the app shell then
-// redirects to the sign-in page); the state itself never redirects.
+// redirects to the sign-in page); the state itself never redirects. A call while another is
+// pending is ignored: the pending one owns the slow-request toast.
 async function loadPeriodIds(): Promise<void> {
+  if (listStatus.value === 'loading') return
   // Q7 (#47): nothing here may clear queued edits when the proxy is misconfigured; see #30.
   listStatus.value = 'loading'
-  const { notify, dismiss } = useToasts()
   const controller = new AbortController()
-  let settled = false
-  let slowToastId: number | undefined
-  // Issue #207: after 3 seconds on the first load, and only when a copy exists, the landlord may
-  // stop waiting; the abort rejects the request and the copy is shown. No hard timeout.
   // A reload with the copy already on screen (`listFromCopy`) has nothing to offer.
-  const slowTimer = listFromCopy.value
-    ? undefined
-    : setTimeout(async () => {
-        if (!(await readPeriodIds()) || settled) return
-        slowToastId = notify({
-          level: 'warning',
-          message: fr.periods.slowNetwork,
-          action: { label: fr.periods.showLocalList, onClick: () => controller.abort() },
-        })
-      }, SLOW_LIST_MS)
+  const endOffer = listFromCopy.value ? undefined : offerLocalListWhenSlow(controller)
   try {
     const { ids, fromCopy } = await loadPeriodIdsWithCopy(controller.signal)
     periodIds.value = ids
     listFromCopy.value = fromCopy
     listStatus.value = 'ready'
-    if (fromCopy) notify({ level: 'info', message: fr.periods.localList })
+    if (fromCopy) useToasts().notify({ level: 'info', message: fr.periods.localList })
   } catch (error) {
     listFromCopy.value = false
     listStatus.value = failureStatus(error)
     notifyLoadFailure(listStatus.value, fr.periods.error)
     expireOnUnauthorized(error)
   } finally {
-    settled = true
-    clearTimeout(slowTimer)
-    if (slowToastId !== undefined) dismiss(slowToastId)
+    endOffer?.()
   }
 }
 
