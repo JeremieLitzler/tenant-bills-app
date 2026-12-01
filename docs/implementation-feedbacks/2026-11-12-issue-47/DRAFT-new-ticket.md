@@ -3,6 +3,7 @@ Title: A data repo or branch or folder or files that does not exist is not repor
 Context: found while testing #47 with `netlify dev`. A well-formed but wrong `DATA_REPO` or `DATA_BRANCH` makes GitHub answer 404 on the periods folder. #44 and `docs/architecture.md` (State section) read every 404 on the list as "the folder does not exist yet", so the page says "Aucune période pour le moment." and hides the configuration problem.
 
 What GitHub answers (Contents API, checked read-only):
+
 - Missing branch: 404, message "No commit found for the ref <branch>".
 - Missing repo: 404, message "Not Found".
 - Missing folder or file: 404, message "Not Found" (same as a missing repo; a repo the token cannot see also looks the same).
