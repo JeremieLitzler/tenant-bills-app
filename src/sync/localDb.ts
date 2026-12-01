@@ -1,13 +1,14 @@
 // The IndexedDB database behind the patch queue and the period copies. Vue-free. Version 2 added
-// the `period-copies` store, version 3 the `estimates` store; an upgrade keeps the other stores untouched.
+// the `period-copies` store, version 3 the `estimates` store, version 4 the `period-list` store; an upgrade keeps the other stores untouched.
 const DB_NAME = 'tenant-bills'
 export const QUEUE_STORE = 'patch-queue'
 export const COPY_STORE = 'period-copies'
 export const ESTIMATE_STORE = 'estimates'
+export const LIST_STORE = 'period-list'
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 3)
+    const request = indexedDB.open(DB_NAME, 4)
     request.onupgradeneeded = () => {
       const db = request.result
       if (!db.objectStoreNames.contains(QUEUE_STORE)) {
@@ -18,6 +19,9 @@ function open(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(ESTIMATE_STORE)) {
         db.createObjectStore(ESTIMATE_STORE, { keyPath: 'key' })
+      }
+      if (!db.objectStoreNames.contains(LIST_STORE)) {
+        db.createObjectStore(LIST_STORE, { keyPath: 'key' })
       }
     }
     request.onsuccess = () => resolve(request.result)

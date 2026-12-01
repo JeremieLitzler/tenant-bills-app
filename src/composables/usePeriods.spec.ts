@@ -1,3 +1,4 @@
+import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { effectScope, type MaybeRefOrGetter, ref } from 'vue'
@@ -58,6 +59,7 @@ async function loadPeriods(signedInAs = 'JeremieLitzler') {
 
 beforeEach(() => {
   listPeriodIds.mockReset()
+  indexedDB = new IDBFactory() // the cached period list must not leak between tests
   getPeriodFile.mockReset()
   getPeriodSha.mockReset()
   pendingCountFor.mockReset()
@@ -114,6 +116,19 @@ describe('usePeriods, period list', () => {
 
     expect(periods.periodIds.value).toEqual([])
     expect(periods.listStatus.value).toBe('ready')
+  })
+
+  it('shows the cached list with an info toast when the list cannot be read', async () => {
+    listPeriodIds.mockResolvedValueOnce(['2025-2026']).mockRejectedValueOnce(new Error('offline'))
+    const { periods } = await loadPeriods()
+    await periods.loadPeriodIds()
+
+    await periods.loadPeriodIds()
+
+    expect(periods.periodIds.value).toEqual(['2025-2026'])
+    expect(periods.listStatus.value).toBe('ready')
+    const { useToasts } = await import('./useToasts')
+    expect(useToasts().toasts.value.map((t) => t.message)).toContain('Liste locale affichée.')
   })
 
   it('reports an error on a failure, and keeps the session', async () => {
