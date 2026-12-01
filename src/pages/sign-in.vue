@@ -33,7 +33,7 @@ onMounted(() => {
 
 <template>
   <section class="mx-auto flex max-w-sm flex-col gap-4">
-    <h1 class="text-2xl font-semibold">{{ fr.signIn.title }}</h1>
+    <h1 class="text-center text-2xl font-semibold">{{ fr.signIn.title }}</h1>
     <Button @click="session.signIn(redirect)">{{ fr.signIn.button }}</Button>
   </section>
 </template>
