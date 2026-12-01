@@ -46,9 +46,8 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
             ><span aria-hidden="true">&lt;</span> {{ fr.period.back }}</Button
           >
           <h1 class="text-2xl font-semibold">{{ period.file.value?.periodName }}</h1>
-          <button
-            type="button"
-            class="rounded border px-3 py-1 disabled:opacity-50"
+          <Button
+            variant="outline"
             data-testid="period-refresh"
             :disabled="!period.canRefresh.value"
             @click="period.refresh()"
@@ -58,7 +57,7 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
                 ? fr.period.refresh.refreshing
                 : fr.period.refresh.button
             }}
-          </button>
+          </Button>
         </div>
         <div
           v-if="period.isReadOnly.value"
