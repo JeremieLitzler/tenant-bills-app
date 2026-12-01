@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// The global toasts, on reka-ui's Toast primitives. An info toast closes by itself after 5 seconds
+// The global toasts, on reka-ui's Toast primitives. An info or success toast closes by itself after 5 seconds
 // (the timer pauses on hover and focus); warning and error stay until closed. No swipe, no
 // animation, and a toast never takes the focus.
+import IconCircleCheck from '@/components/icons/IconCircleCheck.vue'
 import IconCircleX from '@/components/icons/IconCircleX.vue'
 import IconInfo from '@/components/icons/IconInfo.vue'
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
@@ -13,7 +14,11 @@ import { fr } from '@/i18n/fr'
 
 const { toasts, dismiss } = useToasts()
 
-const INFO_DURATION_MS = 5000
+const AUTO_CLOSE_MS = 5000
+
+function autoCloses(toast: Toast) {
+  return (toast.level === 'info' || toast.level === 'success') && !toast.persistent
+}
 
 function runAction(toast: Toast) {
   toast.action?.onClick()
@@ -26,6 +31,11 @@ const LOOK: Record<ToastLevel, { box: string; iconColor: string; icon: typeof Ic
     box: 'border-theme-info bg-[color-mix(in_oklab,var(--theme-info)_10%,var(--background))]',
     iconColor: 'text-theme-info',
     icon: IconInfo,
+  },
+  success: {
+    box: 'border-theme-success bg-[color-mix(in_oklab,var(--theme-success)_10%,var(--background))]',
+    iconColor: 'text-theme-success',
+    icon: IconCircleCheck,
   },
   warning: {
     box: 'border-theme-warning bg-[color-mix(in_oklab,var(--theme-warning)_10%,var(--background))]',
@@ -46,8 +56,8 @@ const LOOK: Record<ToastLevel, { box: string; iconColor: string; icon: typeof Ic
       v-for="toast in toasts"
       :key="toast.id"
       :open="true"
-      :duration="toast.level === 'info' && !toast.persistent ? INFO_DURATION_MS : Infinity"
-      :role="toast.level === 'info' ? 'status' : 'alert'"
+      :duration="autoCloses(toast) ? AUTO_CLOSE_MS : Infinity"
+      :role="toast.level === 'info' || toast.level === 'success' ? 'status' : 'alert'"
       :data-level="toast.level"
       data-testid="toast"
       :class="[

@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import ToastStack from '@/components/ToastStack.vue'
 import SyncBadge from '@/components/layout/SyncBadge.vue'
+import InstallPrompt from '@/components/layout/InstallPrompt.vue'
 import UpdatePrompt from '@/components/layout/UpdatePrompt.vue'
 import { useSession } from '@/composables/useSession'
 import { fr } from '@/i18n/fr'
@@ -36,6 +37,7 @@ watch(session.isSignedIn, (signedIn) => {
       </p>
     </header>
     <UpdatePrompt />
+    <InstallPrompt />
     <main class="flex-1 px-4 py-6">
       <SyncBadge v-if="session.isSignedIn.value" />
       <slot />
