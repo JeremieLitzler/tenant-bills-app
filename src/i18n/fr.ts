@@ -18,6 +18,11 @@ export const fr = {
     message: 'Nouvelle version disponible. Vos modifications en attente sont conservées.',
     reload: 'Recharger',
   },
+  installApp: {
+    message: "Installez l'application sur cet appareil pour l'ouvrir plus vite et l'utiliser hors ligne.",
+    install: 'Installer',
+    installed: "L'application est installée. Chaque page visitée sera disponible hors ligne.",
+  },
   toast: {
     close: 'Fermer',
     saveFailed:

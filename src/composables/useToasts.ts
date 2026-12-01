@@ -5,7 +5,7 @@ import { computed, readonly, ref } from 'vue'
 
 import { fr } from '@/i18n/fr'
 
-export type ToastLevel = 'info' | 'warning' | 'error'
+export type ToastLevel = 'info' | 'success' | 'warning' | 'error'
 
 export interface ToastInput {
   level: ToastLevel
@@ -14,7 +14,7 @@ export interface ToastInput {
   link?: { href: string; label: string }
   // A button that runs `onClick`; the toast closes after it.
   action?: { label: string; onClick: () => void }
-  // Stays until closed or acted on, even at the info level (no 5 second timer).
+  // Stays until closed or acted on, even at the info or success level (no 5 second timer).
   persistent?: boolean
 }
 

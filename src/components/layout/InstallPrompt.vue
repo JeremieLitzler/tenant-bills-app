@@ -1,0 +1,58 @@
+<script setup lang="ts">
+// Offers to install the app, as a persistent info toast with an "Installer" button, then confirms
+// with a success toast. Chromium-based browsers only: iOS Safari never fires `beforeinstallprompt`.
+// Closing the offer, or declining the browser dialog, is remembered so it never comes back.
+// Renders nothing itself.
+import { onBeforeUnmount, onMounted, watch } from 'vue'
+
+import { useToasts } from '@/composables/useToasts'
+import { fr } from '@/i18n/fr'
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+}
+
+const DISMISSED_KEY = 'install-prompt-dismissed'
+
+const { toasts, notify, dismiss } = useToasts()
+let installEvent: BeforeInstallPromptEvent | undefined
+
+function offerShown() {
+  return toasts.value.find((toast) => toast.message === fr.installApp.message)
+}
+
+function onInstallable(event: Event) {
+  event.preventDefault() // the browser's own mini-infobar stays away
+  installEvent = event as BeforeInstallPromptEvent
+  if (window.matchMedia('(display-mode: standalone)').matches) return
+  if (localStorage.getItem(DISMISSED_KEY)) return
+  notify({
+    level: 'info',
+    message: fr.installApp.message,
+    persistent: true,
+    action: { label: fr.installApp.install, onClick: () => void installEvent?.prompt() },
+  })
+}
+
+function onInstalled() {
+  const offer = offerShown()
+  if (offer) dismiss(offer.id)
+  notify({ level: 'success', message: fr.installApp.installed })
+}
+
+// The offer leaving the screen, by its close button or by "Installer", means it was dealt with.
+watch(offerShown, (offer, wasShown) => {
+  if (wasShown && !offer) localStorage.setItem(DISMISSED_KEY, '1')
+})
+
+onMounted(() => {
+  window.addEventListener('beforeinstallprompt', onInstallable)
+  window.addEventListener('appinstalled', onInstalled)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeinstallprompt', onInstallable)
+  window.removeEventListener('appinstalled', onInstalled)
+})
+</script>
+
+<template><span hidden /></template>

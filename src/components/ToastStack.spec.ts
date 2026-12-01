@@ -26,6 +26,17 @@ describe('ToastStack', () => {
     expect(roles).toEqual(['status', 'alert', 'alert'])
   })
 
+  it('gives a success toast role status and closes it after 5 seconds', async () => {
+    vi.useFakeTimers()
+    const { wrapper, toasts } = await mountStack()
+    toasts.notify({ level: 'success', message: 's' })
+    await nextTick()
+
+    expect(wrapper.get('[data-testid="toast"]').attributes('role')).toBe('status')
+    await vi.advanceTimersByTimeAsync(5100)
+    expect(toasts.toasts.value).toEqual([])
+  })
+
   it('closes a toast with its "Fermer" button', async () => {
     const { wrapper, toasts } = await mountStack()
     toasts.notify({ level: 'error', message: 'e' })
