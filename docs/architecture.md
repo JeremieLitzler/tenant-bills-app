@@ -22,6 +22,7 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 ├── package.json
 ├── netlify.toml
 ├── vite.config.ts
+├── vitest.build.config.ts          # the build test, run after the build
 ├── GLOSSARY.md
 ├── docs/
 ├── netlify/
@@ -44,7 +45,9 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 │   ├── pages/                      # file-based routes
 │   ├── router/
 │   └── sync/                       # Vue-free: IndexedDB (patch queue, period copies), drainQueue(), loadPeriodWithCopy(), 409 rebase, SHA check
+├── public/                         # PWA icons and favicon (generated from src/assets/app-icon.svg by scripts/generate-icons.mjs)
 └── tests/
+    ├── build/                      # the build test: reads dist/ after the build
     ├── helpers/                    # spec helpers (Netlify event builder)
     └── fixtures/                   # sheet values, example period files
 ```
@@ -55,6 +58,16 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 - Tests are colocated `*.spec.ts` files next to the code they test.
 - UI strings are French and live in one plain typed object, `src/i18n/fr.ts`; components and composables import from it. No i18n library (decided in issue #28, replacing the earlier "inline in the components" line).
 - The four functions are duplicated from `french-gas-stations-scraper` for now; a shared module is to be grilled in issue #14.
+
+## PWA
+
+`vite-plugin-pwa` (issue #89, spec F9 #36) makes the app installable and opens its shell offline. Registration type is `prompt`: a new version waits until the user accepts it (the prompt itself is issue #90).
+
+- The service worker precaches the built app shell only: `index.html`, the hashed scripts and styles, the manifest and the icons. There is no runtime caching.
+- Offline data comes from IndexedDB (see "State"), not from the worker. The "signed in" hint is a cookie, so the router guard passes offline.
+- The Netlify functions (`/.netlify/functions/*`: sign-in, logout, the data proxy) are never cached and are excluded from the navigation fallback, so they always reach the server. Caching them would break sign-in.
+- The identity (name, short name, description, theme and background colours `#0F766E`, `lang: fr`, `display: standalone`, icons) comes from issue #88. The icons are generated from `src/assets/app-icon.svg`; the maskable one is the full-bleed brand colour with the artwork in the 80% safe zone.
+- The build test (`docs/architecture-tests.md`) guards the manifest, the precache list and the function exclusion.
 
 ## Routing
 
