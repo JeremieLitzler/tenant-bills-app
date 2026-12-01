@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { Button } from '@/components/ui/button'
 import { misconfiguredToast, useToasts } from '@/composables/useToasts'
 import { useSession } from '@/composables/useSession'
 import { fr } from '@/i18n/fr'
@@ -33,12 +34,6 @@ onMounted(() => {
 <template>
   <section class="mx-auto flex max-w-sm flex-col gap-4">
     <h1 class="text-2xl font-semibold">{{ fr.signIn.title }}</h1>
-    <button
-      type="button"
-      class="rounded bg-black px-4 py-2 text-white"
-      @click="session.signIn(redirect)"
-    >
-      {{ fr.signIn.button }}
-    </button>
+    <Button @click="session.signIn(redirect)">{{ fr.signIn.button }}</Button>
   </section>
 </template>
