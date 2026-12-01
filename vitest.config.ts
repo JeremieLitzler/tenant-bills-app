@@ -1,3 +1,5 @@
+import { fileURLToPath, URL } from 'node:url'
+
 import { defineConfig, mergeConfig } from 'vitest/config'
 
 import viteConfig from './vite.config.ts'
@@ -15,6 +17,13 @@ const nodeSpecs = [
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    resolve: {
+      alias: {
+        'virtual:pwa-register/vue': fileURLToPath(
+          new URL('./tests/stubs/pwa-register-vue.ts', import.meta.url),
+        ),
+      },
+    },
     test: {
       projects: [
         {
