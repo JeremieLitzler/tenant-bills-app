@@ -30,3 +30,4 @@ jobs:
         if: always()
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
       - run: pnpm run build
+      - run: pnpm run test:build
