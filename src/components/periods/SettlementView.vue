@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
+import NotFound from '@/components/NotFound.vue'
 import { RouterLink } from 'vue-router'
 
 import { Button } from '@/components/ui/button'
@@ -84,9 +85,12 @@ const direction = computed(() => {
   <p v-if="period.status.value === 'loading'" data-testid="period-loading">
     {{ fr.period.loading }}
   </p>
-  <p v-else-if="period.status.value === 'not-found'" data-testid="period-not-found">
-    {{ fr.period.notFound }}
-  </p>
+  <NotFound
+    v-else-if="period.status.value === 'not-found'"
+    :message="fr.period.notFound(periodId)"
+    back-to="/"
+    :back-label="fr.notFound.backToPeriods"
+  />
   <div v-else-if="period.status.value === 'error' || period.status.value === 'misconfigured'">
     <Button data-testid="period-retry" @click="period.retry()">{{ fr.period.retry }}</Button>
   </div>

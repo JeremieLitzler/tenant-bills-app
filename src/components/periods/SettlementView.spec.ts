@@ -165,7 +165,8 @@ describe('Situation comptable', () => {
       global: { plugins: [router] },
     })
     await flushPromises()
-    expect(missing.find('[data-testid="period-not-found"]').exists()).toBe(true)
+    expect(missing.get('[data-testid="not-found-message"]').text()).toMatch(/est introuvable\.$/)
+    expect(missing.get('[data-testid="not-found-back"]').attributes('href')).toBe('/')
   })
 
   it('shows the read-only notice for a file that broke a rule', async () => {

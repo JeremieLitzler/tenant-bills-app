@@ -165,9 +165,14 @@ describe('Saisie du mois', () => {
     )
   })
 
-  it('says so when the month is not in the period', async () => {
-    const { wrapper } = await openForm(() => {}, '2030-01')
-    expect(wrapper.find('[data-testid="month-not-found"]').exists()).toBe(true)
+  it.each(['2030-01', 'foo'])('shows the not-found page for the month "%s"', async (month) => {
+    const { wrapper } = await openForm(() => {}, month)
+    expect(wrapper.get('[data-testid="not-found-message"]').text()).toBe(
+      'Ce mois ne fait pas partie de la période.',
+    )
+    expect(wrapper.get('[data-testid="not-found-back"]').attributes('href')).toMatch(
+      /^\/periods\/20\d\d-20\d\d$/,
+    )
   })
 
   it('follows a change of tariff mode, both ways', async () => {
@@ -312,7 +317,7 @@ describe('MonthForm collapsible sections', () => {
 
     // The period state outlives a test: the fixture edits go through the form, on a fresh period.
     it('shows a green check on a complete section, nothing on an incomplete one', async () => {
-      const { wrapper, fill } = await openForm(undefined, '2026-09', undefined, undefined, 'fresh')
+      const { wrapper, fill } = await openForm(undefined, '2026-09', undefined, undefined, '2070-2071')
       expect(status(wrapper, 'internet').exists()).toBe(false)
       await fill('internet.billedAmount', '30')
       expect(status(wrapper, 'internet').attributes('aria-label')).toBe('Section complète')
@@ -336,7 +341,7 @@ describe('MonthForm collapsible sections', () => {
         '2026-09',
         undefined,
         undefined,
-        'closed',
+        '2061-2062',
       )
       expect(wrapper.find('[data-testid^="status-"]').exists()).toBe(false)
     })
@@ -453,7 +458,7 @@ describe('MonthForm collapsible sections', () => {
         '2026-09',
         undefined,
         undefined,
-        'closed',
+        '2062-2063',
       )
       expect(closed.wrapper.get('[data-testid="period-closed"]').text()).toContain('01/09/2027')
       const open = await openForm()
@@ -468,7 +473,7 @@ describe('MonthForm collapsible sections', () => {
         '2026-09',
         undefined,
         undefined,
-        'closed',
+        '2063-2064',
       )
       const inputs = wrapper.findAll('input')
       expect(inputs.length).toBeGreaterThan(0)
@@ -484,7 +489,7 @@ describe('MonthForm collapsible sections', () => {
         '2026-09',
         undefined,
         undefined,
-        'closed',
+        '2064-2065',
       )
       const selects = wrapper.findAll('select[data-testid^="field-"]')
       expect(selects).toHaveLength(2)
@@ -500,7 +505,7 @@ describe('MonthForm collapsible sections', () => {
         TWELFTH,
         undefined,
         undefined,
-        'closed',
+        '2065-2066',
       )
       expect(wrapper.find('[data-testid="estimated-notice"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="confirm-reading"]').exists()).toBe(false)

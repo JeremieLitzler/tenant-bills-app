@@ -90,7 +90,7 @@ export const fr = {
   },
   period: {
     loading: 'Chargement de la période…',
-    notFound: 'Période introuvable.',
+    notFound: (id: string) => `La période ${id} est introuvable.`,
     back: 'Retour',
     retry: 'Réessayer',
     error: 'Impossible de charger la période. Merci de réessayer.',
@@ -159,6 +159,7 @@ export const fr = {
       picker: 'Mois',
       toTable: 'Voir le tableau de la période',
       notFound: 'Ce mois ne fait pas partie de la période.',
+      backToPeriod: 'Retour à la période',
       invalid: 'Valeur invalide, elle ne sera pas enregistrée.',
       sectionComplete: 'Section complète',
       sectionWarning: 'Section avec un avertissement',

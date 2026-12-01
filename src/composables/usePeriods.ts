@@ -107,6 +107,11 @@ async function loadPeriodIds(): Promise<void> {
 // list. A file breaking a validation rule is still `ready`, flagged read-only through `problems`;
 // JSON that is not shaped like a period file is an `error`.
 async function loadPeriod(id: string, checkRemote = false): Promise<void> {
+  // A malformed id is not found at once: no call to the proxy (#219).
+  if (!/^\d{4}-\d{4}$/.test(id)) {
+    periodEntries.value[id] = entryWith('not-found')
+    return
+  }
   const currentStatus = periodEntries.value[id]?.status
   if (currentStatus === 'ready' && checkRemote) await refreshPeriod(id, true)
   if (currentStatus === 'loading' || currentStatus === 'ready') {

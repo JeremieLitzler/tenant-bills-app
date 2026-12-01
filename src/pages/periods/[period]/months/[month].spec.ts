@@ -51,6 +51,8 @@ describe('month page', () => {
     const { NotFoundError } = await import('@/sync/periodsApi')
     getPeriodFile.mockRejectedValue(new NotFoundError())
     const wrapper = await openMonthPage('/periods/2030-2031/months/2030-09')
-    expect(wrapper.find('[data-testid="period-not-found"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="not-found-message"]').text()).toBe(
+      'La période 2030-2031 est introuvable.',
+    )
   })
 })
