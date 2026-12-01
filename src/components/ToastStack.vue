@@ -8,12 +8,17 @@ import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import IconX from '@/components/icons/IconX.vue'
 import { ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui'
 
-import { type ToastLevel, useToasts } from '@/composables/useToasts'
+import { type Toast, type ToastLevel, useToasts } from '@/composables/useToasts'
 import { fr } from '@/i18n/fr'
 
 const { toasts, dismiss } = useToasts()
 
 const INFO_DURATION_MS = 5000
+
+function runAction(toast: Toast) {
+  toast.action?.onClick()
+  dismiss(toast.id)
+}
 
 // Full class strings, so Tailwind sees them.
 const LOOK: Record<ToastLevel, { box: string; iconColor: string; icon: typeof IconInfo }> = {
@@ -41,7 +46,7 @@ const LOOK: Record<ToastLevel, { box: string; iconColor: string; icon: typeof Ic
       v-for="toast in toasts"
       :key="toast.id"
       :open="true"
-      :duration="toast.level === 'info' ? INFO_DURATION_MS : Infinity"
+      :duration="toast.level === 'info' && !toast.persistent ? INFO_DURATION_MS : Infinity"
       :role="toast.level === 'info' ? 'status' : 'alert'"
       :data-level="toast.level"
       data-testid="toast"
@@ -67,6 +72,15 @@ const LOOK: Record<ToastLevel, { box: string; iconColor: string; icon: typeof Ic
           >{{ toast.link.label }}</a
         >
       </ToastDescription>
+      <button
+        v-if="toast.action"
+        type="button"
+        class="shrink-0 text-sm underline"
+        data-testid="toast-action"
+        @click="runAction(toast)"
+      >
+        {{ toast.action.label }}
+      </button>
       <ToastClose :aria-label="fr.toast.close" class="shrink-0">
         <IconX class="size-4" aria-hidden="true" />
       </ToastClose>
