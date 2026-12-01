@@ -250,17 +250,23 @@ describe('usePeriods, period list', () => {
       expect(periods.listStatus.value).toBe('loading')
     })
 
-    it('offers nothing on the reload while the copy is already shown', async () => {
+    // The list page shows only "Chargement…" while loading, so the copy is hidden on a reload too:
+    // coming back to the list after a cancel (or back online) must offer it again.
+    it('offers the copy again on a reload after the copy was shown', async () => {
       listPeriodIds.mockResolvedValueOnce(['2025-2026']).mockRejectedValueOnce(new Error('offline'))
       const { periods } = await loadPeriods()
       await periods.loadPeriodIds()
-      await periods.loadPeriodIds() // fails: the copy is on screen
+      await periods.loadPeriodIds() // fails: the copy is shown
       hang()
 
-      void periods.loadPeriodIds()
-      await waitPastDelay()
+      const loading = periods.loadPeriodIds() // back on the list page
+      await waitPastDelay(3000)
+      await vi.waitFor(async () => expect(await warnings()).toHaveLength(1))
 
-      expect(await warnings()).toEqual([])
+      ;(await warnings())[0].action!.onClick()
+      await loading
+      expect(periods.periodIds.value).toEqual(['2025-2026'])
+      expect(periods.listStatus.value).toBe('ready')
     })
   })
 

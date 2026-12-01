@@ -117,8 +117,9 @@ async function loadPeriodIds(): Promise<void> {
   // Q7 (#47): nothing here may clear queued edits when the proxy is misconfigured; see #30.
   listStatus.value = 'loading'
   const controller = new AbortController()
-  // A reload with the copy already on screen (`listFromCopy`) has nothing to offer.
-  const endOffer = listFromCopy.value ? undefined : offerLocalListWhenSlow(controller)
+  // Every load offers it, a reload too: the list page shows only "Chargement…" while loading, so the
+  // copy is hidden then even when a previous load showed it.
+  const endOffer = offerLocalListWhenSlow(controller)
   try {
     const { ids, fromCopy } = await loadPeriodIdsWithCopy(controller.signal)
     periodIds.value = ids
