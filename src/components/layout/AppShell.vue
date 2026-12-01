@@ -2,6 +2,8 @@
 import { watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import appIcon from '@/assets/app-icon.svg'
+import IconLogout from '@/components/icons/IconLogout.vue'
 import ToastStack from '@/components/ToastStack.vue'
 import SyncBadge from '@/components/layout/SyncBadge.vue'
 import InstallPrompt from '@/components/layout/InstallPrompt.vue'
@@ -26,13 +28,26 @@ watch(session.isSignedIn, (signedIn) => {
 <template>
   <div data-testid="app-shell" class="flex min-h-screen flex-col">
     <header class="flex items-center justify-between border-b px-4 py-3">
-      <RouterLink to="/" class="font-semibold" data-testid="app-name">{{
-        fr.shell.appName
-      }}</RouterLink>
+      <RouterLink
+        to="/"
+        class="flex items-center gap-2 font-semibold"
+        data-testid="app-name"
+        :aria-label="fr.shell.appName"
+      >
+        <img :src="appIcon" alt="" class="size-6" />
+        <span class="hidden sm:inline">{{ fr.shell.appName }}</span>
+      </RouterLink>
       <p v-if="session.isSignedIn.value" class="flex items-center gap-3 text-sm">
         <span data-testid="session-login">{{ session.login.value }}</span>
-        <button type="button" class="underline" @click="session.signOut()">
-          {{ fr.shell.signOut }}
+        <span class="hidden sm:inline" aria-hidden="true">|</span>
+        <button
+          type="button"
+          class="flex items-center gap-1"
+          :aria-label="fr.shell.signOut"
+          @click="session.signOut()"
+        >
+          <IconLogout class="size-5 sm:hidden" />
+          <span class="hidden underline sm:inline">{{ fr.shell.signOut }}</span>
         </button>
       </p>
     </header>

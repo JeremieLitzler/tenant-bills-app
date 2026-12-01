@@ -31,7 +31,7 @@ export const fr = {
       "Vos modifications n'ont pas pu être enregistrées. Elles sont gardées sur cet appareil.",
   },
   shell: {
-    appName: 'Charges de location',
+    appName: 'Factures Locataire Simplifiées',
     signOut: 'Se déconnecter',
     pending: (count: number) =>
       count === 0
@@ -210,8 +210,7 @@ export const fr = {
         'waterConsumption.mainMeterPrevious': 'Compteur général, index précédent (L)',
         'waterConsumption.mainMeter': 'Compteur général, index actuel (L)',
         'waterConsumption.deltaMain': 'Compteur général, consommation (m³)',
-        'waterConsumption.studioUnsoftenedMeterPrevious':
-          'Studio non adoucie, index précédent (L)',
+        'waterConsumption.studioUnsoftenedMeterPrevious': 'Studio non adoucie, index précédent (L)',
         'waterConsumption.studioUnsoftenedMeter': 'Studio non adoucie, index actuel (L)',
         'waterConsumption.deltaStudioUnsoftened': 'Studio non adoucie, consommation (m³)',
         'waterConsumption.studioSoftenedMeterPrevious': 'Studio adoucie, index précédent (L)',
