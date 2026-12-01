@@ -25,6 +25,14 @@ describe('useToasts', () => {
     expect(toasts.toasts.value[2].link).toEqual({ href: 'https://x', label: 'x' })
   })
 
+  it('returns the id of the toast, so the caller can dismiss it', () => {
+    const id = toasts.notify({ level: 'warning', message: 'a' })
+
+    toasts.dismiss(id)
+
+    expect(toasts.toasts.value).toEqual([])
+  })
+
   it('shows at most 3 toasts and lets the others wait until one is dismissed', () => {
     for (const message of ['a', 'b', 'c', 'd']) toasts.notify({ level: 'error', message })
 

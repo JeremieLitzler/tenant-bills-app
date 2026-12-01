@@ -61,6 +61,8 @@ export const fr = {
     retry: 'Réessayer',
     error: 'Impossible de charger les périodes. Merci de réessayer.',
     localList: 'Liste locale affichée.',
+    slowNetwork: 'Le réseau répond lentement.',
+    showLocalList: 'Afficher la copie locale',
     newPeriod: {
       button: 'Nouvelle période',
       refused:

@@ -9,9 +9,12 @@ import {
 } from '@/sync/periodsApi'
 
 // A 401, a 404 and a misconfigured proxy throw. Any other failure shows the copy; with no copy it throws.
-export async function loadPeriodIdsWithCopy(): Promise<{ ids: string[]; fromCopy: boolean }> {
+// An aborted `signal` is one of those failures: the copy is shown (issue #207).
+export async function loadPeriodIdsWithCopy(
+  signal?: AbortSignal,
+): Promise<{ ids: string[]; fromCopy: boolean }> {
   try {
-    const ids = await listPeriodIds()
+    const ids = await listPeriodIds(signal)
     await savePeriodIds(ids)
     return { ids, fromCopy: false }
   } catch (error) {

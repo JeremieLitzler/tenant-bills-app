@@ -56,6 +56,40 @@ describe('loadPeriodIdsWithCopy', () => {
     expect(await loadPeriodIdsWithCopy()).toEqual({ ids: ['2026-2027'], fromCopy: true })
   })
 
+  // A request that never answers, rejected only when its signal aborts.
+  const hang = () =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) =>
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
+          ),
+      ),
+    )
+
+  it('shows the last copy when the request is aborted', async () => {
+    proxy(200, folder('2026-2027'))
+    await loadPeriodIdsWithCopy()
+    hang()
+    const controller = new AbortController()
+
+    const loading = loadPeriodIdsWithCopy(controller.signal)
+    controller.abort()
+
+    expect(await loading).toEqual({ ids: ['2026-2027'], fromCopy: true })
+  })
+
+  it('throws when the request is aborted and there is no copy yet', async () => {
+    hang()
+    const controller = new AbortController()
+
+    const loading = loadPeriodIdsWithCopy(controller.signal)
+    controller.abort()
+
+    await expect(loading).rejects.toThrow()
+  })
+
   it('throws when the remote cannot be read and there is no copy yet', async () => {
     proxy(502)
     await expect(loadPeriodIdsWithCopy()).rejects.toThrow()

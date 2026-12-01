@@ -35,12 +35,15 @@ import {
 } from '@/sync/periodsApi'
 import { loadPeriodWithCopy } from '@/sync/loadPeriod'
 import { loadPeriodIdsWithCopy } from '@/sync/loadPeriodList'
-import { addPeriodId } from '@/sync/periodListCopy'
+import { addPeriodId, readPeriodIds } from '@/sync/periodListCopy'
 import { readEstimate, removeEstimate, saveEstimate } from '@/sync/estimateCopies'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
 
 // "Se déconnecter" confirms with the real count of queued edits.
 useSession().setPendingCountSource(() => pendingCount.value)
+
+// How long the first load of the list waits before offering the local copy.
+const SLOW_LIST_MS = 3000
 
 type ListStatus = 'idle' | 'loading' | 'ready' | 'error' | 'misconfigured'
 
@@ -89,17 +92,38 @@ function notifyLoadFailure(status: 'error' | 'misconfigured', message: string): 
 async function loadPeriodIds(): Promise<void> {
   // Q7 (#47): nothing here may clear queued edits when the proxy is misconfigured; see #30.
   listStatus.value = 'loading'
+  const { notify, dismiss } = useToasts()
+  const controller = new AbortController()
+  let settled = false
+  let slowToastId: number | undefined
+  // Issue #207: after 3 seconds on the first load, and only when a copy exists, the landlord may
+  // stop waiting; the abort rejects the request and the copy is shown. No hard timeout.
+  // A reload with the copy already on screen (`listFromCopy`) has nothing to offer.
+  const slowTimer = listFromCopy.value
+    ? undefined
+    : setTimeout(async () => {
+        if (!(await readPeriodIds()) || settled) return
+        slowToastId = notify({
+          level: 'warning',
+          message: fr.periods.slowNetwork,
+          action: { label: fr.periods.showLocalList, onClick: () => controller.abort() },
+        })
+      }, SLOW_LIST_MS)
   try {
-    const { ids, fromCopy } = await loadPeriodIdsWithCopy()
+    const { ids, fromCopy } = await loadPeriodIdsWithCopy(controller.signal)
     periodIds.value = ids
     listFromCopy.value = fromCopy
     listStatus.value = 'ready'
-    if (fromCopy) useToasts().notify({ level: 'info', message: fr.periods.localList })
+    if (fromCopy) notify({ level: 'info', message: fr.periods.localList })
   } catch (error) {
     listFromCopy.value = false
     listStatus.value = failureStatus(error)
     notifyLoadFailure(listStatus.value, fr.periods.error)
     expireOnUnauthorized(error)
+  } finally {
+    settled = true
+    clearTimeout(slowTimer)
+    if (slowToastId !== undefined) dismiss(slowToastId)
   }
 }
 

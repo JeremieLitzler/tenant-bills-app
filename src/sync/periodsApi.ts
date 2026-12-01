@@ -64,8 +64,8 @@ interface FolderEntry {
 
 // TODO(#104): a 404 here is read as an empty list even when the repo or branch does not
 // exist; see the ticket "A data repo or branch or folder or files that does not exist is not reported".
-async function readPeriodsFolder(): Promise<FolderEntry[] | undefined> {
-  const response = await fetch(`${PROXY_PATH}?path=${PERIODS_FOLDER}`)
+async function readPeriodsFolder(signal?: AbortSignal): Promise<FolderEntry[] | undefined> {
+  const response = await fetch(`${PROXY_PATH}?path=${PERIODS_FOLDER}`, { signal })
   if (response.status === 404) {
     return undefined
   }
@@ -83,9 +83,10 @@ async function readPeriodsFolder(): Promise<FolderEntry[] | undefined> {
 }
 
 // The identifiers of the period files in the data repo, e.g. ['2025-2026', '2026-2027'].
-// A periods folder that does not exist yet (GitHub 404) is an empty list, not an error.
-export async function listPeriodIds(): Promise<string[]> {
-  const entries = (await readPeriodsFolder()) ?? []
+// A periods folder that does not exist yet (GitHub 404) is an empty list, not an error. Aborting the
+// `signal` rejects the request (the slow-network toast of the list page).
+export async function listPeriodIds(signal?: AbortSignal): Promise<string[]> {
+  const entries = (await readPeriodsFolder(signal)) ?? []
   return entries
     .filter((entry) => entry.type === 'file')
     .map((entry) => PERIOD_FILE_PATTERN.exec(entry.name)?.[1])
