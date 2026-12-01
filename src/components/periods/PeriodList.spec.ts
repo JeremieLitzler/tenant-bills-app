@@ -3,6 +3,7 @@ import { validPeriodJson } from '@tests/helpers/periodFile'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const listPeriodIds = vi.fn<() => Promise<string[]>>()
+const readPeriodIds = vi.fn<() => Promise<string[] | undefined>>()
 
 const closedOn = new Set<string>()
 const getPeriodFile = vi.fn(async (id: string) => ({
@@ -28,7 +29,7 @@ vi.mock('@/sync/periodsApi', async (importOriginal) => ({
 // The cached period list is IndexedDB, which flushPromises does not wait for: no cache here.
 vi.mock('@/sync/periodListCopy', () => ({
   savePeriodIds: async () => {},
-  readPeriodIds: async () => undefined,
+  readPeriodIds,
   addPeriodId: async () => {},
 }))
 
@@ -50,6 +51,8 @@ beforeEach(() => {
   elevenMonths.clear()
   putPeriodFile.mockClear()
   listPeriodIds.mockReset()
+  readPeriodIds.mockReset()
+  readPeriodIds.mockResolvedValue(undefined)
   closedOn.clear()
   document.cookie = 'gh_login=; Path=/; Max-Age=0'
 })
@@ -103,6 +106,22 @@ describe('PeriodList on the home page', () => {
     expect(listPeriodIds).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-testid="periods-retry"]').exists()).toBe(false)
     expect(wrapper.get('main a').text()).toBe('2026-2027')
+  })
+
+  it('shows the cached list when offline, and reloads it once the network is back', async () => {
+    readPeriodIds.mockResolvedValue(['2025-2026'])
+    listPeriodIds.mockRejectedValue(new Error('offline'))
+    const { wrapper } = await mountApp()
+    const ids = () => wrapper.findAll('main a').map((el) => el.text())
+    expect(ids()).toEqual(['2025-2026'])
+
+    listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027'])
+    window.dispatchEvent(new Event('offline'))
+    await flushPromises() // the watcher must see the offline state before the online one
+    window.dispatchEvent(new Event('online'))
+    await flushPromises()
+
+    expect(ids()).toEqual(['2025-2026', '2026-2027'])
   })
 
   it('ends on the sign-in page, remembering the path, after a 401', async () => {
