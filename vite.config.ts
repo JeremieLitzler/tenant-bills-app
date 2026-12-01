@@ -14,7 +14,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     VitePWA({
-      // The update prompt is the next ticket; until then a new version waits for the next launch.
+      // A new version waits until the landlord clicks "Recharger" (UpdatePrompt.vue).
       registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
