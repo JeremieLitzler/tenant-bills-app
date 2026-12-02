@@ -2,6 +2,7 @@
 // reached only through the period state (src/composables/usePeriods.ts). The browser never sees
 // the token and never names a repo, a branch or a folder other than `periods`.
 const PROXY_PATH = '/.netlify/functions/github-api-proxy'
+const CHECK_PATH = '/.netlify/functions/github-data-check'
 const PERIODS_FOLDER = 'periods'
 const PERIOD_FILE_PATTERN = /^(\d{4}-\d{4})\.json$/
 
@@ -21,12 +22,19 @@ export class NotFoundError extends Error {
   }
 }
 
+// Which part of the data location github-data-check found wrong (#104).
+export type DataCause = 'repo' | 'branch'
+
 // The proxy answered 500 `misconfigured`: DATA_REPO or DATA_BRANCH is missing or malformed. The
-// variable is named in the function log only, so nothing here can say which one.
+// variable is named in the function log only, so nothing here can say which one. When the data
+// location is well-formed but wrong (a 404 of a read, then github-data-check), `dataCause` says which.
 export class MisconfiguredError extends Error {
-  constructor() {
+  readonly dataCause: DataCause | undefined
+
+  constructor(dataCause?: DataCause) {
     super('The data proxy is misconfigured')
     this.name = 'MisconfiguredError'
+    this.dataCause = dataCause
   }
 }
 
@@ -56,17 +64,41 @@ async function throwHttpError(response: Response, action: string): Promise<never
   throw new Error(`${action} failed (${response.status})`)
 }
 
+// After a 404 of a read: GitHub answers it for a missing repo or branch as for a missing folder or
+// file. github-data-check tells which; a wrong repo or branch throws MisconfiguredError, and
+// anything else (nothing wrong, or the check failing) returns so the caller keeps its reading of the
+// 404. A 401 ends the session as on every call.
+async function throwWhenDataLocationIsWrong(): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(CHECK_PATH)
+  } catch (error) {
+    console.error('Checking the data repo failed', error)
+    return
+  }
+  if (response.status === 401) {
+    throw new UnauthorizedError()
+  }
+  if (!response.ok) {
+    console.error(`Checking the data repo failed (${response.status})`)
+    return
+  }
+  const answer = (await response.json().catch(() => undefined)) as { cause?: unknown } | undefined
+  if (answer?.cause === 'repo' || answer?.cause === 'branch') {
+    throw new MisconfiguredError(answer.cause)
+  }
+}
+
 interface FolderEntry {
   name: string
   type: string
   sha?: unknown
 }
 
-// TODO(#104): a 404 here is read as an empty list even when the repo or branch does not
-// exist; see the ticket "A data repo or branch or folder or files that does not exist is not reported".
 async function readPeriodsFolder(): Promise<FolderEntry[] | undefined> {
   const response = await fetch(`${PROXY_PATH}?path=${PERIODS_FOLDER}`)
   if (response.status === 404) {
+    await throwWhenDataLocationIsWrong()
     return undefined
   }
   if (response.status === 401) {
@@ -83,7 +115,7 @@ async function readPeriodsFolder(): Promise<FolderEntry[] | undefined> {
 }
 
 // The identifiers of the period files in the data repo, e.g. ['2025-2026', '2026-2027'].
-// A periods folder that does not exist yet (GitHub 404) is an empty list, not an error.
+// A periods folder that does not exist yet (GitHub 404, on a repo and branch that exist) is an empty list.
 export async function listPeriodIds(): Promise<string[]> {
   const entries = (await readPeriodsFolder()) ?? []
   return entries
@@ -128,6 +160,7 @@ function decodeBase64Utf8(base64: string): string {
 export async function getPeriodFile(id: string): Promise<PeriodFileContent> {
   const response = await fetch(`${PROXY_PATH}?path=${PERIODS_FOLDER}/${id}.json`)
   if (response.status === 404) {
+    await throwWhenDataLocationIsWrong()
     throw new NotFoundError()
   }
   if (response.status === 401) {

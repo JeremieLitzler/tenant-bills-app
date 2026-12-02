@@ -31,6 +31,7 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 │       ├── github-auth-callback/   # refuses logins outside the allowlist
 │       ├── github-auth-logout/
 │       ├── github-api-proxy/       # limited to the data repo
+│       ├── github-data-check/      # tells a wrong data repo or branch from a missing folder (#104)
 │       └── lib/
 ├── src/
 │   ├── assets/
@@ -144,7 +145,7 @@ usePeriod(id: MaybeRefOrGetter<string>, options?: { checkRemote?: boolean }): {
 - Components call composables in setup, never in handlers: a composable that is not a singleton would break there.
 - The sync status is app-wide, because one `drainQueue()` drains one queue across all periods. The app shell shows the pending-count badge on every route, so progress stays visible when you move from one period to another.
 
-- The list comes from `listPeriodIds()` in `src/sync/periodsApi.ts`, which asks the proxy for `?path=periods`. A missing periods folder (GitHub 404) is an empty list, not an error. The list is shown by `src/components/periods/PeriodList.vue` on the home page `/`; each row (`PeriodListItem.vue`) loads its period with `usePeriod` to read `closedOn` (#80).
+- The list comes from `listPeriodIds()` in `src/sync/periodsApi.ts`, which asks the proxy for `?path=periods`. A missing periods folder on an existing data repo and branch (GitHub 404, then `github-data-check` answering no cause) is an empty list, not an error; a wrong repo or branch is a configuration problem (#104, see "Data proxy" below). The list is shown by `src/components/periods/PeriodList.vue` on the home page `/`; each row (`PeriodListItem.vue`) loads its period with `usePeriod` to read `closedOn` (#80).
 
 ### Save queue: `src/composables/useSaveQueue.ts`
 
@@ -167,7 +168,9 @@ Issue #44. One function forwarding three operations to the GitHub Contents API o
 - `PUT { path, message, content, sha? }` puts one period file; without `sha` GitHub creates it. `GET` of one file is called by `usePeriod` (#45); no `PUT` caller until F3 (#30) and F7 (#34).
 - Only paths under `periods/` are accepted (no empty, `.` or `..` segment, no backslash), and an `owner` or `repo` that is not `DATA_REPO` is refused with 403. The client does not need to send them.
 - The branch is set from `DATA_BRANCH` on every request (`ref` on reads, `branch` on writes); a `ref` or `branch` sent by the client is ignored.
-- No cookie, or GitHub answering 401 (the dead token cookie is then cleared): 401. GitHub's 404 and 409 are passed through. A missing or malformed `DATA_REPO` or `DATA_BRANCH`: 500 `{ "error": "misconfigured" }`; the app then shows a full-page notice (`MisconfiguredNotice`) instead of the period list or page, and touches no local storage (a successful period read does save its copy, see "Local copies").
+- No cookie, or GitHub answering 401 (the dead token cookie is then cleared): 401. GitHub's 404 and 409 are passed through. A missing or malformed `DATA_REPO` or `DATA_BRANCH`: 500 `{ "error": "misconfigured" }`; the app then shows the error toast `misconfiguredToast` (with the "Ouvrir Netlify" link) and the page's "Réessayer" button instead of the period list or page, and touches no local storage (a successful period read does save its copy, see "Local copies").
+
+A well-formed but wrong `DATA_REPO` or `DATA_BRANCH` also makes GitHub answer 404, as a missing folder or file does (#104). So after a 404 of a read (the folder listing or one period file) `src/sync/periodsApi.ts` calls `netlify/functions/github-data-check`, which takes no input: with the token of the cookie it makes two status-only calls on `api.github.com`, the repo of `DATA_REPO` then the branch of `DATA_BRANCH`, and answers `{ "cause": "repo" | "branch" | null }` (`repo`: missing, or not visible to the token, GitHub answers the same; `branch`: only the branch is missing; `null`: both exist, so the folder or file is what is missing). A cause throws `MisconfiguredError` with `dataCause`; the status is `misconfigured` and the toast adds the line naming `DATA_REPO` or `DATA_BRANCH` (never its value), even when a local copy exists. With no cause the 404 keeps its reading (empty list, `NotFoundError`). A 401 of the check ends the session; any other failure of the check keeps the reading of the 404 and is written with `console.error`. The check is not cached, and a 404 of a `PUT` is not checked. The proxy is not involved (grilling: `docs/grillings/2026-12-02-data-repo-not-found/GRILLING-SUMMARY.md`).
 
 ### Session: `src/composables/useSession.ts`
 

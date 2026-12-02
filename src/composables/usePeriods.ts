@@ -8,7 +8,7 @@ import { expireOnUnauthorized } from '@/composables/expireOnUnauthorized'
 import { pendingCount, pendingCountFor } from '@/composables/pendingPatches'
 import { useSaveQueue } from '@/composables/useSaveQueue'
 import { useSession } from '@/composables/useSession'
-import { misconfiguredToast, useToasts } from '@/composables/useToasts'
+import { misconfiguredToastFor, useToasts } from '@/composables/useToasts'
 import { newPeriodFile, type NewPeriodValues } from '@/domain/newPeriod'
 import {
   canClose,
@@ -80,8 +80,16 @@ function failureStatus(error: unknown): 'error' | 'misconfigured' {
 }
 
 // The load error of the list or of a period, told by a toast (the page keeps a "Réessayer" button).
-function notifyLoadFailure(status: 'error' | 'misconfigured', message: string): void {
-  useToasts().notify(status === 'misconfigured' ? misconfiguredToast : { level: 'error', message })
+function notifyLoadFailure(
+  status: 'error' | 'misconfigured',
+  message: string,
+  error?: unknown,
+): void {
+  useToasts().notify(
+    status === 'misconfigured'
+      ? misconfiguredToastFor((error as MisconfiguredError).dataCause)
+      : { level: 'error', message },
+  )
 }
 
 // Reads the periods folder through the proxy. A 401 ends the session (the app shell then
@@ -98,7 +106,7 @@ async function loadPeriodIds(): Promise<void> {
   } catch (error) {
     listFromCopy.value = false
     listStatus.value = failureStatus(error)
-    notifyLoadFailure(listStatus.value, fr.periods.error)
+    notifyLoadFailure(listStatus.value, fr.periods.error, error)
     expireOnUnauthorized(error)
   }
 }
@@ -132,7 +140,7 @@ async function loadPeriod(id: string, checkRemote = false): Promise<void> {
     }
     const status = failureStatus(error)
     periodEntries.value[id] = entryWith(status)
-    notifyLoadFailure(status, fr.period.error)
+    notifyLoadFailure(status, fr.period.error, error)
     expireOnUnauthorized(error)
   }
 }
