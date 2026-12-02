@@ -4,6 +4,7 @@
 import { applyPatch } from '@/domain/applyPatch'
 import type { PeriodFile } from '@/domain/periodFile'
 import { type PeriodFileProblem, validatePeriodFile } from '@/domain/validatePeriodFile'
+import { throwWhenDataLocationIsWrong } from '@/sync/dataLocationCheck'
 import { listPatches } from '@/sync/patchQueue'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
 import {
@@ -22,6 +23,7 @@ export interface LoadedPeriod {
 }
 
 // A 401, a 404 and a misconfigured proxy throw. Any other failure shows the copy; with no copy it throws.
+// A 404 is first checked for a wrong data repo or branch (#104), which throws a MisconfiguredError.
 export async function loadPeriodWithCopy(id: string): Promise<LoadedPeriod> {
   let content: { json: unknown; sha: string }
   let fromCopy = false
@@ -29,6 +31,7 @@ export async function loadPeriodWithCopy(id: string): Promise<LoadedPeriod> {
     content = await getPeriodFile(id)
     await savePeriodCopy({ id, ...content })
   } catch (error) {
+    if (error instanceof NotFoundError) await throwWhenDataLocationIsWrong()
     if (
       error instanceof UnauthorizedError ||
       error instanceof NotFoundError ||

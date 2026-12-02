@@ -12,6 +12,7 @@ const pendingCountFor = vi.fn<(id: string) => number>(() => 0)
 const enqueuePatch = vi.fn<(patch: unknown) => Promise<void>>(async () => {})
 const listPeriodIds = vi.fn<() => Promise<string[]>>()
 
+vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
 vi.mock('@/sync/periodsApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
   getPeriodFile,

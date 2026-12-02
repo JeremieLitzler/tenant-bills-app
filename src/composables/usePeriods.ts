@@ -27,6 +27,7 @@ import { computePeriodFigures, type PeriodFigures } from '@/domain/periodFigures
 import type { MonthEntry, PeriodFile, SectionName } from '@/domain/periodFile'
 import { type PeriodFileProblem, validatePeriodFile } from '@/domain/validatePeriodFile'
 import {
+  type DataCause,
   getPeriodFile,
   getPeriodSha,
   MisconfiguredError,
@@ -83,13 +84,16 @@ function failureStatus(error: unknown): 'error' | 'misconfigured' {
 function notifyLoadFailure(
   status: 'error' | 'misconfigured',
   message: string,
-  error?: unknown,
+  dataCause?: DataCause,
 ): void {
   useToasts().notify(
-    status === 'misconfigured'
-      ? misconfiguredToastFor((error as MisconfiguredError).dataCause)
-      : { level: 'error', message },
+    status === 'misconfigured' ? misconfiguredToastFor(dataCause) : { level: 'error', message },
   )
+}
+
+// The wrong part of the data location, when the failure is a MisconfiguredError that names one (#104).
+function causeOf(error: unknown): DataCause | undefined {
+  return error instanceof MisconfiguredError ? error.dataCause : undefined
 }
 
 // Reads the periods folder through the proxy. A 401 ends the session (the app shell then
@@ -106,7 +110,7 @@ async function loadPeriodIds(): Promise<void> {
   } catch (error) {
     listFromCopy.value = false
     listStatus.value = failureStatus(error)
-    notifyLoadFailure(listStatus.value, fr.periods.error, error)
+    notifyLoadFailure(listStatus.value, fr.periods.error, causeOf(error))
     expireOnUnauthorized(error)
   }
 }
@@ -140,7 +144,7 @@ async function loadPeriod(id: string, checkRemote = false): Promise<void> {
     }
     const status = failureStatus(error)
     periodEntries.value[id] = entryWith(status)
-    notifyLoadFailure(status, fr.period.error, error)
+    notifyLoadFailure(status, fr.period.error, causeOf(error))
     expireOnUnauthorized(error)
   }
 }
