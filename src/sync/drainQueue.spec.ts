@@ -63,7 +63,7 @@ describe('drainQueue', () => {
   it('writes one typed cell as one commit', async () => {
     await enqueuePatch(cell('electricity.mainBase', 71697.08))
     await drainQueue()
-    expect(remoteFile().months[0].electricity).toMatchObject({ mainBase: 71697.08 })
+    expect(remoteFile().months[0].electricity).toEqual({ mainBase: 71697.08 })
     expect(commits).toEqual(['data(2026-2027): 1 edit in 2026-09'])
     expect(await listPatches()).toEqual([])
   })
@@ -224,7 +224,7 @@ describe('drainQueue', () => {
       'data(2026-2027): 1 edit in 2026-09',
       'data(2026-2027): 1 edit in 2026-09',
     ])
-    expect(remoteFile().months[0].electricity).toMatchObject({ mainBase: 5 })
+    expect(remoteFile().months[0].electricity).toEqual({ mainBase: 5 })
     expect(await listPatches()).toEqual([])
   })
 
@@ -250,14 +250,14 @@ describe('drainQueue', () => {
 
   it('on a 409, pulls, re-applies the patches and retries once with the same message', async () => {
     otherDeviceWritesFirst(1, (json) => {
-      Object.assign(json.months[0].electricity, { mainBase: 1 })
+      json.months[0].electricity = { mainBase: 1 }
       json.months[0].internet.billedAmount = 99
     })
     await enqueuePatch(cell('internet.billedAmount', 22))
     await enqueuePatch(cell('electricity.mainExtra', 5))
     await drainQueue()
     const month = remoteFile().months[0]
-    expect(month.electricity).toMatchObject({ mainBase: 1, mainExtra: 5 })
+    expect(month.electricity).toEqual({ mainBase: 1, mainExtra: 5 })
     expect(month.internet.billedAmount).toBe(22) // the queued value wins
     expect(commits).toEqual(['data(2026-2027): 2 edits in 2026-09'])
     expect(await listPatches()).toEqual([])

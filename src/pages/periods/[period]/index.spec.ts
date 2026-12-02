@@ -178,6 +178,18 @@ describe('period page', () => {
     expect(wrapper.findAll('[data-testid="period-month"]')).toHaveLength(12)
   })
 
+  it('warns about a month without tariff mode or subscription unit, and stays editable', async () => {
+    getPeriodFile.mockResolvedValue({ json: periodJson(), sha: 's' })
+
+    const { wrapper } = await openPeriodPage()
+    await flushPromises()
+
+    const warnings = wrapper.get('[data-testid="period-warnings"]')
+    expect(warnings.text()).toContain('mode tarifaire')
+    expect(warnings.text()).toContain("unité d'abonnement")
+    expect(wrapper.find('[data-testid="period-read-only"]').exists()).toBe(false)
+  })
+
   it('shows the read-only notice, without crashing, when the month entries are malformed', async () => {
     getPeriodFile.mockResolvedValue({
       json: periodJson({ months: [null, 'x', { month: 3 }, { month: '2026-09' }] }),

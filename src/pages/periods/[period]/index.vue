@@ -78,6 +78,22 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
             </ul>
           </div>
         </div>
+        <div
+          v-if="period.warnings.value.length"
+          role="status"
+          data-testid="period-warnings"
+          class="border-theme-warning bg-theme-warning/10 text-foreground flex items-start gap-3 rounded-lg border p-3"
+        >
+          <IconTriangleAlert class="text-theme-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <div>
+            <p>{{ fr.period.warningNotice }}</p>
+            <ul class="list-disc pl-6">
+              <li v-for="warning in period.warnings.value" :key="warning">
+                {{ fr.period.warnings[warning] }}
+              </li>
+            </ul>
+          </div>
+        </div>
         <Button
           v-if="!showsClosing"
           :as="RouterLink"

@@ -349,6 +349,8 @@ export function usePeriod(id: MaybeRefOrGetter<string>, { checkRemote = false } 
       }
     }),
     problems: computed(() => periodEntry.value?.problems ?? []),
+    // Recomputed from the file, so a warning goes away as soon as the value is typed.
+    warnings: computed(() => validatePeriodFile(periodEntry.value?.file).warnings),
     // The file broke a validation rule: the app shows it but never writes it.
     isReadOnly: computed(() => (periodEntry.value?.problems.length ?? 0) > 0),
     refreshStatus: computed<RefreshStatus>(() => periodEntry.value?.refresh ?? 'idle'),

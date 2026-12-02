@@ -293,9 +293,13 @@ export const fr = {
       'closed-on': 'La date de clôture est mal formée.',
       'end-before-start':
         'La date de début du mois ne peut pas être plus avancée que la date de fin de mois.',
-      'missing-tariff-mode':
+    },
+    warningNotice:
+      'Certaines données du fichier sont à compléter. La période reste modifiable : renseignez-les dans le mois concerné.',
+    warnings: {
+      'invalid-tariff-mode':
         "Le mode tarifaire d'un mois est absent ou inconnu (base ou heures creuses/pleines attendu).",
-      'missing-subscription-unit':
+      'invalid-subscription-unit':
         "L'unité d'abonnement d'un mois est absente ou inconnue (jour ou mois attendu).",
     },
   },

@@ -40,9 +40,12 @@ export interface WaterSoftenerInputs {
   unitPrice?: number
 }
 
+export const TARIFF_MODES = ['base', 'hchp'] as const
+export const SUBSCRIPTION_UNITS = ['day', 'month'] as const
+
 export interface ElectricityInputs {
-  tariffMode?: 'base' | 'hchp'
-  subscriptionUnit?: 'day' | 'month'
+  tariffMode?: (typeof TARIFF_MODES)[number]
+  subscriptionUnit?: (typeof SUBSCRIPTION_UNITS)[number]
   mainBase?: number
   mainHc?: number
   mainHp?: number
