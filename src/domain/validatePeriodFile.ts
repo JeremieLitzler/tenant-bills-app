@@ -35,7 +35,7 @@ function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isRealDate(value: unknown): boolean {
+function isRealDate(value: unknown): value is string {
   if (typeof value !== 'string') return false
   const match = DATE_PATTERN.exec(value)
   if (!match) return false
@@ -79,7 +79,7 @@ function someMonthEndsBeforeItStarts(months: unknown[]): boolean {
   return months.some((entry) => {
     if (!isObject(entry) || !isObject(entry.common)) return false
     const { startDate, endDate } = entry.common
-    return isRealDate(startDate) && isRealDate(endDate) && (endDate as string) < (startDate as string)
+    return isRealDate(startDate) && isRealDate(endDate) && endDate < startDate
   })
 }
 

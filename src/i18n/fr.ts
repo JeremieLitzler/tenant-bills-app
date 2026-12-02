@@ -291,7 +291,7 @@ export const fr = {
       sections: "Un mois n'a pas ses sept sections.",
       'water-index': "Un index du compte d'eau n'est pas un nombre entier.",
       'closed-on': 'La date de clôture est mal formée.',
-      'end-before-start': 'Un mois a une date de fin antérieure à sa date de début.',
+      'end-before-start': 'La date de début du mois ne peut pas être plus avancée que la date de fin de mois.',
     },
   },
   session: {
