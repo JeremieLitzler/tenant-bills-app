@@ -18,7 +18,7 @@ export function validPeriodJson(periodId = '2026-2027') {
       waterConsumption: {},
       waterTreatment: {},
       waterSoftener: {},
-      electricity: { tariffMode: 'base', subscriptionUnit: 'month' },
+      electricity: {},
       internet: {},
       heatPumpMaintenance: {},
     })),

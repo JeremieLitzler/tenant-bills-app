@@ -183,8 +183,9 @@ The app opens a file read-only, and refuses to write it, when:
 - a month lacks one of the seven sections;
 - a water index is not an integer;
 - `closedOn` is present and not a `"YYYY-MM-DD"` date;
-- a month's `endDate` is before its `startDate` (when both are valid dates);
-- a month's `electricity.tariffMode` is not `"base"` or `"hchp"`, or its `electricity.subscriptionUnit` is not `"day"` or `"month"`.
+- a month's `endDate` is before its `startDate` (when both are valid dates).
+
+A month whose `electricity.tariffMode` is not `"base"` or `"hchp"`, or whose `electricity.subscriptionUnit` is not `"day"` or `"month"`, is only a warning: the file stays writable, the page lists the warning, and typing the value in the month clears it.
 
 ## Writing
 

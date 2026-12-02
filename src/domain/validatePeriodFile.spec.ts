@@ -5,6 +5,14 @@ import { validatePeriodFile } from './validatePeriodFile'
 
 const PERIOD_ID = '2026-2027'
 const problemsOf = (raw: unknown) => validatePeriodFile(raw).problems
+const warningsOf = (raw: unknown) => validatePeriodFile(raw).warnings
+// The fixture months are empty, so none has a tariff mode or a subscription unit yet.
+const withChoices = (raw: ReturnType<typeof validPeriodJson>) => {
+  for (const month of raw.months) {
+    Object.assign(month.electricity, { tariffMode: 'base', subscriptionUnit: 'day' })
+  }
+  return raw
+}
 
 describe('validatePeriodFile', () => {
   it('accepts a valid file with no problem', () => {
@@ -121,28 +129,36 @@ describe('validatePeriodFile', () => {
   })
 
   it.each([
-    ['tariffMode absent', 'tariffMode', undefined, 'missing-tariff-mode'],
-    ['tariffMode unknown', 'tariffMode', 'peak', 'missing-tariff-mode'],
-    ['subscriptionUnit absent', 'subscriptionUnit', undefined, 'missing-subscription-unit'],
-    ['subscriptionUnit unknown', 'subscriptionUnit', 'week', 'missing-subscription-unit'],
-  ])('flags a month with %s, once whatever the number of months', (_label, key, value, code) => {
-    const raw = validPeriodJson()
-    for (const month of raw.months.slice(0, 2)) {
-      Object.assign(month.electricity, { [key]: value })
-    }
+    ['tariffMode absent', 'tariffMode', undefined, 'invalid-tariff-mode'],
+    ['tariffMode unknown', 'tariffMode', 'peak', 'invalid-tariff-mode'],
+    ['subscriptionUnit absent', 'subscriptionUnit', undefined, 'invalid-subscription-unit'],
+    ['subscriptionUnit unknown', 'subscriptionUnit', 'week', 'invalid-subscription-unit'],
+  ])(
+    'warns about a month with %s, once, without making the file read-only',
+    (_label, key, value, code) => {
+      const raw = withChoices(validPeriodJson())
+      for (const month of raw.months.slice(0, 2)) {
+        Object.assign(month.electricity, { [key]: value })
+      }
 
-    expect(problemsOf(raw)).toEqual([code])
-  })
+      expect(warningsOf(raw)).toEqual([code])
+      expect(problemsOf(raw)).toEqual([])
+    },
+  )
 
   it.each([
     ['base', 'day'],
     ['hchp', 'month'],
-  ])('does not flag tariffMode %s with subscriptionUnit %s', (tariffMode, subscriptionUnit) => {
-    const raw = validPeriodJson()
-    Object.assign(raw.months[0].electricity, { tariffMode, subscriptionUnit })
+  ])(
+    'does not warn about tariffMode %s with subscriptionUnit %s',
+    (tariffMode, subscriptionUnit) => {
+      const raw = validPeriodJson()
+      for (const month of raw.months)
+        Object.assign(month.electricity, { tariffMode, subscriptionUnit })
 
-    expect(problemsOf(raw)).toEqual([])
-  })
+      expect(warningsOf(raw)).toEqual([])
+    },
+  )
 
   it('flags a non-integer water index', () => {
     const raw = validPeriodJson()

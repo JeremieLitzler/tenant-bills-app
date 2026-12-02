@@ -1,26 +1,24 @@
 // The "Validation" rules of docs/period-file.md: a file breaking one opens read-only and the app
 // never writes it. Vue-free.
-import { FIELD_CATALOGUE } from './periodFile'
+import { FIELD_CATALOGUE, SUBSCRIPTION_UNITS, TARIFF_MODES } from './periodFile'
 import type { PeriodFile } from './periodFile'
 
 export const SUPPORTED_SCHEMA_VERSION = 2
 
 // One code per rule, so the page can word the notice and a test can name the rule.
 export type PeriodFileProblem =
-  | 'schema-version'
-  | 'months'
-  | 'sections'
-  | 'water-index'
-  | 'closed-on'
-  | 'end-before-start'
-  | 'missing-tariff-mode'
-  | 'missing-subscription-unit'
+  'schema-version' | 'months' | 'sections' | 'water-index' | 'closed-on' | 'end-before-start'
+
+// Reported but not blocking: the month shows its fields and typing the value fixes it, so a file
+// with one of these stays writable.
+export type PeriodFileWarning = 'invalid-tariff-mode' | 'invalid-subscription-unit'
 
 export interface PeriodFileValidation {
   // Undefined when the JSON is not shaped like a period file at all (unreadable).
   file: PeriodFile | undefined
   // Empty when the file can be written; otherwise the file opens read-only.
   problems: PeriodFileProblem[]
+  warnings: PeriodFileWarning[]
 }
 
 const WATER_INDEX_KEYS = [
@@ -94,7 +92,7 @@ function someMonthEndsBeforeItStarts(months: unknown[]): boolean {
 function everyMonthHasElectricityChoice(
   months: unknown[],
   key: string,
-  allowed: string[],
+  allowed: readonly string[],
 ): boolean {
   return months.every((entry) => {
     if (!isObject(entry) || !isObject(entry.electricity)) return true // reported as 'sections'
@@ -110,7 +108,7 @@ function isPeriodFileShaped(raw: unknown): raw is PeriodFile {
 
 export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   if (!isPeriodFileShaped(raw)) {
-    return { file: undefined, problems: [] }
+    return { file: undefined, problems: [], warnings: [] }
   }
   const months: unknown[] = raw.months
   const problems: PeriodFileProblem[] = []
@@ -121,11 +119,12 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   const closedOn: unknown = raw.closedOn
   if (closedOn !== undefined && !isRealDate(closedOn)) problems.push('closed-on')
   if (someMonthEndsBeforeItStarts(months)) problems.push('end-before-start')
-  if (!everyMonthHasElectricityChoice(months, 'tariffMode', ['base', 'hchp'])) {
-    problems.push('missing-tariff-mode')
+  const warnings: PeriodFileWarning[] = []
+  if (!everyMonthHasElectricityChoice(months, 'tariffMode', TARIFF_MODES)) {
+    warnings.push('invalid-tariff-mode')
   }
-  if (!everyMonthHasElectricityChoice(months, 'subscriptionUnit', ['day', 'month'])) {
-    problems.push('missing-subscription-unit')
+  if (!everyMonthHasElectricityChoice(months, 'subscriptionUnit', SUBSCRIPTION_UNITS)) {
+    warnings.push('invalid-subscription-unit')
   }
-  return { file: raw, problems }
+  return { file: raw, problems, warnings }
 }

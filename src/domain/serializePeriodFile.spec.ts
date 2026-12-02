@@ -13,12 +13,7 @@ describe('serializePeriodFile', () => {
     const keys = (section: string) =>
       Object.keys(JSON.parse(text).months[0][section] as Record<string, unknown>)
     expect(keys('common')).toEqual(['startDate', 'tenantBillAdvance', 'estimated'])
-    expect(keys('electricity')).toEqual([
-      'tariffMode',
-      'subscriptionUnit',
-      'mainBasePrevious',
-      'mainBase',
-    ])
+    expect(keys('electricity')).toEqual(['mainBasePrevious', 'mainBase'])
   })
 
   it('ends with a newline and keeps unknown keys', () => {
