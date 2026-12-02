@@ -26,6 +26,7 @@
   --color-theme-success: var(--theme-success);
   --color-theme-warning: var(--theme-warning);
   --color-theme-error: var(--theme-error);
+  --color-theme-warning-foreground: var(--theme-warning-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -50,27 +51,29 @@
 }
 
 :root {
+  color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  /* Brand: teal-700 #0F766E (#88). Dark mode keeps shadcn's --primary until #142. */
-  --theme-brand: #0f766e;
+  /* Brand: teal-800 #115E59 with white text, in both modes (#142: teal-700 is only 5.47:1). */
+  --theme-brand: #115e59;
   --primary: var(--theme-brand);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.44 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  /* Status palette, from Tailwind's default colours (blue-600, green-600, amber-600, red-600). */
-  --theme-info: oklch(0.546 0.245 262.881);
-  --theme-success: oklch(0.627 0.194 149.214);
-  --theme-warning: oklch(0.666 0.179 58.318);
-  --theme-error: oklch(0.577 0.245 27.325);
+  /* Status palette, Tailwind's 800 shades (blue, green, amber, red): 7:1 text on white (#142). */
+  --theme-info: oklch(0.424 0.199 265.638);
+  --theme-success: oklch(0.448 0.119 151.328);
+  --theme-warning: oklch(0.473 0.137 46.201);
+  --theme-error: oklch(0.444 0.177 26.899);
+  --theme-warning-foreground: oklch(1 0 0);
   --destructive: var(--theme-error);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
@@ -92,14 +95,21 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  color-scheme: dark;
+  --background: oklch(0 0 0);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.15 0 0);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
+  --popover: oklch(0.15 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: var(--theme-brand);
+  --primary-foreground: oklch(1 0 0);
+  /* Status palette, Tailwind's 400 shades: 7.19:1 or more on the card (#142). */
+  --theme-info: oklch(0.707 0.165 254.624);
+  --theme-success: oklch(0.792 0.209 151.711);
+  --theme-warning: oklch(0.828 0.189 84.429);
+  --theme-error: oklch(0.73 0.19 22.216);
+  --theme-warning-foreground: oklch(0.145 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);

@@ -23,8 +23,8 @@ export default defineConfig({
         description:
           "Entre bailleur et locataire partageant les consommations d'une même propriété, calculez facilement les parts de chacun.",
         lang: 'fr',
-        theme_color: '#0F766E',
-        background_color: '#0F766E',
+        theme_color: '#115E59',
+        background_color: '#115E59',
         display: 'standalone',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

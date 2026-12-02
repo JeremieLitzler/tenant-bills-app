@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 import sharp from 'sharp'
 
-const BRAND = '#0F766E'
+const BRAND = '#115E59'
 const svg = readFileSync(new URL('../src/assets/app-icon.svg', import.meta.url))
 const out = (name) => new URL(`../public/${name}`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 

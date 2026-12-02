@@ -135,8 +135,8 @@ describe('the production build', () => {
       short_name: 'FLS App',
       display: 'standalone',
       lang: 'fr',
-      theme_color: '#0F766E',
-      background_color: '#0F766E',
+      theme_color: '#115E59',
+      background_color: '#115E59',
     })
     expect(manifest.icons).toEqual(
       expect.arrayContaining([
