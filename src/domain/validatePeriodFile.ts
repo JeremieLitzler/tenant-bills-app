@@ -7,7 +7,7 @@ export const SUPPORTED_SCHEMA_VERSION = 2
 
 // One code per rule, so the page can word the notice and a test can name the rule.
 export type PeriodFileProblem =
-  'schema-version' | 'months' | 'sections' | 'water-index' | 'closed-on'
+  'schema-version' | 'months' | 'sections' | 'water-index' | 'closed-on' | 'end-before-start'
 
 export interface PeriodFileValidation {
   // Undefined when the JSON is not shaped like a period file at all (unreadable).
@@ -74,6 +74,15 @@ function everyWaterIndexIsInteger(months: unknown[]): boolean {
   })
 }
 
+// A missing or malformed date is "not typed yet", not a problem; ISO dates compare like strings.
+function someMonthEndsBeforeItStarts(months: unknown[]): boolean {
+  return months.some((entry) => {
+    if (!isObject(entry) || !isObject(entry.common)) return false
+    const { startDate, endDate } = entry.common
+    return isRealDate(startDate) && isRealDate(endDate) && (endDate as string) < (startDate as string)
+  })
+}
+
 // Only the two top-level keys the page and the state read are checked here; whether the rest of
 // the file is sound is what `validatePeriodFile` reports as problems.
 function isPeriodFileShaped(raw: unknown): raw is PeriodFile {
@@ -92,5 +101,6 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   if (!everyWaterIndexIsInteger(months)) problems.push('water-index')
   const closedOn: unknown = raw.closedOn
   if (closedOn !== undefined && !isRealDate(closedOn)) problems.push('closed-on')
+  if (someMonthEndsBeforeItStarts(months)) problems.push('end-before-start')
   return { file: raw, problems }
 }

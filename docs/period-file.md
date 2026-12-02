@@ -182,7 +182,8 @@ The app opens a file read-only, and refuses to write it, when:
 - `months` is empty, holds more than twelve entries, or its `month` values are not a `"YYYY-MM"`, not unique or not in order;
 - a month lacks one of the seven sections;
 - a water index is not an integer;
-- `closedOn` is present and not a `"YYYY-MM-DD"` date.
+- `closedOn` is present and not a `"YYYY-MM-DD"` date;
+- a month's `endDate` is before its `startDate` (when both are valid dates).
 
 ## Writing
 

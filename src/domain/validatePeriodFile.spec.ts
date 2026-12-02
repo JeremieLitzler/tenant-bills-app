@@ -92,6 +92,34 @@ describe('validatePeriodFile', () => {
     expect(problemsOf(raw)).toEqual([])
   })
 
+  it('flags a month whose endDate is before its startDate', () => {
+    const raw = validPeriodJson()
+    Object.assign(raw.months[2].common, { startDate: '2026-12-12', endDate: '2026-12-11' })
+
+    expect(problemsOf(raw)).toEqual(['end-before-start'])
+  })
+
+  it('reports end-before-start once, whatever the number of months', () => {
+    const raw = validPeriodJson()
+    for (const month of raw.months.slice(0, 2)) {
+      Object.assign(month.common, { startDate: '2026-12-12', endDate: '2026-12-11' })
+    }
+
+    expect(problemsOf(raw)).toEqual(['end-before-start'])
+  })
+
+  it.each([
+    ['equal', '2026-12-11', '2026-12-11'],
+    ['ordered', '2026-11-11', '2026-12-11'],
+    ['startDate absent', undefined, '2026-12-11'],
+    ['endDate absent', '2026-11-11', undefined],
+  ])('does not flag dates that are %s', (_label, startDate, endDate) => {
+    const raw = validPeriodJson()
+    Object.assign(raw.months[2].common, { startDate, endDate })
+
+    expect(problemsOf(raw)).toEqual([])
+  })
+
   it('flags a non-integer water index', () => {
     const raw = validPeriodJson()
     Object.assign(raw.months[0].waterConsumption, { mainMeter: 533117.5 })
