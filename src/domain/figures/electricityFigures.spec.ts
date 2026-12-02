@@ -72,6 +72,13 @@ describe('electricityFigures', () => {
     expect(subscriptionUnits).toBe(41) // the days do not depend on the tariff mode
     expect(Object.values(everythingElse).every((figure) => figure === undefined)).toBe(true)
 
+    const noUnit = emptied((m) => delete m.electricity.subscriptionUnit)
+    expect(noUnit.subscriptionUnits).toBeUndefined()
+    expect(noUnit.landlordShare).toBeUndefined()
+    expect(noUnit.tenantShare).toBeUndefined()
+    expect(noUnit.bill).toBeUndefined()
+    expect(noUnit.deltaMainBase).toBeDefined() // the deltas do not depend on the unit
+
     const hchp = emptied((m) => delete m.electricity.mainHpPrevious, july)
     expect(hchp.landlordShare).toBeUndefined()
     expect(hchp.tenantShare).toBeCloseTo(expected.months[july].electricity.tenantShare, 6)

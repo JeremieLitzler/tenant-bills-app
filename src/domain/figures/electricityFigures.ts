@@ -36,7 +36,7 @@ function subscriptionUnits(entry: MonthEntry): Figure {
 type TariffDeltas = Record<ElectricityTariff, Figure>
 
 // The tariffs the month's mode reads. Without a mode no tariff is known to apply: everything that
-// depends on it is "—". shortcut: silent dash until validatePeriodFile reports it, see #122.
+// depends on it is "—".
 function activeTariffs(inputs: ElectricityInputs): readonly ElectricityTariff[] | undefined {
   if (!inputs.tariffMode) return undefined
   return TARIFFS_BY_MODE[inputs.tariffMode]

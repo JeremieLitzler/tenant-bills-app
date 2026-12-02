@@ -7,7 +7,14 @@ export const SUPPORTED_SCHEMA_VERSION = 2
 
 // One code per rule, so the page can word the notice and a test can name the rule.
 export type PeriodFileProblem =
-  'schema-version' | 'months' | 'sections' | 'water-index' | 'closed-on' | 'end-before-start'
+  | 'schema-version'
+  | 'months'
+  | 'sections'
+  | 'water-index'
+  | 'closed-on'
+  | 'end-before-start'
+  | 'missing-tariff-mode'
+  | 'missing-subscription-unit'
 
 export interface PeriodFileValidation {
   // Undefined when the JSON is not shaped like a period file at all (unreadable).
@@ -83,6 +90,18 @@ function someMonthEndsBeforeItStarts(months: unknown[]): boolean {
   })
 }
 
+// Without these two inherited choices the electricity figures of the month cannot be computed.
+function everyMonthHasElectricityChoice(
+  months: unknown[],
+  key: string,
+  allowed: string[],
+): boolean {
+  return months.every((entry) => {
+    if (!isObject(entry) || !isObject(entry.electricity)) return true // reported as 'sections'
+    return allowed.includes(entry.electricity[key] as string)
+  })
+}
+
 // Only the two top-level keys the page and the state read are checked here; whether the rest of
 // the file is sound is what `validatePeriodFile` reports as problems.
 function isPeriodFileShaped(raw: unknown): raw is PeriodFile {
@@ -102,5 +121,11 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   const closedOn: unknown = raw.closedOn
   if (closedOn !== undefined && !isRealDate(closedOn)) problems.push('closed-on')
   if (someMonthEndsBeforeItStarts(months)) problems.push('end-before-start')
+  if (!everyMonthHasElectricityChoice(months, 'tariffMode', ['base', 'hchp'])) {
+    problems.push('missing-tariff-mode')
+  }
+  if (!everyMonthHasElectricityChoice(months, 'subscriptionUnit', ['day', 'month'])) {
+    problems.push('missing-subscription-unit')
+  }
   return { file: raw, problems }
 }

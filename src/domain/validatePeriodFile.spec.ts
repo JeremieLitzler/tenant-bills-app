@@ -120,6 +120,30 @@ describe('validatePeriodFile', () => {
     expect(problemsOf(raw)).toEqual([])
   })
 
+  it.each([
+    ['tariffMode absent', 'tariffMode', undefined, 'missing-tariff-mode'],
+    ['tariffMode unknown', 'tariffMode', 'peak', 'missing-tariff-mode'],
+    ['subscriptionUnit absent', 'subscriptionUnit', undefined, 'missing-subscription-unit'],
+    ['subscriptionUnit unknown', 'subscriptionUnit', 'week', 'missing-subscription-unit'],
+  ])('flags a month with %s, once whatever the number of months', (_label, key, value, code) => {
+    const raw = validPeriodJson()
+    for (const month of raw.months.slice(0, 2)) {
+      Object.assign(month.electricity, { [key]: value })
+    }
+
+    expect(problemsOf(raw)).toEqual([code])
+  })
+
+  it.each([
+    ['base', 'day'],
+    ['hchp', 'month'],
+  ])('does not flag tariffMode %s with subscriptionUnit %s', (tariffMode, subscriptionUnit) => {
+    const raw = validPeriodJson()
+    Object.assign(raw.months[0].electricity, { tariffMode, subscriptionUnit })
+
+    expect(problemsOf(raw)).toEqual([])
+  })
+
   it('flags a non-integer water index', () => {
     const raw = validPeriodJson()
     Object.assign(raw.months[0].waterConsumption, { mainMeter: 533117.5 })
