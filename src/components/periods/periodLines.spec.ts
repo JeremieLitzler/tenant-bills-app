@@ -8,7 +8,7 @@ import { FIELD_CATALOGUE, type SectionName } from '@/domain/periodFile'
 import { fr } from '@/i18n/fr'
 
 import { validPeriodJson } from '@tests/helpers/periodFile'
-import { formatTotal, LINES, parseValue, SECTIONS } from './periodLines'
+import { formatTotal, isInactiveTariffLine, LINES, parseValue, SECTIONS } from './periodLines'
 
 // Keys of a shown section that are deliberately not a table line, each with its reason.
 const NOT_A_LINE: Record<string, string> = {
@@ -90,5 +90,20 @@ describe('formatTotal', () => {
     expect(
       formatTotal(section('internet').total, 'money', { ...totals, internetTenant: undefined }),
     ).toBe('—')
+  })
+})
+
+describe('isInactiveTariffLine', () => {
+  const hcLine = LINES.find((line) => line.tariff === 'Hc')!
+  const entryWith = (tariffMode: unknown) =>
+    ({ electricity: { tariffMode } }) as unknown as Parameters<typeof isInactiveTariffLine>[1]
+
+  it('rules out the tariffs the mode does not read', () => {
+    expect(isInactiveTariffLine(hcLine, entryWith('base'))).toBe(true)
+    expect(isInactiveTariffLine(hcLine, entryWith('hchp'))).toBe(false)
+  })
+
+  it.each([undefined, 'peak', 'toString'])('rules out nothing for the mode %s', (mode) => {
+    expect(isInactiveTariffLine(hcLine, entryWith(mode))).toBe(false)
   })
 })
