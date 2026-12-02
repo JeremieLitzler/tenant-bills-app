@@ -15,6 +15,7 @@ vi.mock('@/sync/patchQueue', () => ({
 
 const getPeriodFile = vi.fn()
 
+vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
 vi.mock('@/sync/periodsApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
   getPeriodFile,

@@ -4,6 +4,7 @@
 import { computed, readonly, ref } from 'vue'
 
 import { fr } from '@/i18n/fr'
+import type { DataCause } from '@/sync/periodsApi'
 
 export type ToastLevel = 'info' | 'success' | 'warning' | 'error'
 
@@ -25,7 +26,7 @@ export interface Toast extends ToastInput {
 export const MAX_VISIBLE_TOASTS = 3
 
 // `dataCause` (a wrong repo or branch, #104) adds the line saying which Netlify variable to check.
-export function misconfiguredToastFor(dataCause?: 'repo' | 'branch'): ToastInput {
+export function misconfiguredToastFor(dataCause?: DataCause): ToastInput {
   return {
     level: 'error',
     message: dataCause

@@ -19,6 +19,7 @@ const putPeriodFile = vi.fn(async () => 'sha')
 let monthCount = 12
 const elevenMonths = new Set<string>()
 
+vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
 vi.mock('@/sync/periodsApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
   listPeriodIds,

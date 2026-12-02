@@ -8,6 +8,7 @@ import SettlementView from './SettlementView.vue'
 import { formatValue } from './periodLines'
 
 const getPeriodFile = vi.hoisted(() => vi.fn())
+vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
 vi.mock('@/sync/periodsApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
   getPeriodFile,

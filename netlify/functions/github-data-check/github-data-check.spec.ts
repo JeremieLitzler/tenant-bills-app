@@ -76,6 +76,20 @@ describe('github-data-check', () => {
     },
   )
 
+  it.each(['nodash', 'a/b/c', '/data', 'owner/'])(
+    'answers 500 misconfigured when DATA_REPO is malformed (%s), and never calls GitHub',
+    async (repository) => {
+      vi.stubEnv('DATA_REPO', repository)
+      const fetchStub = stubGithub({})
+
+      const response = await answer()
+
+      expect(response.statusCode).toBe(500)
+      expect(JSON.parse(response.body ?? '')).toEqual({ error: 'misconfigured' })
+      expect(fetchStub).not.toHaveBeenCalled()
+    },
+  )
+
   it('answers the repo cause when the repo is missing or not visible, without checking the branch', async () => {
     const fetchStub = stubGithub({ [REPO_URL]: 404 })
 

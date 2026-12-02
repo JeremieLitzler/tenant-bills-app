@@ -9,6 +9,8 @@ import { buildExpiredCookie, isHttpsRequest, parseCookies, TOKEN_COOKIE_NAME } f
 import { type DataTarget, readDataTarget } from '../lib/environment'
 import { jsonResponse } from '../lib/http-responses'
 
+// The constants, the headers and the 401 answer below mirror github-api-proxy on purpose: that function
+// stays untouched (#104), so they are not shared yet. Change both together, or extract them into lib/.
 const GITHUB_API_BASE = 'https://api.github.com'
 const GITHUB_ACCEPT_HEADER = 'application/vnd.github+json'
 const USER_AGENT = 'tenant-bills-app/1.0'
