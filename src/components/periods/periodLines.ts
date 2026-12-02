@@ -9,7 +9,12 @@ import {
 import type { MonthFigures } from '@/domain/periodFigures'
 import type { Figure } from '@/domain/figures/figureMath'
 import type { PeriodTotals } from '@/domain/periodTotals'
-import type { MonthEntry, SectionInputs, SectionName } from '@/domain/periodFile'
+import {
+  TARIFF_MODES,
+  type MonthEntry,
+  type SectionInputs,
+  type SectionName,
+} from '@/domain/periodFile'
 import { fr } from '@/i18n/fr'
 
 export type LineKind = 'date' | 'int' | 'money' | 'number' | 'litres' | 'm3' | 'text'
@@ -181,10 +186,10 @@ export function formatTotal(
 }
 
 // Whether the line is a tariff line the month's tariff mode does not read. Without a mode no
-// tariff is ruled out.
+// tariff is ruled out; an unknown mode (a hand-edited file, see `invalid-tariff-mode`) is no mode.
 export function isInactiveTariffLine(line: PeriodLine, entry: MonthEntry): boolean {
   const mode = entry.electricity?.tariffMode
-  if (!line.tariff || !mode) return false
+  if (!line.tariff || !mode || !TARIFF_MODES.includes(mode)) return false
   return !(TARIFFS_BY_MODE[mode] as readonly ElectricityTariff[]).includes(line.tariff)
 }
 
