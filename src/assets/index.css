@@ -98,19 +98,19 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0 0 0);
+  --background: oklch(0.16 0.015 190);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.15 0 0);
+  --card: oklch(0.21 0.02 190);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.15 0 0);
+  --popover: oklch(0.21 0.02 190);
   --popover-foreground: oklch(0.985 0 0);
   --primary: var(--theme-brand);
   --primary-foreground: oklch(1 0 0);
-  /* Status palette, Tailwind's 400 shades: 7.19:1 or more on the card (#142). */
-  --theme-info: oklch(0.707 0.165 254.624);
+  /* Status palette, near Tailwind's 400 shades (info and error lightened for the tinted card): 7.94:1 or more on the card (#142). */
+  --theme-info: oklch(0.76 0.14 254.624);
   --theme-success: oklch(0.792 0.209 151.711);
   --theme-warning: oklch(0.828 0.189 84.429);
-  --theme-error: oklch(0.73 0.19 22.216);
+  --theme-error: oklch(0.79 0.16 22.216);
   --theme-warning-foreground: oklch(0.145 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -120,7 +120,7 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: var(--theme-error);
   --border: oklch(1 0 0 / 10%);
-  /* Outlined buttons sit on the black page: their edge needs 3:1 (#228). */
+  /* Outlined buttons sit on the page colour: their edge needs 3:1 (#228). */
   --button-border: oklch(0.55 0 0);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
