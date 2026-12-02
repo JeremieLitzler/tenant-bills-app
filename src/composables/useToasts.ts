@@ -24,11 +24,18 @@ export interface Toast extends ToastInput {
 
 export const MAX_VISIBLE_TOASTS = 3
 
-export const misconfiguredToast: ToastInput = {
-  level: 'error',
-  message: fr.misconfigured.message,
-  link: { href: 'https://app.netlify.com/', label: fr.misconfigured.netlifyLink },
+// `dataCause` (a wrong repo or branch, #104) adds the line saying which Netlify variable to check.
+export function misconfiguredToastFor(dataCause?: 'repo' | 'branch'): ToastInput {
+  return {
+    level: 'error',
+    message: dataCause
+      ? `${fr.misconfigured.message} ${fr.misconfigured[dataCause]}`
+      : fr.misconfigured.message,
+    link: { href: 'https://app.netlify.com/', label: fr.misconfigured.netlifyLink },
+  }
 }
+
+export const misconfiguredToast: ToastInput = misconfiguredToastFor()
 
 // Oldest first, so the newest sits nearest the bottom corner. Those past the limit wait here.
 const queue = ref<Toast[]>([])

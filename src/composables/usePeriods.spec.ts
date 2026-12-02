@@ -13,7 +13,11 @@ const getPeriodFile = vi.fn<(id: string) => Promise<{ json: unknown; sha: string
 
 class UnauthorizedError extends Error {}
 class NotFoundError extends Error {}
-class MisconfiguredError extends Error {}
+class MisconfiguredError extends Error {
+  constructor(readonly dataCause?: 'repo' | 'branch') {
+    super()
+  }
+}
 class PeriodExistsError extends Error {}
 
 vi.mock('@/sync/periodsApi', () => ({
@@ -163,6 +167,55 @@ describe('usePeriods, misconfigured proxy', () => {
 
     expect(period.status.value).toBe('misconfigured')
     expect(session.isSignedIn.value).toBe(true)
+  })
+})
+
+describe('usePeriods, a wrong data repo or branch (#104)', () => {
+  const GENERAL =
+    "L'application n'est pas configurée correctement. Consultez les journaux des fonctions Netlify."
+  const REPO_LINE =
+    "Le dépôt de données est introuvable, ou votre compte GitHub n'y a pas accès. Vérifiez la variable DATA_REPO dans Netlify."
+  const BRANCH_LINE =
+    'La branche de données est introuvable. Vérifiez la variable DATA_BRANCH dans Netlify.'
+
+  async function toastMessages() {
+    const { useToasts } = await import('./useToasts')
+    return useToasts().toasts.value.map((t) => t.message)
+  }
+
+  it.each([
+    ['repo', REPO_LINE],
+    ['branch', BRANCH_LINE],
+  ] as const)('the list names the %s in the toast', async (cause, line) => {
+    listPeriodIds.mockRejectedValue(new MisconfiguredError(cause))
+    const { periods } = await loadPeriods()
+
+    await periods.loadPeriodIds()
+
+    expect(periods.listStatus.value).toBe('misconfigured')
+    expect(await toastMessages()).toEqual([`${GENERAL} ${line}`])
+  })
+
+  it.each([
+    ['repo', REPO_LINE],
+    ['branch', BRANCH_LINE],
+  ] as const)('a period names the %s in the toast', async (cause, line) => {
+    getPeriodFile.mockRejectedValue(new MisconfiguredError(cause))
+    const { usePeriod } = await loadPeriods()
+
+    const period = await openPeriod(usePeriod)
+
+    expect(period.status.value).toBe('misconfigured')
+    expect(await toastMessages()).toEqual([`${GENERAL} ${line}`])
+  })
+
+  it('keeps the general sentence alone when no cause is known', async () => {
+    listPeriodIds.mockRejectedValue(new MisconfiguredError())
+    const { periods } = await loadPeriods()
+
+    await periods.loadPeriodIds()
+
+    expect(await toastMessages()).toEqual([GENERAL])
   })
 })
 

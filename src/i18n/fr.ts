@@ -13,6 +13,9 @@ export const fr = {
     message:
       "L'application n'est pas configurée correctement. Consultez les journaux des fonctions Netlify.",
     netlifyLink: 'Ouvrir Netlify',
+    // Added to the sentence above when the data repo or branch is well-formed but wrong (#104).
+    repo: "Le dépôt de données est introuvable, ou votre compte GitHub n'y a pas accès. Vérifiez la variable DATA_REPO dans Netlify.",
+    branch: 'La branche de données est introuvable. Vérifiez la variable DATA_BRANCH dans Netlify.',
   },
   notFound: {
     page: 'Page introuvable.',
