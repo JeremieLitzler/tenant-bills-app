@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A button look. The base is the "No" button (outlined); `accent` is the "Yes" button (filled),
-// `warning` a button that confirms a risky step (warning color, white text).
+// `warning` a button that confirms a risky step (warning color, `--theme-warning-foreground` text).
 // `as` renders it as another element or component (a `RouterLink`); extra attributes pass through.
 import type { Component } from 'vue'
 
@@ -18,7 +18,7 @@ withDefaults(defineProps<{ accent?: boolean; warning?: boolean; as?: string | Co
       cn(
         'focus-visible:outline-foreground rounded-md px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2',
         warning
-          ? 'bg-theme-warning ring-theme-warning/60 text-white hover:ring-2 hover:ring-offset-2 focus-visible:ring-2 focus-visible:ring-offset-2'
+          ? 'bg-theme-warning ring-theme-warning/60 text-theme-warning-foreground hover:ring-2 hover:ring-offset-2 focus-visible:ring-2 focus-visible:ring-offset-2'
           : accent
             ? 'bg-primary text-primary-foreground'
             : 'bg-background border',

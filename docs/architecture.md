@@ -67,7 +67,7 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 - The service worker precaches the built app shell only: `index.html`, the hashed scripts and styles, the manifest and the icons. There is no runtime caching.
 - Offline data comes from IndexedDB (see "State"), not from the worker. The "signed in" hint is a cookie, so the router guard passes offline.
 - The Netlify functions (`/.netlify/functions/*`: sign-in, logout, the data proxy) are never cached and are excluded from the navigation fallback, so they always reach the server. Caching them would break sign-in.
-- The identity (name, short name, description, theme and background colours `#0F766E`, `lang: fr`, `display: standalone`, icons) comes from issue #88. The icons are generated from `src/assets/app-icon.svg`; the maskable one is the full-bleed brand colour with the artwork in the 80% safe zone.
+- The identity (name, short name, description, theme and background colours `#115E59`, `lang: fr`, `display: standalone`, icons) comes from issue #88. The icons are generated from `src/assets/app-icon.svg`; the maskable one is the full-bleed brand colour with the artwork in the 80% safe zone.
 - The build test (`docs/architecture-tests.md`) guards the manifest, the precache list and the function exclusion.
 
 ## Routing
