@@ -27,8 +27,8 @@ Visual choices to reuse, so they are not decided again. Add a line when a choice
 
 The app follows the system setting (`prefers-color-scheme`): an inline script in `index.html` sets the `dark` class on `<html>` before the first paint and follows OS changes; `color-scheme` is declared on `:root` and `.dark`. There is no toggle. The bar is WCAG AAA: 7:1 for text, 3:1 for icons, borders and dots. Values live in `src/assets/index.css`; ratios are measured on the real values (oklch converted to sRGB).
 
-- Light surface: background and card white, foreground `oklch(0.145 0 0)` (19.80:1), muted text `oklch(0.44 0 0)` (7.81:1).
-- Dark surface: background true black, card `oklch(0.15 0 0)`, foreground `oklch(0.985 0 0)` (20.12:1), muted text `oklch(0.708 0 0)` (8.13:1 on black, 7.62:1 on the card).
+- Light surface: background and card white, foreground `oklch(0.145 0 0)` (19.80:1), muted text `oklch(0.44 0 0)` (7.81:1 on white, 7.17:1 on `--muted`).
+- Dark surface: background true black, card `oklch(0.15 0 0)`, foreground `oklch(0.985 0 0)` (20.12:1), muted text `oklch(0.78 0 0)` (on black 9.9:1, on the card 9.81:1, on `--muted` `oklch(0.269 0 0)` 7.55:1; the shadcn 0.708 gave 5.86:1 there).
 - Brand `--theme-brand` teal-800 `#115E59`, `--primary-foreground` white: 7.58:1 in both modes.
 - Light status (Tailwind 800 shades, text on white): info `oklch(0.424 0.199 265.638)` 8.82:1, success `oklch(0.448 0.119 151.328)` 7.13:1, warning `oklch(0.473 0.137 46.201)` 7.09:1, error `oklch(0.444 0.177 26.899)` 8.36:1. Icons on the 10% toast tint: 6.08 to 7.47:1.
 - Dark status (text on black / on the card): info `oklch(0.707 0.165 254.624)` 7.96 / 7.46:1, success `oklch(0.792 0.209 151.711)` 11.80 / 11.06:1, warning `oklch(0.828 0.189 84.429)` 12.19 / 11.43:1, error `oklch(0.73 0.19 22.216)` 7.67 / 7.19:1 (Tailwind's red-400 gave 6.81:1 on the card, so it is a touch lighter). Icons on the 10% toast tint: 6.66 to 10.72:1.
