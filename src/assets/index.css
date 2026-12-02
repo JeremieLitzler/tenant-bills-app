@@ -26,6 +26,7 @@
   --color-theme-success: var(--theme-success);
   --color-theme-warning: var(--theme-warning);
   --color-theme-error: var(--theme-error);
+  --color-button-border: var(--button-border);
   --color-theme-warning-foreground: var(--theme-warning-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -76,6 +77,7 @@
   --theme-warning-foreground: oklch(1 0 0);
   --destructive: var(--theme-error);
   --border: oklch(0.922 0 0);
+  --button-border: var(--border);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
@@ -118,6 +120,8 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: var(--theme-error);
   --border: oklch(1 0 0 / 10%);
+  /* Outlined buttons sit on the black page: their edge needs 3:1 (#228). */
+  --button-border: oklch(0.55 0 0);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);

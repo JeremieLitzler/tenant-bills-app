@@ -21,7 +21,7 @@ withDefaults(defineProps<{ accent?: boolean; warning?: boolean; as?: string | Co
           ? 'bg-theme-warning ring-theme-warning/60 text-theme-warning-foreground hover:ring-2 hover:ring-offset-2 focus-visible:ring-2 focus-visible:ring-offset-2'
           : accent
             ? 'bg-primary text-primary-foreground'
-            : 'bg-background border',
+            : 'bg-background border border-button-border',
       )
     "
   >
