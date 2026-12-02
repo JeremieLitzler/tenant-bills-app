@@ -7,10 +7,12 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
       // Set .dark before the first paint (no flash of light) and follow the OS setting.
-      const dark = matchMedia('(prefers-color-scheme: dark)')
-      const apply = () => document.documentElement.classList.toggle('dark', dark.matches)
-      apply()
-      dark.addEventListener('change', apply)
+      ;(() => {
+        const dark = matchMedia('(prefers-color-scheme: dark)')
+        const apply = () => document.documentElement.classList.toggle('dark', dark.matches)
+        apply()
+        dark.addEventListener('change', apply)
+      })()
     </script>
     <title>Factures Locataire Simplifiées</title>
     <meta
