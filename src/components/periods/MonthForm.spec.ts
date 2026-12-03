@@ -317,13 +317,7 @@ describe('MonthForm collapsible sections', () => {
 
     // The period state outlives a test: the fixture edits go through the form, on a fresh period.
     it('shows a green check on a complete section, nothing on an incomplete one', async () => {
-      const { wrapper, fill } = await openForm(
-        undefined,
-        '2026-09',
-        undefined,
-        undefined,
-        '2070-2071',
-      )
+      const { wrapper, fill } = await openForm(undefined, '2026-09', undefined, undefined, '2070-2071')
       expect(status(wrapper, 'internet').exists()).toBe(false)
       await fill('internet.billedAmount', '30')
       expect(status(wrapper, 'internet').attributes('aria-label')).toBe('Section complète')
