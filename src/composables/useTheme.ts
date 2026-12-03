@@ -8,7 +8,12 @@ export const THEME_KEY = 'theme'
 const ORDER: ThemeMode[] = ['system', 'light', 'dark']
 
 function stored(): ThemeMode {
-  const value = localStorage.getItem(THEME_KEY)
+  let value: string | null = null
+  try {
+    value = localStorage.getItem(THEME_KEY)
+  } catch {
+    // storage blocked: follow the system
+  }
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 
@@ -23,8 +28,12 @@ const mode = ref<ThemeMode>(stored())
 export function useTheme() {
   function cycle() {
     mode.value = ORDER[(ORDER.indexOf(mode.value) + 1) % ORDER.length]!
-    if (mode.value === 'system') localStorage.removeItem(THEME_KEY)
-    else localStorage.setItem(THEME_KEY, mode.value)
+    try {
+      if (mode.value === 'system') localStorage.removeItem(THEME_KEY)
+      else localStorage.setItem(THEME_KEY, mode.value)
+    } catch {
+      // storage blocked: the choice applies until the next reload
+    }
     apply(mode.value)
   }
   return { mode: readonly(mode), cycle }

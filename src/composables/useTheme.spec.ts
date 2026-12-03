@@ -34,6 +34,24 @@ describe('useTheme', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 
+  it('still works when storage is blocked', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('blocked')
+      },
+      removeItem: () => {},
+    })
+    const theme = await load()
+
+    expect(theme.mode.value).toBe('system')
+    theme.cycle()
+    expect(theme.mode.value).toBe('light')
+    vi.unstubAllGlobals()
+  })
+
   it('restores a stored choice', async () => {
     localStorage.setItem('theme', 'dark')
     expect((await load()).mode.value).toBe('dark')
