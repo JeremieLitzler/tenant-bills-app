@@ -11,7 +11,12 @@
       ;(() => {
         const dark = matchMedia('(prefers-color-scheme: dark)')
         const apply = () => {
-          const choice = localStorage.getItem('theme')
+          let choice = null
+          try {
+            choice = localStorage.getItem('theme')
+          } catch {
+            // storage blocked: follow the OS
+          }
           document.documentElement.classList.toggle(
             'dark',
             choice === 'dark' || (choice !== 'light' && dark.matches),

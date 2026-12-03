@@ -13,6 +13,7 @@ async function mountShell(path: string) {
 }
 
 afterEach(() => {
+  localStorage.clear()
   vi.unstubAllGlobals()
   document.cookie = 'gh_login=; Path=/; Max-Age=0'
 })
@@ -27,7 +28,6 @@ describe('AppShell, theme toggle', () => {
     expect(toggle.attributes('aria-label')).toContain('clair')
     await toggle.trigger('click')
     expect(toggle.attributes('aria-label')).toContain('sombre')
-    localStorage.clear()
   })
 })
 
