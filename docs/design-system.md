@@ -25,7 +25,7 @@ Visual choices to reuse, so they are not decided again. Add a line when a choice
 
 ## Colours and contrast (#142)
 
-The app follows the system setting (`prefers-color-scheme`): an inline script in `index.html` sets the `dark` class on `<html>` before the first paint and follows OS changes; `color-scheme` is declared on `:root` and `.dark`. There is no toggle. The bar is WCAG AAA: 7:1 for text, 3:1 for icons, borders and dots. Values live in `src/assets/index.css`; ratios are measured on the real values (oklch converted to sRGB).
+The app follows the system setting (`prefers-color-scheme`): an inline script in `index.html` sets the `dark` class on `<html>` before the first paint and follows OS changes; `color-scheme` is declared on `:root` and `.dark`. A header icon button (#229) cycles system > light > dark (monitor, sun, moon icons) and stores a forced choice in localStorage under `theme` (absent means system); the inline script reads the same key. No new colours. The bar is WCAG AAA: 7:1 for text, 3:1 for icons, borders and dots. Values live in `src/assets/index.css`; ratios are measured on the real values (oklch converted to sRGB).
 
 - Light surface: background and card white, foreground `oklch(0.145 0 0)` (19.80:1), muted text `oklch(0.44 0 0)` (7.81:1 on white, 7.17:1 on `--muted`).
 - Dark surface: a dark teal tint, background `oklch(0.16 0.015 190)`, card `oklch(0.21 0.02 190)` (not pure black: black made the outlined buttons vanish), foreground `oklch(0.985 0 0)` (18.58:1), muted text `oklch(0.78 0 0)` (9.67:1 on the background, 8.81:1 on the card, 7.55:1 on `--muted` `oklch(0.269 0 0)`; the shadcn 0.708 gave 5.86:1 there).

@@ -17,6 +17,20 @@ afterEach(() => {
   document.cookie = 'gh_login=; Path=/; Max-Age=0'
 })
 
+describe('AppShell, theme toggle', () => {
+  it('cycles the theme from the header', async () => {
+    const { wrapper } = await mountShell('/')
+    const toggle = wrapper.get('[data-testid="theme-toggle"]')
+
+    expect(toggle.attributes('aria-label')).toContain('système')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-label')).toContain('clair')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-label')).toContain('sombre')
+    localStorage.clear()
+  })
+})
+
 describe('AppShell, session end', () => {
   it('shows the login and the sign-out button while signed in', async () => {
     const { wrapper } = await mountShell('/')

@@ -40,6 +40,11 @@ export const fr = {
   shell: {
     appName: 'Factures Locataire Simplifiées',
     signOut: 'Se déconnecter',
+    theme: {
+      system: 'Thème : suivre le système. Changer.',
+      light: 'Thème : clair. Changer.',
+      dark: 'Thème : sombre. Changer.',
+    },
     pending: (count: number) =>
       count === 0
         ? 'Aucune modification en attente'
