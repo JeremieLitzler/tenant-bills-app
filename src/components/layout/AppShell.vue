@@ -47,16 +47,15 @@ watch(session.isSignedIn, (signedIn) => {
       <div class="flex items-center gap-3">
         <p v-if="session.isSignedIn.value" class="flex items-center gap-3 text-sm">
           <span data-testid="session-login">{{ session.login.value }}</span>
-          <span class="hidden sm:inline" aria-hidden="true">|</span>
-          <button
+          <Button
             type="button"
             class="flex items-center gap-1"
             :aria-label="fr.shell.signOut"
             @click="session.signOut()"
           >
             <IconLogout class="size-5 sm:hidden" />
-            <span class="hidden underline sm:inline">{{ fr.shell.signOut }}</span>
-          </button>
+            <span class="hidden sm:inline">{{ fr.shell.signOut }}</span>
+          </Button>
         </p>
         <Button
           type="button"
