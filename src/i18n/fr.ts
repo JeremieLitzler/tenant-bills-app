@@ -40,7 +40,7 @@ export const fr = {
   shell: {
     appName: 'Factures Locataire Simplifiées',
     signOut: 'Se déconnecter',
-    theme: {
+    themeMode: {
       system: 'Thème : suivre le système. Passer au thème clair.',
       light: 'Thème : clair. Passer au thème sombre.',
       dark: 'Thème : sombre. Passer au thème du système.',

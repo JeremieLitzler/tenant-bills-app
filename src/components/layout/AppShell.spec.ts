@@ -21,7 +21,7 @@ afterEach(() => {
 describe('AppShell, theme toggle', () => {
   it('cycles the theme from the header', async () => {
     const { wrapper } = await mountShell('/')
-    const toggle = wrapper.get('[data-testid="theme-toggle"]')
+    const toggle = wrapper.get('[data-testid="theme-mode-toggle"]')
 
     expect(toggle.attributes('aria-label')).toContain('système')
     await toggle.trigger('click')

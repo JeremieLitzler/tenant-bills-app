@@ -4,7 +4,7 @@
 import { readonly, ref } from 'vue'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
-export const THEME_KEY = 'theme'
+export const THEME_KEY = 'themeMode'
 const NEXT: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' }
 
 function readStoredMode(): ThemeMode {

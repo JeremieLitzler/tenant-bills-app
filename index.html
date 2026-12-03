@@ -6,14 +6,14 @@
     <meta name="theme-color" content="#115E59" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
-      // Set .dark before the first paint (no flash of light): the stored choice (key 'theme', see
+      // Set .dark before the first paint (no flash of light): the stored choice (key 'themeMode', see
       // useTheme.ts) wins, otherwise follow the OS setting.
       ;(() => {
         const dark = matchMedia('(prefers-color-scheme: dark)')
         const apply = () => {
           let choice = null
           try {
-            choice = localStorage.getItem('theme')
+            choice = localStorage.getItem('themeMode')
           } catch {
             // storage blocked: follow the OS
           }
