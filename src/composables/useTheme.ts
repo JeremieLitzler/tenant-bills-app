@@ -5,9 +5,9 @@ import { readonly, ref } from 'vue'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export const THEME_KEY = 'theme'
-const ORDER: ThemeMode[] = ['system', 'light', 'dark']
+const NEXT: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' }
 
-function stored(): ThemeMode {
+function readStoredMode(): ThemeMode {
   let value: string | null = null
   try {
     value = localStorage.getItem(THEME_KEY)
@@ -17,24 +17,26 @@ function stored(): ThemeMode {
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 
-function apply(mode: ThemeMode) {
+function applyMode(mode: ThemeMode) {
   const dark =
     mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', dark)
 }
 
-const mode = ref<ThemeMode>(stored())
+const mode = ref<ThemeMode>(readStoredMode())
 
+// The rule that turns the mode into the `dark` class is also written in the inline script of
+// index.html (it runs before the app loads): update both together.
 export function useTheme() {
   function cycle() {
-    mode.value = ORDER[(ORDER.indexOf(mode.value) + 1) % ORDER.length]!
+    mode.value = NEXT[mode.value]
     try {
       if (mode.value === 'system') localStorage.removeItem(THEME_KEY)
       else localStorage.setItem(THEME_KEY, mode.value)
     } catch {
       // storage blocked: the choice applies until the next reload
     }
-    apply(mode.value)
+    applyMode(mode.value)
   }
   return { mode: readonly(mode), cycle }
 }

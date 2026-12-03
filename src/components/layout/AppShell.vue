@@ -3,6 +3,7 @@ import { watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import appIcon from '@/assets/app-icon.svg'
+import { Button } from '@/components/ui/button'
 import IconLogout from '@/components/icons/IconLogout.vue'
 import IconMonitor from '@/components/icons/IconMonitor.vue'
 import IconMoon from '@/components/icons/IconMoon.vue'
@@ -57,14 +58,14 @@ watch(session.isSignedIn, (signedIn) => {
             <span class="hidden underline sm:inline">{{ fr.shell.signOut }}</span>
           </button>
         </p>
-        <button
+        <Button
           type="button"
           data-testid="theme-toggle"
           :aria-label="fr.shell.theme[theme.mode.value]"
           @click="theme.cycle()"
         >
           <component :is="themeIcons[theme.mode.value]" class="size-5" />
-        </button>
+        </Button>
       </div>
     </header>
     <UpdatePrompt />

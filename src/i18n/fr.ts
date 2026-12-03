@@ -41,9 +41,9 @@ export const fr = {
     appName: 'Factures Locataire Simplifiées',
     signOut: 'Se déconnecter',
     theme: {
-      system: 'Thème : suivre le système. Changer.',
-      light: 'Thème : clair. Changer.',
-      dark: 'Thème : sombre. Changer.',
+      system: 'Thème : suivre le système. Passer au thème clair.',
+      light: 'Thème : clair. Passer au thème sombre.',
+      dark: 'Thème : sombre. Passer au thème du système.',
     },
     pending: (count: number) =>
       count === 0
