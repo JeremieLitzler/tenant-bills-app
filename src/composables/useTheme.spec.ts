@@ -13,24 +13,24 @@ beforeEach(() => {
 
 describe('useTheme', () => {
   it('cycles system > light > dark > system, storing the forced choices', async () => {
-    const theme = await load()
+    const themeMode = await load()
 
-    expect(theme.mode.value).toBe('system')
-    theme.cycle()
-    expect([theme.mode.value, localStorage.getItem('theme')]).toEqual(['light', 'light'])
-    theme.cycle()
-    expect([theme.mode.value, localStorage.getItem('theme')]).toEqual(['dark', 'dark'])
+    expect(themeMode.mode.value).toBe('system')
+    themeMode.cycle()
+    expect([themeMode.mode.value, localStorage.getItem('themeMode')]).toEqual(['light', 'light'])
+    themeMode.cycle()
+    expect([themeMode.mode.value, localStorage.getItem('themeMode')]).toEqual(['dark', 'dark'])
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    theme.cycle()
-    expect([theme.mode.value, localStorage.getItem('theme')]).toEqual(['system', null])
+    themeMode.cycle()
+    expect([themeMode.mode.value, localStorage.getItem('themeMode')]).toEqual(['system', null])
   })
 
   it('light beats a dark OS, and system goes back to the OS', async () => {
-    const theme = await load(true)
-    theme.cycle()
+    const themeMode = await load(true)
+    themeMode.cycle()
     expect(document.documentElement.classList.contains('dark')).toBe(false)
-    theme.cycle()
-    theme.cycle()
+    themeMode.cycle()
+    themeMode.cycle()
     expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 
@@ -44,16 +44,16 @@ describe('useTheme', () => {
       },
       removeItem: () => {},
     })
-    const theme = await load()
+    const themeMode = await load()
 
-    expect(theme.mode.value).toBe('system')
-    theme.cycle()
-    expect(theme.mode.value).toBe('light')
+    expect(themeMode.mode.value).toBe('system')
+    themeMode.cycle()
+    expect(themeMode.mode.value).toBe('light')
     vi.unstubAllGlobals()
   })
 
   it('restores a stored choice', async () => {
-    localStorage.setItem('theme', 'dark')
+    localStorage.setItem('themeMode', 'dark')
     expect((await load()).mode.value).toBe('dark')
   })
 })

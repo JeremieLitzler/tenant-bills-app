@@ -174,7 +174,7 @@ A well-formed but wrong `DATA_REPO` or `DATA_BRANCH` also makes GitHub answer 40
 
 ### Theme: `src/composables/useTheme.ts`
 
-Singleton `useTheme(): { mode: Readonly<Ref<'system' | 'light' | 'dark'>>, cycle() }` (#229). `cycle()` goes system > light > dark > system, stores a forced choice in `localStorage` under `theme` (the key is removed for `system`) and toggles `.dark` on `<html>`. The inline script in `index.html` reads the same key before the first paint, so the rule exists twice; blocked storage falls back to the system setting in both. The header button is in `AppShell.vue`.
+Singleton `useTheme(): { mode: Readonly<Ref<'system' | 'light' | 'dark'>>, cycle() }` (#229). `cycle()` goes system > light > dark > system, stores a forced choice in `localStorage` under `themeMode` (the key is removed for `system`) and toggles `.dark` on `<html>`. The inline script in `index.html` reads the same key before the first paint, so the rule exists twice; blocked storage falls back to the system setting in both. The header button is in `AppShell.vue`.
 
 ### Session: `src/composables/useSession.ts`
 

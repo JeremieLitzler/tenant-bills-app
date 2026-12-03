@@ -17,7 +17,7 @@ import { useTheme } from '@/composables/useTheme'
 import { fr } from '@/i18n/fr'
 
 const session = useSession()
-const theme = useTheme()
+const themeMode = useTheme()
 const themeIcons = { system: IconMonitor, light: IconSun, dark: IconMoon }
 const route = useRoute()
 const router = useRouter()
@@ -59,11 +59,11 @@ watch(session.isSignedIn, (signedIn) => {
         </p>
         <Button
           type="button"
-          data-testid="theme-toggle"
-          :aria-label="fr.shell.theme[theme.mode.value]"
-          @click="theme.cycle()"
+          data-testid="theme-mode-toggle"
+          :aria-label="fr.shell.themeMode[themeMode.mode.value]"
+          @click="themeMode.cycle()"
         >
-          <component :is="themeIcons[theme.mode.value]" class="size-5" />
+          <component :is="themeIcons[themeMode.mode.value]" class="size-5" />
         </Button>
       </div>
     </header>
