@@ -71,7 +71,7 @@ describe('PeriodListItem', () => {
     })
     expect(badge(w)).toBe('Clôturée')
     expect(w.get('[data-testid="period-balance"]').text()).toBe(
-      'Le bailleur doit au locataire 12,50 € (définitif)',
+      'Le bailleur doit au locataire 12,50 € (final)',
     )
   })
 
