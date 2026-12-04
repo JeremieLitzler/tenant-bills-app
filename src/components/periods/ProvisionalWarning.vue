@@ -1,17 +1,38 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import { fr } from '@/i18n/fr'
 
-// The tooltip opens on keyboard focus and on click or tap, not on hover only; blur or Escape closes it (click only opens: a mouse click focuses first).
-// Click is stopped so the icon works inside the home page tile link.
+// shortcut: a span role="button" inside the tile link; a stretched-link card with a real button is #239
+// The tooltip opens on keyboard focus and on click or tap, not on hover only. A second click or tap, a click
+// outside, blur or Escape closes it. A mouse click focuses first: that click must not close what focus opened.
 const open = ref(false)
+const focusOpened = ref(false)
+const root = ref<HTMLElement>()
 const tipId = useId()
+
+function toggle() {
+  if (focusOpened.value) focusOpened.value = false
+  else open.value = !open.value
+}
+function onFocus() {
+  open.value = true
+  focusOpened.value = true
+}
+function onBlur() {
+  open.value = false
+  focusOpened.value = false
+}
+const closeOutside = (event: Event) => {
+  if (!root.value?.contains(event.target as Node)) open.value = false
+}
+onMounted(() => document.addEventListener('click', closeOutside))
+onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
 </script>
 
 <template>
-  <span class="relative inline-flex align-middle">
+  <span ref="root" class="relative inline-flex align-middle">
     <span
       role="button"
       tabindex="0"
@@ -19,11 +40,11 @@ const tipId = useId()
       :aria-label="fr.period.settlement.provisionalWarning"
       :aria-describedby="open ? tipId : undefined"
       data-testid="provisional-warning"
-      @focus="open = true"
-      @blur="open = false"
-      @click.prevent.stop="open = true"
-      @keydown.enter.prevent.stop="open = true"
-      @keydown.space.prevent.stop="open = true"
+      @focus="onFocus"
+      @blur="onBlur"
+      @click.prevent.stop="toggle"
+      @keydown.enter.prevent.stop="toggle"
+      @keydown.space.prevent.stop="toggle"
       @keydown.esc="open = false"
     >
       <IconTriangleAlert class="size-5" aria-hidden="true" />
