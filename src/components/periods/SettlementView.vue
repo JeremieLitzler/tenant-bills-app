@@ -249,9 +249,11 @@ const direction = computed(() => {
             >{{ fr.period.settlement.nextAdvance }}</TableHead
           >
           <TableCell class="text-right tabular-nums">{{ money(totals?.nextAdvance) }}</TableCell>
-          <TableCell :colspan="columns.length + ghosts.length" class="text-muted-foreground text-sm">{{
-            fr.period.settlement.nextAdvanceAverage(money(totals?.averageAdvance))
-          }}</TableCell>
+          <TableCell
+            :colspan="columns.length + ghosts.length"
+            class="text-muted-foreground text-sm"
+            >{{ fr.period.settlement.nextAdvanceAverage(money(totals?.averageAdvance)) }}</TableCell
+          >
         </TableRow>
       </TableBody>
     </Table>
