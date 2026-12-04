@@ -27,7 +27,8 @@ import {
   GHOST_COLUMN,
   LINES,
   MONTH_COLUMN,
-  monthLabel, type PeriodLine,
+  monthLabel,
+  type PeriodLine,
   SECTIONS,
 } from './periodLines'
 

@@ -458,7 +458,10 @@ describe('period table ghost months', () => {
   it('shows the months not yet initialised as ghost columns up to twelve', async () => {
     addPeriod('2026-2027', 3)
     await router.push('/periods/2026-2027')
-    const w = mount(PeriodTable, { props: { periodId: '2026-2027' }, global: { plugins: [router] } })
+    const w = mount(PeriodTable, {
+      props: { periodId: '2026-2027' },
+      global: { plugins: [router] },
+    })
     expect(w.findAll('[data-testid="period-month"]')).toHaveLength(3)
     expect(w.findAll('thead [data-testid="ghost-month"]')).toHaveLength(9)
   })
