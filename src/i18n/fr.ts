@@ -70,7 +70,7 @@ export const fr = {
     warnings: (count: number) => `${count} avertissement${count > 1 ? 's' : ''}`,
     balanceUnknown: 'Solde : —',
     balanceProvisional: 'provisoire',
-    balanceFinal: 'définitif',
+    balanceFinal: 'final',
     noStatus: 'Aucun statut',
     loading: 'Chargement des périodes…',
     empty: 'Aucune période pour le moment.',
