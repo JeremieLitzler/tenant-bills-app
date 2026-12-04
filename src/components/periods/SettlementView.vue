@@ -22,6 +22,7 @@ import type { MonthFigures } from '@/domain/periodFigures'
 import { settlementState } from '@/domain/periodState'
 import { fr } from '@/i18n/fr'
 
+import ProvisionalWarning from './ProvisionalWarning.vue'
 import {
   formatTotal,
   formatValue,
@@ -236,9 +237,11 @@ const direction = computed(() => {
             class="bg-background sticky left-0 z-10 w-56 min-w-56 max-md:w-52 max-md:min-w-52 max-md:whitespace-normal"
             >{{ fr.period.settlement.balance }}</TableHead
           >
-          <TableCell class="text-right tabular-nums" data-testid="balance">{{
-            money(totals?.balance)
-          }}</TableCell>
+          <TableCell class="text-right tabular-nums" data-testid="balance"
+            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
+              money(totals?.balance)
+            }}</TableCell
+          >
           <TableCell :colspan="columns.length + ghosts.length" data-testid="settlement-direction">{{
             direction ?? fr.period.table.empty
           }}</TableCell>

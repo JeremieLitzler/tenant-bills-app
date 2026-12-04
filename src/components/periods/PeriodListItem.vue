@@ -7,6 +7,7 @@ import { usePeriod } from '@/composables/usePeriods'
 import { periodStatus } from '@/domain/periodState'
 import { fr } from '@/i18n/fr'
 
+import ProvisionalWarning from './ProvisionalWarning.vue'
 import { formatValue, SECTIONS } from './periodLines'
 
 // The neighbours are the ids around this one in the list sorted by id (docs/grillings/2026-12-03-redesign-homepage).
@@ -126,6 +127,7 @@ const balance = computed(() => {
           </template>
         </dl>
         <p class="mt-auto border-t pt-2" data-testid="period-balance">
+          <ProvisionalWarning v-if="totals?.provisional" class="mr-1" />
           <b>{{ balance }}</b>
           <span class="text-muted-foreground text-sm">
             ({{ file.closedOn ? fr.periods.balanceFinal : fr.periods.balanceProvisional }})</span

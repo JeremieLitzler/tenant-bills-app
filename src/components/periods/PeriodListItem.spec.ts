@@ -102,6 +102,30 @@ describe('PeriodListItem', () => {
     expect(w.get('[data-testid="period-balance"]').text()).toContain('(provisoire)')
   })
 
+  it('shows the provisional warning on the balance, opening on focus and on click', async () => {
+    const w = tile({
+      file: { months: [{}] },
+      figures: { months: [], totals: { ...totals, provisional: true } },
+    })
+    const icon = w.get('[data-testid="provisional-warning"]')
+    expect(w.find('[data-testid="provisional-tooltip"]').exists()).toBe(false)
+    await icon.trigger('focus')
+    expect(w.get('[data-testid="provisional-tooltip"]').text()).toBe(
+      'Valeur provisoire, car les saisies du mois sont incomplètes.',
+    )
+    await icon.trigger('blur')
+    await icon.trigger('click')
+    expect(w.find('[data-testid="provisional-tooltip"]').exists()).toBe(true)
+  })
+
+  it('shows no warning on a complete balance', () => {
+    const w = tile({
+      file: { months: [{}] },
+      figures: { months: [], totals: { ...totals, provisional: false } },
+    })
+    expect(w.find('[data-testid="provisional-warning"]').exists()).toBe(false)
+  })
+
   it('shows "Solde : —" when the balance cannot be computed', () => {
     const w = tile({
       file: { months: [{}] },
