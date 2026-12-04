@@ -149,7 +149,7 @@ function answerConfirmReading(yes: boolean) {
   <form
     v-else-if="file && entry && monthFigures"
     ref="form"
-    class="mx-auto flex w-full max-w-lg flex-col gap-4 md:rounded-lg md:border md:p-6 md:shadow-sm"
+    class="mx-auto flex w-full max-w-6xl flex-col gap-4 md:rounded-lg md:border md:p-6 md:shadow-sm"
     @submit.prevent
   >
     <!-- Stays in view while the form scrolls. -->
