@@ -66,6 +66,13 @@ beforeEach(() => {
 })
 
 describe('Situation comptable', () => {
+  it('shows the months not yet initialised as ghost columns up to twelve', async () => {
+    const { wrapper } = await openSettlement((json) => {
+      json.months = json.months.slice(0, 4)
+    })
+    expect(wrapper.findAll('thead [data-testid="ghost-month"]')).toHaveLength(8)
+  })
+
   it('is labelled provisoire before the twelfth month exists, with no banner', async () => {
     const { wrapper } = await openSettlement(undefined, { complete: false })
     expect(wrapper.get('[data-testid="settlement-state"]').text()).toContain('provisoire')

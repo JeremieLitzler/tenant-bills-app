@@ -272,3 +272,10 @@ export function monthLabel(month: string): string {
     timeZone: 'UTC',
   })
 }
+
+// Month columns of the period table and the settlement (desktop): capped at 9rem, 7rem minimum, so a
+// period with few months is not stretched. The months not yet initialised are dashed ghost columns up to 12.
+export const MONTH_COLUMN = 'md:w-36 md:min-w-28'
+export const GHOST_COLUMN = `${MONTH_COLUMN} bg-muted/40 border-l border-dashed max-md:hidden`
+export const ghostMonths = (initialised: number): number[] =>
+  Array.from({ length: Math.max(0, 12 - initialised) }, (_, i) => i)
