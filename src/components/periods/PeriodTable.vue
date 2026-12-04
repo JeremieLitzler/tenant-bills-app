@@ -175,6 +175,7 @@ watch(activeId, async () => {
     <Table
       data-testid="period-table"
       role="grid"
+      :aria-colcount="columns.length + 2"
       tabindex="0"
       aria-describedby="period-table-hint"
       :aria-activedescendant="activeId"
