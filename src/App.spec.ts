@@ -26,7 +26,7 @@ describe('App', () => {
 
     const shell = wrapper.find('[data-testid="app-shell"]')
     expect(shell.exists()).toBe(true)
-    expect(shell.find('main').text()).toContain('Bienvenue')
+    expect(shell.find('main').text()).toContain('Périodes')
     expect(shell.find('[data-testid="session-login"]').text()).toBe('JeremieLitzler')
   })
 

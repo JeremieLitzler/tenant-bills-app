@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import NewPeriod from '@/components/periods/NewPeriod.vue'
 import PeriodListItem from '@/components/periods/PeriodListItem.vue'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,9 @@ import { fr } from '@/i18n/fr'
 
 const periods = usePeriods()
 const { online } = useOnline()
+
+const sorted = computed(() => [...periods.periodIds.value].sort())
+const newestFirst = computed(() => [...sorted.value].reverse())
 
 onMounted(() => {
   void periods.loadPeriodIds()
@@ -22,7 +25,6 @@ watch(online, (isOnline) => {
 
 <template>
   <section class="flex flex-col gap-4">
-    <h2 class="text-xl font-semibold">{{ fr.periods.title }}</h2>
     <p v-if="periods.listStatus.value === 'loading'" data-testid="periods-loading">
       {{ fr.periods.loading }}
     </p>
@@ -42,8 +44,14 @@ watch(online, (isOnline) => {
     >
       {{ fr.periods.empty }}
     </p>
-    <ul v-else class="flex flex-col gap-2">
-      <PeriodListItem v-for="id in periods.periodIds.value" :key="id" :id="id" />
+    <ul v-else class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <PeriodListItem
+        v-for="id in newestFirst"
+        :key="id"
+        :id="id"
+        :previous-id="sorted[sorted.indexOf(id) - 1]"
+        :next-id="sorted[sorted.indexOf(id) + 1]"
+      />
     </ul>
     <NewPeriod
       v-if="periods.listStatus.value === 'ready' || periods.listStatus.value === 'loading'"
