@@ -95,7 +95,7 @@ const direction = computed(() => {
     <Button data-testid="period-retry" @click="period.retry()">{{ fr.period.retry }}</Button>
   </div>
   <div v-else class="flex flex-col gap-4" data-testid="settlement">
-    <div class="flex flex-wrap items-center gap-4">
+    <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-4">
       <Button :as="RouterLink" :to="`/periods/${periodId}`" data-testid="settlement-back"
         ><span aria-hidden="true">&lt;</span> {{ fr.period.back }}</Button
       >

@@ -17,8 +17,11 @@ const { file, status, figures, warnings } = usePeriod(() => props.id)
 // Without a previous period the tile reads its own file again: a harmless stand-in, already loaded.
 const previous = usePeriod(() => props.previousId ?? props.id)
 
+// The status waits for the previous period, so a tile never shows "En cours" and then "Brouillon".
+const previousLoading = computed(() => !!props.previousId && previous.status.value === 'loading')
+
 const state = computed(() => {
-  if (!file.value) return undefined
+  if (!file.value || previousLoading.value) return undefined
   const previousFile = props.previousId ? previous.file.value : undefined
   try {
     return periodStatus(file.value, {
@@ -82,7 +85,9 @@ const balance = computed(() => {
           data-testid="period-status"
           >{{ fr.periods.status[state] }}</span
         >
-        <span v-else-if="status === 'loading'" data-testid="period-status">…</span>
+        <span v-else-if="status === 'loading' || previousLoading" data-testid="period-status"
+          >…</span
+        >
         <span
           v-else
           class="text-theme-warning flex items-center gap-1 text-sm"
@@ -93,6 +98,14 @@ const balance = computed(() => {
         </span>
       </div>
       <template v-if="file && figures">
+        <div class="grid grid-cols-12 gap-0.5" aria-hidden="true">
+          <i
+            v-for="n in 12"
+            :key="n"
+            class="h-1.5 rounded-sm"
+            :class="n <= file.months.length ? 'bg-theme-brand dark:bg-foreground' : 'bg-border'"
+          />
+        </div>
         <div class="text-muted-foreground flex justify-between gap-2 text-sm">
           <span data-testid="period-months">{{ fr.periods.months(file.months.length) }}</span>
           <span
