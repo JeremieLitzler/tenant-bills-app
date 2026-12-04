@@ -466,6 +466,16 @@ describe('period table ghost months', () => {
     expect(w.findAll('thead [data-testid="ghost-month"]')).toHaveLength(9)
   })
 
+  it('tells assistive tech the real column count: label, total and the months', async () => {
+    addPeriod('2026-2027', 3)
+    await router.push('/periods/2026-2027')
+    const w = mount(PeriodTable, {
+      props: { periodId: '2026-2027' },
+      global: { plugins: [router] },
+    })
+    expect(w.get('[data-testid="period-table"]').attributes('aria-colcount')).toBe('5')
+  })
+
   it('shows no ghost column once the twelve months exist', async () => {
     const w = await mountTable()
     expect(w.findAll('[data-testid="ghost-month"]')).toHaveLength(0)

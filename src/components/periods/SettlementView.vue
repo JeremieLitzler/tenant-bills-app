@@ -141,6 +141,7 @@ const direction = computed(() => {
     </div>
     <Table
       data-testid="settlement-table"
+      :aria-colcount="columns.length + 2"
       container-class="max-h-[calc(100vh-8rem)] overflow-auto scroll-pl-56 max-md:scroll-pl-52"
       class="w-max max-md:min-w-full border-separate border-spacing-0"
     >
