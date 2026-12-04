@@ -21,7 +21,15 @@ import { patchKey } from '@/domain/applyPatch'
 import { fr } from '@/i18n/fr'
 
 import PeriodCell from './PeriodCell.vue'
-import { formatTotal, LINES, monthLabel, type PeriodLine, SECTIONS } from './periodLines'
+import {
+  formatTotal,
+  ghostMonths,
+  GHOST_COLUMN,
+  LINES,
+  MONTH_COLUMN,
+  monthLabel, type PeriodLine,
+  SECTIONS,
+} from './periodLines'
 
 const props = defineProps<{ periodId: string }>()
 const router = useRouter()
@@ -41,6 +49,7 @@ const columns = computed(() =>
     })),
 )
 
+const ghosts = computed(() => ghostMonths(columns.value.length))
 const totals = computed(() => figures.value?.totals)
 const sectionTotal = (section: (typeof SECTIONS)[number]) =>
   totals.value ? formatTotal(section.total, 'money', totals.value) : ''
@@ -170,7 +179,7 @@ watch(activeId, async () => {
       :aria-activedescendant="activeId"
       @keydown="onKeydown"
       container-class="focus-visible:outline-ring/50 focus-visible:outline-2 focus-visible:outline-offset-2 max-h-[calc(100vh-8rem)] overflow-auto scroll-pt-10 scroll-pl-56 max-md:scroll-pl-52 [container-type:inline-size] max-md:[scrollbar-width:none] max-md:snap-x max-md:snap-mandatory"
-      class="w-max min-w-full border-separate border-spacing-0 [&_td]:snap-start max-md:[&_td]:w-[calc(100cqw-13rem)] max-md:[&_td]:whitespace-normal"
+      class="w-max max-md:min-w-full border-separate border-spacing-0 [&_td]:snap-start max-md:[&_td]:w-[calc(100cqw-13rem)] max-md:[&_td]:whitespace-normal"
     >
       <TableHeader>
         <TableRow>
@@ -185,6 +194,7 @@ watch(activeId, async () => {
             v-for="column in columns"
             :key="column.month"
             class="bg-background sticky top-0 z-20 snap-start"
+            :class="MONTH_COLUMN"
             data-testid="period-month"
           >
             <RouterLink
@@ -200,6 +210,13 @@ watch(activeId, async () => {
               >{{ fr.period.estimated.badge }}</span
             >
           </TableHead>
+          <TableHead
+            v-for="n in ghosts"
+            :key="n"
+            :class="`bg-background sticky top-0 z-20 ${GHOST_COLUMN}`"
+            aria-hidden="true"
+            data-testid="ghost-month"
+          />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -232,7 +249,7 @@ watch(activeId, async () => {
               sectionTotal(section)
             }}</TableHead>
             <!-- On a phone, the year total sticks next to the label column while the months swipe. -->
-            <TableHead :colspan="columns.length" class="bg-muted">
+            <TableHead :colspan="columns.length + ghosts.length" class="bg-muted">
               <span
                 class="sticky left-52 block w-[calc(100cqw-13rem)] text-right md:hidden"
                 data-testid="year-total"
@@ -272,6 +289,13 @@ watch(activeId, async () => {
                 "
                 @click="select(line.id, colIndex)"
                 @dblclick="onDblclick(line.id, colIndex)"
+              />
+              <TableCell
+                v-for="n in ghosts"
+                :key="n"
+                :class="GHOST_COLUMN"
+                aria-hidden="true"
+                data-testid="ghost-month"
               />
             </TableRow>
           </template>

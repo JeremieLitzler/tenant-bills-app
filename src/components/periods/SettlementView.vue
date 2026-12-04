@@ -22,7 +22,15 @@ import type { MonthFigures } from '@/domain/periodFigures'
 import { settlementState } from '@/domain/periodState'
 import { fr } from '@/i18n/fr'
 
-import { formatTotal, formatValue, monthLabel, SECTIONS } from './periodLines'
+import {
+  formatTotal,
+  formatValue,
+  GHOST_COLUMN,
+  ghostMonths,
+  MONTH_COLUMN,
+  monthLabel,
+  SECTIONS,
+} from './periodLines'
 
 const props = defineProps<{ periodId: string }>()
 const period = usePeriod(() => props.periodId)
@@ -46,6 +54,8 @@ const columns = computed(() =>
       : []
   }),
 )
+
+const ghosts = computed(() => ghostMonths(columns.value.length))
 
 // The form opens on the latest month: the one being filled in.
 const lastMonth = computed(() => columns.value.at(-1)?.month)
@@ -132,7 +142,7 @@ const direction = computed(() => {
     <Table
       data-testid="settlement-table"
       container-class="max-h-[calc(100vh-8rem)] overflow-auto scroll-pl-56 max-md:scroll-pl-52"
-      class="w-max min-w-full border-separate border-spacing-0"
+      class="w-max max-md:min-w-full border-separate border-spacing-0"
     >
       <TableHeader>
         <TableRow>
@@ -145,8 +155,16 @@ const direction = computed(() => {
             v-for="column in columns"
             :key="column.month"
             class="bg-background sticky top-0 z-20"
+            :class="MONTH_COLUMN"
             >{{ column.label }}</TableHead
           >
+          <TableHead
+            v-for="n in ghosts"
+            :key="n"
+            :class="`bg-background sticky top-0 z-20 ${GHOST_COLUMN}`"
+            aria-hidden="true"
+            data-testid="ghost-month"
+          />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -169,6 +187,13 @@ const direction = computed(() => {
             class="text-right tabular-nums"
             >{{ amount }}</TableCell
           >
+          <TableCell
+            v-for="n in ghosts"
+            :key="n"
+            :class="GHOST_COLUMN"
+            aria-hidden="true"
+            data-testid="ghost-month"
+          />
         </TableRow>
         <TableRow class="bg-muted font-medium">
           <TableHead
@@ -179,7 +204,7 @@ const direction = computed(() => {
           <TableCell class="text-right tabular-nums" data-testid="total-tenant-shares">{{
             money(totals?.totalTenantShares)
           }}</TableCell>
-          <TableCell :colspan="columns.length" />
+          <TableCell :colspan="columns.length + ghosts.length" />
         </TableRow>
         <TableRow>
           <TableHead
@@ -196,6 +221,13 @@ const direction = computed(() => {
             class="text-right tabular-nums"
             >{{ money(column.entry.common.tenantBillAdvance) }}</TableCell
           >
+          <TableCell
+            v-for="n in ghosts"
+            :key="n"
+            :class="GHOST_COLUMN"
+            aria-hidden="true"
+            data-testid="ghost-month"
+          />
         </TableRow>
         <TableRow class="text-lg font-semibold [&>*]:border-t-2 [&>*]:border-current">
           <TableHead
@@ -206,7 +238,7 @@ const direction = computed(() => {
           <TableCell class="text-right tabular-nums" data-testid="balance">{{
             money(totals?.balance)
           }}</TableCell>
-          <TableCell :colspan="columns.length" data-testid="settlement-direction">{{
+          <TableCell :colspan="columns.length + ghosts.length" data-testid="settlement-direction">{{
             direction ?? fr.period.table.empty
           }}</TableCell>
         </TableRow>
@@ -217,7 +249,7 @@ const direction = computed(() => {
             >{{ fr.period.settlement.nextAdvance }}</TableHead
           >
           <TableCell class="text-right tabular-nums">{{ money(totals?.nextAdvance) }}</TableCell>
-          <TableCell :colspan="columns.length" class="text-muted-foreground text-sm">{{
+          <TableCell :colspan="columns.length + ghosts.length" class="text-muted-foreground text-sm">{{
             fr.period.settlement.nextAdvanceAverage(money(totals?.averageAdvance))
           }}</TableCell>
         </TableRow>
