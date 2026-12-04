@@ -1,0 +1,198 @@
+<!doctype html>
+<!-- CHOSEN: variant A (Fiche).
+     PROTOTYPE, throwaway (#179 grilling, Q10). Double-click to open; no build.
+     Question: what should a period tile of the redesigned home page look like?
+     Three structurally different variants on the same sample data, switchable with the bottom bar
+     (arrows or ?variant=A|B|C). Tokens copied from src/assets/index.css.
+     Fixed by the grilling (docs/grillings/2026-12-03-redesign-homepage/GRILLING-SUMMARY.md):
+     card tile, status badge top right, "n / 12 mois", warning count hidden at 0, six tenant-share
+     section totals, balance sentence (provisional unless closed), whole tile is the link, newest
+     first, "-" when uncomputable (strict rule), unloadable period = id + "Aucun statut".
+     Grid: 1 column, 2 from 600px, 3 from 900px of the STAGE width (container queries), so the
+     width buttons simulate phone / tablet / desktop (real app: viewport md and lg, container max-w-6xl). -->
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>PROTOTYPE - homepage tiles</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    color-scheme: light;
+    --background: oklch(1 0 0); --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0); --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.44 0 0);
+    --border: oklch(0.922 0 0); --button-border: oklch(0.922 0 0);
+    --theme-brand: #115e59;
+    --theme-info: oklch(0.424 0.199 265.638); --theme-success: oklch(0.448 0.119 151.328);
+    --theme-warning: oklch(0.473 0.137 46.201); --theme-error: oklch(0.444 0.177 26.899);
+  }
+  .dark {
+    color-scheme: dark;
+    --background: oklch(0.16 0.015 190); --foreground: oklch(0.985 0 0);
+    --card: oklch(0.21 0.02 190); --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.78 0 0);
+    --border: oklch(1 0 0 / 10%); --button-border: oklch(0.55 0 0);
+    --theme-info: oklch(0.76 0.14 254.624); --theme-success: oklch(0.792 0.209 151.711);
+    --theme-warning: oklch(0.828 0.189 84.429); --theme-error: oklch(0.79 0.16 22.216);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px system-ui, sans-serif; background: var(--background); color: var(--foreground); }
+  header.app { border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; gap: 8px; align-items: center; }
+  header.app b { color: var(--theme-brand); }
+  .dark header.app b { color: var(--foreground); }
+  #stage { margin: 0 auto; padding: 16px 16px 120px; max-width: 72rem; container-type: inline-size; }
+  h1 { font-size: 1.5rem; margin: 0 0 16px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; list-style: none; padding: 0; margin: 0; }
+  @container (min-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @container (min-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+
+  a.tile { display: block; color: inherit; text-decoration: none; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; height: 100%; }
+  a.tile:hover { background: var(--muted); }
+  a.tile:focus-visible { outline: 2px solid var(--theme-brand); outline-offset: 2px; }
+  .dark a.tile:focus-visible { outline-color: var(--foreground); }
+  .id { font-size: 1.125rem; font-weight: 600; }
+  .muted { color: var(--muted-foreground); }
+  .sm { font-size: 13px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .badge { border: 1px solid currentColor; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .b-draft { color: var(--muted-foreground); }
+  .b-ongoing { color: var(--theme-info); background: color-mix(in oklab, var(--theme-info) 10%, transparent); }
+  .b-ending { color: var(--theme-warning); background: color-mix(in oklab, var(--theme-warning) 10%, transparent); }
+  .b-closed { color: var(--theme-success); background: color-mix(in oklab, var(--theme-success) 10%, transparent); }
+  .warn { color: var(--theme-warning); display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
+  .warn svg { width: 16px; height: 16px; flex: none; }
+  .amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .owes-l { color: var(--theme-info); } .owes-t { color: var(--theme-warning); } .owes-0 { color: var(--muted-foreground); }
+
+  /* A: "Fiche" - stacked: header, month bar, label/amount list, balance footer */
+  .A .bar { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 10px 0 4px; }
+  .A .bar i { height: 6px; border-radius: 2px; background: var(--border); }
+  .A .bar i.on { background: var(--theme-brand); }
+  .dark .A .bar i.on { background: var(--foreground); }
+  .A dl { margin: 12px 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .A dt { color: var(--muted-foreground); } .A dd { margin: 0; text-align: right; }
+  .A .foot { border-top: 1px solid var(--border); padding-top: 10px; }
+
+  /* B: "Solde en vedette" - the balance is the hero, sections are a compact two-column grid */
+  .B .hero { margin: 12px 0 4px; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+  .B .hero small { display: block; font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+  .B .chips { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .B .secs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .B .secs div { background: var(--muted); border-radius: 6px; padding: 6px 8px; }
+  .B .secs span { display: block; font-size: 12px; color: var(--muted-foreground); }
+
+  /* C: "Mini-tableau" - dense table, balance as a coloured left band */
+  .C { border-left-width: 5px; }
+  .C.l { border-left-color: var(--theme-info); } .C.t { border-left-color: var(--theme-warning); }
+  .C.z { border-left-color: var(--border); }
+  .C table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+  .C td { padding: 3px 0; border-bottom: 1px dashed var(--border); }
+  .C td:last-child { text-align: right; }
+  .C tr:last-child td { border-bottom: 0; }
+  .C .meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  #bar { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; border-radius: 999px;
+    padding: 8px 14px; display: flex; gap: 10px; align-items: center; box-shadow: 0 4px 16px #0008; font-size: 13px; z-index: 9; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+  #bar button { background: #333; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; }
+  #bar button.on { background: #fff; color: #000; }
+  #bar .sep { width: 1px; height: 18px; background: #666; }
+</style>
+</head>
+<body>
+<header class="app"><b>Suivi des charges</b><span class="muted sm">(prototype, header simplified)</span></header>
+<div id="stage">
+  <h1>Périodes</h1>
+  <ul class="grid" id="grid"></ul>
+  <p class="muted sm" style="margin-top:24px">Sample data only. Tiles are newest first. Under the grid, the real page keeps the "Nouvelle période" button.</p>
+</div>
+<div id="bar">
+  <button id="prev" aria-label="Previous variant">&larr;</button>
+  <span id="label"></span>
+  <button id="next" aria-label="Next variant">&rarr;</button>
+  <span class="sep"></span>
+  <button id="theme">Dark</button>
+  <span class="sep"></span>
+  <button data-w="390px">Phone</button><button data-w="768px">Tablet</button><button data-w="72rem" class="on">Desktop</button>
+</div>
+
+<script>
+const ICON = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 23a1.5 1.5 0 1 0 1.5 1.5A1.5 1.5 0 0 0 16 23m-1-11h2v9h-2z"/><path d="M29 30H3a1 1 0 0 1-.89-1.45l13-26a1 1 0 0 1 1.78 0l13 26A1 1 0 0 1 29 30M4.62 28h22.76L16 5.24Z"/></svg>'
+const SECTIONS = ['Consommation d\'eau', 'Traitement de l\'eau', 'Électricité', 'Adoucisseur', 'Internet', 'Pompe à chaleur']
+const BADGE = { draft: 'Brouillon', ongoing: 'En cours', ending: 'En clôture', closed: 'Clôturée' }
+// totals: tenant share per section so far; balance: advances - sum; null = "-" (strict rule); file null = unloadable
+const PERIODS = [
+  { id: '2026-2027', status: 'ongoing', months: 7, warnings: 0, totals: [96.4, 148.2, 212.75, 31.9, 84, 63.5], advances: 700, closed: false },
+  { id: '2025-2026', status: 'ending', months: 12, warnings: 3, totals: [210.4, 301.8, 468.1, 71.2, 168, 154], advances: 1100, closed: false },
+  { id: '2024-2025', status: 'closed', months: 12, warnings: 0, totals: [188.9, 280.3, 402.6, 68, 168, 150], advances: 1300, closed: true },
+  { id: '2023-2024', status: 'draft', months: 1, warnings: 0, totals: [null, null, 40.2, 5.9, 14, 12.8], advances: 70, closed: false },
+  { id: '2022-2023', status: null },
+]
+const eur = (n) => n == null ? '-' : new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n)
+function figures(p) {
+  const strict = p.totals.some((t) => t == null)
+  const sum = strict ? null : p.totals.reduce((a, b) => a + b, 0)
+  const balance = strict ? null : Math.round((p.advances - sum) * 100) / 100
+  const sentence = balance == null ? 'Solde : -'
+    : balance > 0 ? `Le bailleur doit au locataire ${eur(balance)}`
+    : balance < 0 ? `Le locataire doit au bailleur ${eur(-balance)}` : 'Solde : 0,00 €'
+  const cls = balance == null || balance === 0 ? 'owes-0' : balance > 0 ? 'owes-l' : 'owes-t'
+  const band = balance == null || balance === 0 ? 'z' : balance > 0 ? 'l' : 't'
+  return { balance, sentence, cls, band, label: p.closed ? 'définitive' : 'provisoire' }
+}
+const warnChip = (p) => p.warnings ? `<span class="warn">${ICON}${p.warnings} avertissement${p.warnings > 1 ? 's' : ''}</span>` : ''
+const badge = (p) => `<span class="badge b-${p.status}">${BADGE[p.status]}</span>`
+const noStatus = () => `<span class="warn">${ICON}Aucun statut</span>`
+
+const VARIANTS = {
+  A: { name: 'Fiche', render(p) {
+    if (!p.status) return `<a class="tile A" href="#"><div class="head"><span class="id">${p.id}</span>${noStatus()}</div></a>`
+    const f = figures(p)
+    return `<a class="tile A" href="#">
+      <div class="head"><span class="id">${p.id}</span>${badge(p)}</div>
+      <div class="bar" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < p.months ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="sm muted" style="display:flex;justify-content:space-between;gap:8px"><span>${p.months} / 12 mois</span>${warnChip(p)}</div>
+      <dl>${SECTIONS.map((s, i) => `<dt>${s}</dt><dd class="amount">${eur(p.totals[i])}</dd>`).join('')}</dl>
+      <div class="foot ${f.cls}"><b>${f.sentence}</b> <span class="sm muted">(${f.label})</span></div></a>`
+  } },
+  B: { name: 'Solde en vedette', render(p) {
+    if (!p.status) return `<a class="tile B" href="#"><div class="head"><span class="id">${p.id}</span>${noStatus()}</div></a>`
+    const f = figures(p)
+    return `<a class="tile B" href="#">
+      <div class="head"><span class="id">${p.id}</span>${badge(p)}</div>
+      <div class="hero ${f.cls}">${f.sentence}<small>${f.label}</small></div>
+      <div class="chips sm muted"><span>${p.months} / 12 mois</span>${warnChip(p)}</div>
+      <div class="secs">${SECTIONS.map((s, i) => `<div><span>${s}</span><b class="amount">${eur(p.totals[i])}</b></div>`).join('')}</div></a>`
+  } },
+  C: { name: 'Mini-tableau', render(p) {
+    if (!p.status) return `<a class="tile C z" href="#"><div class="head"><span class="id">${p.id}</span>${noStatus()}</div></a>`
+    const f = figures(p)
+    return `<a class="tile C ${f.band}" href="#">
+      <div class="head"><span class="id">${p.id}</span>${badge(p)}</div>
+      <div class="meta sm muted" style="margin-top:4px"><span>${p.months} / 12 mois</span>${warnChip(p)}</div>
+      <table>${SECTIONS.map((s, i) => `<tr><td>${s}</td><td class="amount">${eur(p.totals[i])}</td></tr>`).join('')}</table>
+      <div class="${f.cls}"><b>${f.sentence}</b><br><span class="sm muted">${f.label}</span></div></a>`
+  } },
+}
+const keys = Object.keys(VARIANTS)
+let current = new URLSearchParams(location.search).get('variant')
+if (!keys.includes(current)) current = 'A'
+function draw() {
+  document.getElementById('grid').innerHTML = PERIODS.map((p) => `<li>${VARIANTS[current].render(p)}</li>`).join('')
+  document.getElementById('label').textContent = `${current} (${VARIANTS[current].name})`
+  history.replaceState(null, '', `?variant=${current}`)
+}
+const go = (d) => { current = keys[(keys.indexOf(current) + d + keys.length) % keys.length]; draw() }
+document.getElementById('prev').onclick = () => go(-1)
+document.getElementById('next').onclick = () => go(1)
+addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1) })
+document.getElementById('theme').onclick = (e) => {
+  const dark = document.documentElement.classList.toggle('dark')
+  e.target.textContent = dark ? 'Light' : 'Dark'
+}
+document.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => {
+  document.getElementById('stage').style.maxWidth = b.dataset.w
+  document.querySelectorAll('[data-w]').forEach((x) => x.classList.toggle('on', x === b))
+})
+draw()
+</script>
+</body>
+</html>
