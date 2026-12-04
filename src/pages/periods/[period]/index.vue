@@ -42,7 +42,7 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
     <Button data-testid="period-retry" @click="period.retry()">{{ fr.period.retry }}</Button>
   </div>
   <div v-else class="flex flex-col gap-4">
-    <div class="grid gap-4 md:grid-cols-[auto_1fr] md:gap-x-12">
+    <div class="mx-auto grid w-full max-w-6xl gap-4 md:grid-cols-[auto_1fr] md:gap-x-12">
       <div class="flex flex-col gap-4" data-testid="period-col-1">
         <div class="flex items-center gap-4">
           <Button :as="RouterLink" to="/" data-testid="period-back"

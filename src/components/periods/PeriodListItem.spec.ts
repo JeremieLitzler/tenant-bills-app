@@ -11,7 +11,7 @@ interface Mocked {
   warnings: string[]
 }
 const own = vi.hoisted<Mocked>(() => ({ status: 'ready', warnings: [] }))
-const previous = vi.hoisted<{ file?: unknown }>(() => ({}))
+const previous = vi.hoisted<{ status: string; file?: unknown }>(() => ({ status: 'ready' }))
 vi.mock('@/composables/usePeriods', async () => {
   const { computed } = await import('vue')
   let calls = 0
@@ -25,7 +25,7 @@ vi.mock('@/composables/usePeriods', async () => {
             figures: computed(() => own.figures),
             warnings: computed(() => own.warnings),
           }
-        : { file: computed(() => previous.file) },
+        : { status: computed(() => previous.status), file: computed(() => previous.file) },
   }
 })
 
@@ -50,9 +50,11 @@ function tile(
   state: Partial<Mocked>,
   props: { previousId?: string; nextId?: string } = {},
   previousFile?: unknown,
+  previousStatus = 'ready',
 ) {
   Object.assign(own, { status: 'ready', file: undefined, figures: undefined, warnings: [] }, state)
   previous.file = previousFile
+  previous.status = previousStatus
   return mount(PeriodListItem, {
     props: { id: '2026-2027', ...props },
     global: { plugins: [router] },
@@ -121,6 +123,23 @@ describe('PeriodListItem', () => {
         .find('[data-testid="period-warnings"]')
         .exists(),
     ).toBe(false)
+  })
+
+  it('shows "…" instead of a status while the previous period loads', () => {
+    const file = { months: [{}] }
+    const w = tile(
+      { file, figures: { months: [], totals } },
+      { previousId: '2025-2026' },
+      undefined,
+      'loading',
+    )
+    expect(badge(w)).toBe('…')
+  })
+
+  it('fills one bar segment per month', () => {
+    const w = tile({ file: { months: [{}, {}, {}] }, figures: { months: [], totals } })
+    expect(w.findAll('i.bg-theme-brand')).toHaveLength(3)
+    expect(w.findAll('i')).toHaveLength(12)
   })
 
   it('shows "…" while the period loads', () => {
