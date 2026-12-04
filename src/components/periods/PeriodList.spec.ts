@@ -64,15 +64,16 @@ describe('PeriodList on the home page', () => {
 
     const { wrapper } = await mountApp()
 
+    // The whole tile is the link, newest first.
     const links = wrapper.findAll('main a')
-    expect(links.map((link) => link.text())).toEqual(['2025-2026', '2026-2027'])
+    expect(links.map((link) => link.get('h2').text())).toEqual(['2026-2027', '2025-2026'])
     expect(links.map((link) => link.attributes('href'))).toEqual([
-      '/periods/2025-2026',
       '/periods/2026-2027',
+      '/periods/2025-2026',
     ])
   })
 
-  it('shows a closed period as closed and the others, two at once, as open', async () => {
+  it('shows the status of each period from its neighbours', async () => {
     closedOn.add('2025-2026')
     listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027', '2027-2028'])
 
@@ -80,7 +81,8 @@ describe('PeriodList on the home page', () => {
 
     await vi.waitFor(() => {
       const statuses = wrapper.findAll('[data-testid="period-status"]').map((s) => s.text())
-      expect(statuses).toEqual(['Clôturée', 'Ouverte', 'Ouverte'])
+      // Newest first: a draft after an open period, an ending one with a next period.
+      expect(statuses).toEqual(['Brouillon', 'En clôture', 'Clôturée'])
     })
   })
 
@@ -106,14 +108,14 @@ describe('PeriodList on the home page', () => {
 
     expect(listPeriodIds).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-testid="periods-retry"]').exists()).toBe(false)
-    expect(wrapper.get('main a').text()).toBe('2026-2027')
+    expect(wrapper.get('main a h2').text()).toBe('2026-2027')
   })
 
   it('shows the cached list when offline, and reloads it once the network is back', async () => {
     readPeriodIds.mockResolvedValue(['2025-2026'])
     listPeriodIds.mockRejectedValue(new Error('offline'))
     const { wrapper } = await mountApp()
-    const ids = () => wrapper.findAll('main a').map((el) => el.text())
+    const ids = () => wrapper.findAll('main a h2').map((el) => el.text())
     expect(ids()).toEqual(['2025-2026'])
 
     listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027'])
@@ -122,7 +124,7 @@ describe('PeriodList on the home page', () => {
     window.dispatchEvent(new Event('online'))
     await flushPromises()
 
-    expect(ids()).toEqual(['2025-2026', '2026-2027'])
+    expect(ids()).toEqual(['2026-2027', '2025-2026'])
   })
 
   it('ends on the sign-in page, remembering the path, after a 401', async () => {
