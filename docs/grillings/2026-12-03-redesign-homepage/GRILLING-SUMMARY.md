@@ -80,3 +80,9 @@ The prototype is a single static `prototypes/homepage/index.html` with sample da
   - OK
 - No ADR: nothing here is hard to reverse. No glossary change: the draft period line stays until #194.
   - Yes
+
+## Prototype outcome
+
+- Home page tile: variant A "Fiche" of `prototypes/homepage/index.html` (stacked card: id and badge, 12-segment month bar with "n / 12 mois" and the warning count, one label and amount line per section, balance sentence in a footer with its provisional or final label). Variants B (balance as the hero figure) and C (dense table with a coloured band) are not chosen.
+- Table columns: variant D of `prototypes/period-table-columns/index.html` (columns capped at 9rem, table on the left, the months not yet initialised shown as dashed ghost columns up to twelve), applied to both the period table and the settlement page. Variants A (today, evenly split), B (capped, on the left) and C (capped, centred) are not chosen. This is the subject of a follow-up issue.
+- The two prototypes stay in the repo, like `prototypes/period-table/`; the implementation session builds the real tiles and the real columns from variants A and D.
