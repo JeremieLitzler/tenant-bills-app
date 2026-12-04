@@ -65,12 +65,22 @@ describe('periodTotals next advance', () => {
     expect(totals.settlementAmount).toBe(0)
   })
 
-  it('shows an uncomputable share in the totals instead of counting it as zero', () => {
+  it('counts an uncomputable share as zero and flags the totals as provisional', () => {
     const totals = periodTotals(entries, [month(20, 0), month(20, undefined)])
-    expect(totals.heatPumpMaintenanceTenant).toBeUndefined()
-    expect(totals.totalTenantShares).toBeUndefined()
-    expect(totals.balance).toBeUndefined()
-    expect(totals.settlementDirection).toBeUndefined()
-    expect(totals.nextAdvance).toBeUndefined()
+    expect(totals.heatPumpMaintenanceTenant).toBe(0)
+    expect(totals.totalTenantShares).toBe(200)
+    expect(totals.balance).toBe(70 - 200)
+    expect(totals.settlementDirection).toBe('tenantToLandlord')
+    expect(totals.provisional).toBe(true)
+  })
+
+  it('counts a whole uncomputable month as zero', () => {
+    const totals = periodTotals(entries, [month(20, 0), month(undefined, undefined)])
+    expect(totals.totalTenantShares).toBe(100)
+    expect(totals.provisional).toBe(true)
+  })
+
+  it('is not provisional when every share is computable', () => {
+    expect(periodTotals(entries, [month(20, 0)]).provisional).toBe(false)
   })
 })

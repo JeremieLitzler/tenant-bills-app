@@ -255,6 +255,8 @@ The annual amount (`heatPumpInvoiceEstimate`) is split when a month is initializ
 
 `[Balance] = SUM([tenant bill advances received]) - SUM([tenant shares of every section, over the months])`
 
+A month share that cannot be computed counts as 0 in the section totals, so the balance, the settlement and the next advance stay computable on an open period; they lean in the tenant's favour until the month is complete. The settlement page and the home page tile then show a warning icon on the "Solde" ("Valeur provisoire, car les saisies du mois sont incomplètes."), so the 0 is never silent.
+
 The advances received minus the tenant totals of every section: water consumption, water treatment, electricity, water softener, internet and heat pump maintenance.
 
 ### Settlement text and amount

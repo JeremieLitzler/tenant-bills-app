@@ -142,11 +142,11 @@ describe('Situation comptable', () => {
     )
   })
 
-  it('shows "—" for an amount that cannot be computed yet', async () => {
+  it('counts an incomplete month as 0 and warns that the balance is provisional', async () => {
     const { wrapper } = await openSettlement(undefined, { complete: false })
-    expect(wrapper.get('[data-testid="balance"]').text()).toBe('—')
-    expect(wrapper.get('[data-testid="settlement-direction"]').text()).toBe('—')
-    expect(wrapper.get('[data-testid="next-advance"]').text()).toContain('—')
+    expect(wrapper.get('[data-testid="balance"]').text()).not.toContain('—')
+    expect(wrapper.find('[data-testid="provisional-warning"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="settlement-direction"]').text()).not.toBe('—')
   })
 
   it('has a back button to the period', async () => {

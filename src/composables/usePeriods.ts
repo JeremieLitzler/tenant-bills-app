@@ -467,7 +467,10 @@ export function useNewPeriod() {
   )
   const suggestedAdvance = computed(() => {
     try {
-      return entry.value?.file && computePeriodFigures(entry.value.file).totals.nextAdvance
+      if (!entry.value?.file) return undefined
+      // A provisional total understates the advance: never prefill it (#235).
+      const { nextAdvance, provisional } = computePeriodFigures(entry.value.file).totals
+      return provisional ? undefined : nextAdvance
     } catch {
       return undefined
     }

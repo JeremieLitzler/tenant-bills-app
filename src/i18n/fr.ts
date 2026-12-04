@@ -113,6 +113,7 @@ export const fr = {
       title: 'Situation comptable',
       toForm: 'Saisie du mois',
       provisional: 'provisoire',
+      provisionalWarning: 'Valeur provisoire, car les saisies du mois sont incomplètes.',
       estimated: 'Régularisation estimée',
       final: (date: string) => `définitive, clôturée le ${date}`,
       twelfthMonthBanner:
