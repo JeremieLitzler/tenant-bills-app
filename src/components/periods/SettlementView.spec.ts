@@ -145,8 +145,19 @@ describe('Situation comptable', () => {
   it('counts an incomplete month as 0 and warns that the balance is provisional', async () => {
     const { wrapper } = await openSettlement(undefined, { complete: false })
     expect(wrapper.get('[data-testid="balance"]').text()).not.toContain('—')
-    expect(wrapper.find('[data-testid="provisional-warning"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="settlement-direction"]').text()).not.toBe('—')
+    // The Solde, the settlement sentence, the total of tenant shares and the next advance.
+    expect(wrapper.findAll('[data-testid="provisional-warning"]')).toHaveLength(4)
+    for (const id of ['balance', 'settlement-direction', 'total-tenant-shares', 'next-advance']) {
+      expect(
+        wrapper.get(`[data-testid="${id}"]`).find('[data-testid="provisional-warning"]').exists(),
+      ).toBe(true)
+    }
+  })
+
+  it('shows no warning when every month is complete', async () => {
+    const { wrapper } = await openSettlement()
+    expect(wrapper.find('[data-testid="provisional-warning"]').exists()).toBe(false)
   })
 
   it('has a back button to the period', async () => {

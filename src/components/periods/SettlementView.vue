@@ -203,9 +203,11 @@ const direction = computed(() => {
             class="bg-muted sticky left-0 z-10 w-56 min-w-56 max-md:w-52 max-md:min-w-52 max-md:whitespace-normal"
             >{{ fr.period.settlement.totalTenantShares }}</TableHead
           >
-          <TableCell class="text-right tabular-nums" data-testid="total-tenant-shares">{{
-            money(totals?.totalTenantShares)
-          }}</TableCell>
+          <TableCell class="text-right tabular-nums" data-testid="total-tenant-shares"
+            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
+              money(totals?.totalTenantShares)
+            }}</TableCell
+          >
           <TableCell :colspan="columns.length + ghosts.length" />
         </TableRow>
         <TableRow>
@@ -242,9 +244,11 @@ const direction = computed(() => {
               money(totals?.balance)
             }}</TableCell
           >
-          <TableCell :colspan="columns.length + ghosts.length" data-testid="settlement-direction">{{
-            direction ?? fr.period.table.empty
-          }}</TableCell>
+          <TableCell :colspan="columns.length + ghosts.length" data-testid="settlement-direction"
+            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
+              direction ?? fr.period.table.empty
+            }}</TableCell
+          >
         </TableRow>
         <TableRow data-testid="next-advance" class="text-lg font-semibold">
           <TableHead
@@ -252,7 +256,11 @@ const direction = computed(() => {
             class="bg-background sticky left-0 z-10 w-56 min-w-56 max-md:w-52 max-md:min-w-52 max-md:whitespace-normal"
             >{{ fr.period.settlement.nextAdvance }}</TableHead
           >
-          <TableCell class="text-right tabular-nums">{{ money(totals?.nextAdvance) }}</TableCell>
+          <TableCell class="text-right tabular-nums"
+            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
+              money(totals?.nextAdvance)
+            }}</TableCell
+          >
           <TableCell
             :colspan="columns.length + ghosts.length"
             class="text-muted-foreground text-sm"

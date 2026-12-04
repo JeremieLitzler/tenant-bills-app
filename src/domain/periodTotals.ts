@@ -33,27 +33,26 @@ function total(shares: Figure[]): number {
 }
 
 export function periodTotals(entries: readonly MonthEntry[], months: MonthFigures[]): PeriodTotals {
-  const shares: Figure[] = []
-  const section = (share: (m: MonthFigures) => Figure) => {
-    const values = months.map(share)
-    shares.push(...values)
-    return total(values)
-  }
-  const waterConsumptionTenant = section((m) => m.waterConsumption.tenantShare)
-  const waterTreatmentTenant = section((m) => m.waterTreatment.tenantShare)
-  const electricityTenant = section((m) => m.electricity.tenantShare)
-  const waterSoftenerTenant = section((m) => m.waterSoftener.tenantShare)
-  const internetTenant = section((m) => m.internet.tenantShare)
   // The tenant pays the whole heat pump maintenance bill.
-  const heatPumpMaintenanceTenant = section((m) => m.heatPumpMaintenance.bill)
-  const totalTenantShares = total([
+  const columns = [
+    months.map((m) => m.waterConsumption.tenantShare),
+    months.map((m) => m.waterTreatment.tenantShare),
+    months.map((m) => m.electricity.tenantShare),
+    months.map((m) => m.waterSoftener.tenantShare),
+    months.map((m) => m.internet.tenantShare),
+    months.map((m) => m.heatPumpMaintenance.bill),
+  ]
+  const [
     waterConsumptionTenant,
     waterTreatmentTenant,
     electricityTenant,
     waterSoftenerTenant,
     internetTenant,
     heatPumpMaintenanceTenant,
-  ])
+  ] = columns.map(total)
+  // The flag reads the very shares the total sums, so the two cannot disagree.
+  const totalTenantShares = sum(columns.flat().map((share) => share ?? 0))
+  const provisional = columns.some((shares) => shares.includes(undefined))
   const advancesReceived = sum(entries.map((e) => e.common.tenantBillAdvance))
   // Rounded to cents, so float noise (1e-14) never names a debtor for a 0.00 settlement.
   const balance = roundCents(advancesReceived - totalTenantShares)
@@ -67,7 +66,7 @@ export function periodTotals(entries: readonly MonthEntry[], months: MonthFigure
     heatPumpMaintenanceTenant,
     totalTenantShares,
     balance,
-    provisional: shares.some((share) => share === undefined),
+    provisional,
     settlementAmount: Math.abs(balance),
     settlementDirection: balance > 0 ? 'landlordToTenant' : 'tenantToLandlord',
     averageAdvance: totalTenantShares / MONTHS_PER_PERIOD,
