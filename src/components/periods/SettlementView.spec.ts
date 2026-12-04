@@ -72,7 +72,9 @@ describe('Situation comptable', () => {
     })
     expect(wrapper.findAll('thead [data-testid="ghost-month"]')).toHaveLength(8)
     // Label, total and the four months: the ghosts are not counted.
-    expect(wrapper.get('[data-testid="settlement-table"]').attributes('aria-colcount')).toBe('6')
+    expect(wrapper.get('[data-testid="settlement-table"] table').attributes('aria-colcount')).toBe(
+      '6',
+    )
   })
 
   it('is labelled provisoire before the twelfth month exists, with no banner', async () => {
