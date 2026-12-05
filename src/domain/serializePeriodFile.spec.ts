@@ -44,3 +44,15 @@ describe('serializePeriodFile landlord name', () => {
     ])
   })
 })
+
+describe('serializePeriodFile, landlordName always present', () => {
+  it('writes "" for a file that has none, and keeps "" and a name as they are', () => {
+    const json = validPeriodJson() as unknown as Record<string, unknown>
+    delete json.landlordName
+    const write = (file: unknown) => JSON.parse(serializePeriodFile(file as PeriodFile))
+    expect(write(json).landlordName).toBe('')
+    expect(Object.keys(write(json)).slice(0, 3)).toEqual(['schemaVersion', 'periodName', 'landlordName'])
+    expect(write({ ...json, landlordName: '' }).landlordName).toBe('')
+    expect(write({ ...json, landlordName: 'John' }).landlordName).toBe('John')
+  })
+})

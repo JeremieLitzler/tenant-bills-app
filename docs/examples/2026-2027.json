@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "periodName": "2026-2027",
   "tenantName": "Jane Smith",
+  "landlordName": "John and Mary Smith",
   "monthlyTenantBillAdvance": 70,
   "heatPumpInvoiceEstimate": 154,
   "months": [

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type Patch, patchKey } from '@/domain/applyPatch'
 import { DrainError, drainQueue, setEditedAfterCloseListener } from '@/sync/drainQueue'
+import { serializePeriodFile } from '@/domain/serializePeriodFile'
 import { enqueuePatch, listPatches } from '@/sync/patchQueue'
 import { UnauthorizedError } from '@/sync/periodsApi'
 
@@ -53,7 +54,8 @@ beforeEach(async () => {
   const json = validPeriodJson()
   json.months[0].common = { tenantBillAdvance: 70 }
   Object.assign(json.months[0].internet, { billedAmount: 20.99 })
-  remote = { text: serialized(json), sha: 1 }
+  // a file already written by this version, so it carries landlordName
+  remote = { text: serializePeriodFile(json as never), sha: 1 }
   commits = []
   stubGithub()
   indexedDB = new IDBFactory() // an empty queue for every test
