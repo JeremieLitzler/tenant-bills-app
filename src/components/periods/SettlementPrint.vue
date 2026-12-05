@@ -3,7 +3,7 @@
 // (window.print()): paper size, margins, header and footer are the user's print dialog settings.
 // Printing hides everything but the letter (`print:hidden`). Figures come from the same module as
 // the settlement page, so the two never disagree.
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
@@ -36,6 +36,17 @@ const dates = computed(() => {
 })
 
 const print = () => window.print()
+
+// Memory only: asked again on each generation, never saved (period file, queue, repository).
+const paymentMethod = ref('')
+const signature = ref<string>()
+function loadSignature(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file) return (signature.value = undefined)
+  const reader = new FileReader()
+  reader.onload = () => (signature.value = reader.result as string)
+  reader.readAsDataURL(file)
+}
 
 // The saved PDF takes the document title as its default name.
 const previousTitle = document.title
@@ -75,6 +86,24 @@ onBeforeUnmount(() => {
       <Button type="button" data-testid="print-button" @click="print">{{
         fr.period.print.button
       }}</Button>
+    </div>
+    <div
+      class="mx-auto flex w-full max-w-[210mm] flex-wrap gap-4 print:hidden"
+      data-testid="print-inputs"
+    >
+      <label class="flex flex-col gap-1">
+        {{ fr.period.print.paymentMethod }}
+        <input
+          v-model="paymentMethod"
+          type="text"
+          class="bg-background rounded border px-2 py-1"
+          data-testid="payment-method-input"
+        />
+      </label>
+      <label class="flex flex-col gap-1">
+        {{ fr.period.print.signatureFile }}
+        <input type="file" accept="image/*" data-testid="signature-input" @change="loadSignature" />
+      </label>
     </div>
     <div
       v-if="period.isReadOnly.value"
@@ -121,12 +150,17 @@ onBeforeUnmount(() => {
             :data-testid="`settlement-${section.id}`"
           >
             <th scope="row" class="py-1.5 text-left font-normal">{{ section.label }}</th>
-            <td class="py-1.5 text-right whitespace-nowrap tabular-nums" data-testid="section-total">
+            <td
+              class="py-1.5 text-right whitespace-nowrap tabular-nums"
+              data-testid="section-total"
+            >
               {{ section.total }}
             </td>
           </tr>
           <tr class="bg-muted border-b font-semibold">
-            <th scope="row" class="py-1.5 text-left">{{ fr.period.settlement.totalTenantShares }}</th>
+            <th scope="row" class="py-1.5 text-left">
+              {{ fr.period.settlement.totalTenantShares }}
+            </th>
             <td class="py-1.5 text-right tabular-nums" data-testid="total-tenant-shares">
               {{ statement.totalTenantShares }}
             </td>
@@ -148,7 +182,14 @@ onBeforeUnmount(() => {
         </tbody>
       </table>
       <p class="font-semibold" data-testid="settlement-direction">{{ statement.direction }}</p>
-      <p v-if="statement.provisional" class="text-theme-warning text-sm" data-testid="letter-provisional">
+      <p v-if="paymentMethod.trim()" data-testid="letter-payment">
+        <strong>{{ fr.period.print.paid }} :</strong> {{ paymentMethod.trim() }}
+      </p>
+      <p
+        v-if="statement.provisional"
+        class="text-theme-warning text-sm"
+        data-testid="letter-provisional"
+      >
         {{ fr.period.settlement.provisionalWarning }}
       </p>
       <p data-testid="next-advance">
@@ -161,6 +202,13 @@ onBeforeUnmount(() => {
         <div class="min-h-[32mm] p-2" data-testid="signature-landlord">
           <strong>{{ fr.period.print.landlordSignature }} :</strong>
           {{ period.file.value?.landlordName }}
+          <img
+            v-if="signature"
+            :src="signature"
+            :alt="fr.period.print.signatureAlt"
+            class="mt-1 max-h-[24mm] max-w-full"
+            data-testid="signature-image"
+          />
         </div>
         <div class="min-h-[32mm] border-l p-2" data-testid="signature-tenant">
           <strong>{{ fr.period.print.tenantSignature }} :</strong>
