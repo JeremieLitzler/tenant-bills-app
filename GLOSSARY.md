@@ -86,6 +86,9 @@ The settlement of an open period, computed from the months entered so far; it ca
 **Estimated settlement** (_Régularisation estimée_):
 The provisional settlement while the last month of the period is estimated; it gives the next period's monthly tenant bill advance before the last reading is taken.
 
+**Settlement statement** (_Bilan de consommation et charges_):
+The printed letter the landlord hands the tenant, built from the settlement of a period: the amounts, who owes whom and how it is paid, the landlord's signature and the meter reading pictures.
+
 ## Sections
 
 **Section**:
