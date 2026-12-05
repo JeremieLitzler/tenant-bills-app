@@ -25,6 +25,32 @@ describe('sign-in page', () => {
     expect(toasts.value).toEqual([])
   })
 
+  it('disables the button and shows the progress label once clicked', async () => {
+    const { wrapper } = await mountSignInPage('')
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign })
+
+    await wrapper.find('button').trigger('click')
+
+    expect(assign).toHaveBeenCalledOnce()
+    expect(wrapper.find('button').text()).toBe('Connexion en cours...')
+    expect(wrapper.find('button').attributes('disabled')).toBeDefined()
+    vi.unstubAllGlobals()
+  })
+
+  it('resets the button when the page is restored from the back/forward cache', async () => {
+    const { wrapper } = await mountSignInPage('')
+    vi.stubGlobal('location', { assign: vi.fn() })
+    await wrapper.find('button').trigger('click')
+    vi.unstubAllGlobals()
+
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    await flushPromises()
+
+    expect(wrapper.find('button').text()).toBe('Se connecter avec GitHub')
+    expect(wrapper.find('button').attributes('disabled')).toBeUndefined()
+  })
+
   it('shows the not-allowed message as an error toast, then removes error from the URL', async () => {
     const { toasts, router } = await mountSignInPage('?error=not-allowed&redirect=%2Fperiods')
 
