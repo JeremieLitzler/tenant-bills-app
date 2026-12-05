@@ -23,3 +23,24 @@ describe('serializePeriodFile', () => {
     expect(JSON.parse(text).extra).toBe(1)
   })
 })
+
+describe('serializePeriodFile landlord name', () => {
+  it('writes landlordName right after tenantName (#243)', () => {
+    const file = {
+      months: [],
+      landlordName: 'John',
+      periodName: '2026-2027',
+      tenantName: 'Jane',
+      schemaVersion: 2,
+      monthlyTenantBillAdvance: 70,
+    }
+    expect(Object.keys(JSON.parse(serializePeriodFile(file as never)))).toEqual([
+      'schemaVersion',
+      'periodName',
+      'tenantName',
+      'landlordName',
+      'monthlyTenantBillAdvance',
+      'months',
+    ])
+  })
+})

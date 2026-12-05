@@ -23,6 +23,13 @@ describe('validatePeriodFile', () => {
     expect(result.file?.months).toHaveLength(12)
   })
 
+  it('loads a file without a landlord name, and one with it, without a problem (#243)', () => {
+    const raw = validPeriodJson()
+    delete (raw as Record<string, unknown>).landlordName
+    expect(problemsOf(raw)).toEqual([])
+    expect(problemsOf({ ...raw, landlordName: 'John and Mary' })).toEqual([])
+  })
+
   it.each([
     ['older than 2 (schemaVersion 1)', 1],
     ['unknown (0)', 0],

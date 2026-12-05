@@ -9,6 +9,7 @@ const closedOn = new Set<string>()
 const getPeriodFile = vi.fn(async (id: string) => ({
   json: {
     ...validPeriodJson(id),
+    landlordName: 'John and Mary',
     ...(closedOn.has(id) ? { closedOn: '2026-09-12' } : {}),
     months: validPeriodJson(id).months.slice(0, elevenMonths.has(id) ? 11 : monthCount),
   },
@@ -179,14 +180,26 @@ describe('PeriodList, "Nouvelle période"', () => {
     await vi.waitFor(() => expect(button(wrapper).attributes('disabled')).toBeUndefined())
     await button(wrapper).trigger('click')
     await wrapper.get('input[name="tenantName"]').setValue('Jane Smith')
+    await wrapper.get('input[name="landlordName"]').setValue('John and Mary')
     await wrapper.get('input[name="monthlyTenantBillAdvance"]').setValue('80')
     await wrapper.get('input[name="startDate"]').setValue('2027-09-15')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
-    const [id, , sha, message] = putPeriodFile.mock.calls[0] as unknown as string[]
+    const [id, content, sha, message] = putPeriodFile.mock.calls[0] as unknown as string[]
     expect([id, sha, message]).toEqual(['2027-2028', undefined, 'data(2027-2028): create period'])
+    expect(JSON.parse(content).landlordName).toBe('John and Mary')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/periods/2027-2028'))
+  })
+
+  it('starts the form with the landlord name of the previous period (#243)', async () => {
+    listPeriodIds.mockResolvedValue(['2026-2027'])
+    const { wrapper } = await mountApp()
+    await vi.waitFor(() => expect(button(wrapper).attributes('disabled')).toBeUndefined())
+    await button(wrapper).trigger('click')
+    expect(wrapper.get<HTMLInputElement>('input[name="landlordName"]').element.value).toBe(
+      'John and Mary',
+    )
   })
 
   it('refuses an existing period with a toast, and does not open it', async () => {
@@ -196,6 +209,7 @@ describe('PeriodList, "Nouvelle période"', () => {
     const { wrapper, router } = await mountApp()
     await button(wrapper).trigger('click')
     await wrapper.get('input[name="tenantName"]').setValue('Jane')
+    await wrapper.get('input[name="landlordName"]').setValue('John')
     await wrapper.get('input[name="monthlyTenantBillAdvance"]').setValue('80')
     await wrapper.get('input[name="startDate"]').setValue('2026-09-15')
     await wrapper.get('form').trigger('submit')
@@ -212,6 +226,7 @@ describe('PeriodList, "Nouvelle période"', () => {
   ) {
     await button(wrapper).trigger('click')
     await wrapper.get('input[name="tenantName"]').setValue('Jane')
+    await wrapper.get('input[name="landlordName"]').setValue('John')
     await wrapper.get('input[name="monthlyTenantBillAdvance"]').setValue(advance)
     await wrapper.get('input[name="startDate"]').setValue(date)
     await wrapper.get('form').trigger('submit')

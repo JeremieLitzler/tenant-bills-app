@@ -83,6 +83,7 @@ export const fr = {
       unknown:
         'La période précédente est introuvable : impossible de vérifier si une nouvelle période peut être créée.',
       tenantName: 'Nom du locataire',
+      landlordName: 'Nom du bailleur',
       monthlyTenantBillAdvance: 'Acompte mensuel de la facture du locataire (€)',
       heatPumpInvoiceEstimate: 'Estimation annuelle de la facture de la pompe à chaleur (€)',
       startDate: 'Date de début',
@@ -92,6 +93,7 @@ export const fr = {
       prefillUnavailable: 'Acompte suggéré indisponible : la période précédente est incomplète.',
       invalid: {
         tenantName: 'Le nom du locataire est obligatoire.',
+        landlordName: 'Le nom du bailleur est obligatoire.',
         monthlyTenantBillAdvance: "L'acompte mensuel doit être supérieur à 0.",
         heatPumpInvoiceEstimate: "L'estimation de la pompe à chaleur doit être de 0 ou plus.",
         startDate: 'La date de début doit être une date valide.',
@@ -159,6 +161,7 @@ export const fr = {
     },
     settings: {
       title: 'Paramètres de la période',
+      landlordName: 'Nom du bailleur',
       monthlyTenantBillAdvance: 'Acompte mensuel de la facture du locataire (€)',
       invalid: "L'acompte mensuel doit être supérieur à 0.",
     },
