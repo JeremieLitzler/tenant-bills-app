@@ -21,11 +21,11 @@ import { fr } from '@/i18n/fr'
 
 import ProvisionalWarning from './ProvisionalWarning.vue'
 import { GHOST_COLUMN, ghostMonths, MONTH_COLUMN } from './periodLines'
-import { settlementStatement } from './settlementStatement'
+import { settlementStatementFigures } from './settlementStatementFigures'
 
 const props = defineProps<{ periodId: string }>()
 const period = usePeriod(() => props.periodId)
-const statement = computed(() => settlementStatement(period.file.value, period.figures.value))
+const statement = computed(() => settlementStatementFigures(period.file.value, period.figures.value))
 const columns = computed(() => statement.value.columns)
 const ghosts = computed(() => ghostMonths(columns.value.length))
 
