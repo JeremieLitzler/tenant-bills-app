@@ -17,79 +17,20 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePeriod } from '@/composables/usePeriods'
-import type { Figure } from '@/domain/figures/figureMath'
-import type { MonthFigures } from '@/domain/periodFigures'
-import { settlementState } from '@/domain/periodState'
 import { fr } from '@/i18n/fr'
 
 import ProvisionalWarning from './ProvisionalWarning.vue'
-import {
-  formatTotal,
-  formatValue,
-  GHOST_COLUMN,
-  ghostMonths,
-  MONTH_COLUMN,
-  monthLabel,
-  SECTIONS,
-} from './periodLines'
+import { GHOST_COLUMN, ghostMonths, MONTH_COLUMN } from './periodLines'
+import { settlementStatement } from './settlementStatement'
 
 const props = defineProps<{ periodId: string }>()
 const period = usePeriod(() => props.periodId)
-const totals = computed(() => period.figures.value?.totals)
-
-const money = (value: Figure) =>
-  value === undefined ? fr.period.table.empty : formatValue('money', value)
-
-// The tenant pays the whole heat pump maintenance bill.
-const tenantShare = (month: MonthFigures, section: string) =>
-  section === 'heatPumpMaintenance'
-    ? month.heatPumpMaintenance.bill
-    : (month[section as 'internet'] as { tenantShare: Figure }).tenantShare
-
-// A read-only file can hold malformed entries: keep only the months that have a name.
-const columns = computed(() =>
-  (period.file.value?.months ?? []).flatMap((entry, index) => {
-    const figures = period.figures.value?.months[index]
-    return typeof entry?.month === 'string' && figures
-      ? [{ month: entry.month, label: monthLabel(entry.month), entry, figures }]
-      : []
-  }),
-)
-
+const statement = computed(() => settlementStatement(period.file.value, period.figures.value))
+const columns = computed(() => statement.value.columns)
 const ghosts = computed(() => ghostMonths(columns.value.length))
 
 // The form opens on the latest month: the one being filled in.
 const lastMonth = computed(() => columns.value.at(-1)?.month)
-
-const sections = computed(() =>
-  SECTIONS.filter((section) => section.id !== 'common').map((section) => ({
-    id: section.id,
-    label: section.label,
-    total: totals.value ? formatTotal(section.total, 'money', totals.value) : '',
-    amounts: columns.value.map((column) => money(tenantShare(column.figures, section.id))),
-  })),
-)
-
-const state = computed(() =>
-  period.file.value ? settlementState(period.file.value) : 'provisional',
-)
-
-const stateLabel = computed(() => {
-  const closedOn = period.file.value?.closedOn
-  if (closedOn) return fr.period.settlement.final(formatValue('date', closedOn))
-  return state.value === 'estimated'
-    ? fr.period.settlement.estimated
-    : fr.period.settlement.provisional
-})
-
-const direction = computed(() => {
-  const t = totals.value
-  if (!t || t.settlementAmount === undefined) return undefined
-  const amount = money(t.settlementAmount)
-  return t.settlementDirection === 'landlordToTenant'
-    ? fr.period.settlement.landlordOwes(amount)
-    : fr.period.settlement.tenantOwes(amount)
-})
 </script>
 
 <template>
@@ -119,7 +60,7 @@ const direction = computed(() => {
       >
       <h1 class="text-2xl font-semibold">
         {{ fr.period.settlement.title }} {{ period.file.value?.periodName }}
-        <span data-testid="settlement-state">({{ stateLabel }})</span>
+        <span data-testid="settlement-state">({{ statement.stateLabel }})</span>
       </h1>
     </div>
     <div
@@ -132,7 +73,7 @@ const direction = computed(() => {
       <p>{{ fr.period.readOnlyNotice }}</p>
     </div>
     <div
-      v-if="state === 'read'"
+      v-if="statement.state === 'read'"
       role="status"
       data-testid="twelfth-month-banner"
       class="border-theme-warning bg-theme-warning/10 text-foreground flex items-start gap-3 rounded-lg border p-3"
@@ -171,7 +112,7 @@ const direction = computed(() => {
       </TableHeader>
       <TableBody>
         <TableRow
-          v-for="section in sections"
+          v-for="section in statement.sections"
           :key="section.id"
           :data-testid="`settlement-${section.id}`"
         >
@@ -204,8 +145,8 @@ const direction = computed(() => {
             >{{ fr.period.settlement.totalTenantShares }}</TableHead
           >
           <TableCell class="text-right tabular-nums" data-testid="total-tenant-shares"
-            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
-              money(totals?.totalTenantShares)
+            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
+              statement.totalTenantShares
             }}</TableCell
           >
           <TableCell :colspan="columns.length + ghosts.length" />
@@ -217,13 +158,13 @@ const direction = computed(() => {
             >{{ fr.period.settlement.advancesReceived }}</TableHead
           >
           <TableCell class="text-right tabular-nums" data-testid="advances-received">{{
-            money(totals?.advancesReceived)
+            statement.advancesReceived
           }}</TableCell>
           <TableCell
-            v-for="column in columns"
-            :key="column.month"
+            v-for="(advance, index) in statement.monthAdvances"
+            :key="columns[index].month"
             class="text-right tabular-nums"
-            >{{ money(column.entry.common.tenantBillAdvance) }}</TableCell
+            >{{ advance }}</TableCell
           >
           <TableCell
             v-for="n in ghosts"
@@ -240,13 +181,13 @@ const direction = computed(() => {
             >{{ fr.period.settlement.balance }}</TableHead
           >
           <TableCell class="text-right tabular-nums" data-testid="balance"
-            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
-              money(totals?.balance)
+            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
+              statement.balance
             }}</TableCell
           >
           <TableCell :colspan="columns.length + ghosts.length" data-testid="settlement-direction"
-            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
-              direction ?? fr.period.table.empty
+            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
+              statement.direction
             }}</TableCell
           >
         </TableRow>
@@ -257,14 +198,14 @@ const direction = computed(() => {
             >{{ fr.period.settlement.nextAdvance }}</TableHead
           >
           <TableCell class="text-right tabular-nums"
-            ><ProvisionalWarning v-if="totals?.provisional" class="mr-1" />{{
-              money(totals?.nextAdvance)
+            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
+              statement.nextAdvance
             }}</TableCell
           >
           <TableCell
             :colspan="columns.length + ghosts.length"
             class="text-muted-foreground text-sm"
-            >{{ fr.period.settlement.nextAdvanceAverage(money(totals?.averageAdvance)) }}</TableCell
+            >{{ statement.nextAdvanceAverage }}</TableCell
           >
         </TableRow>
       </TableBody>
