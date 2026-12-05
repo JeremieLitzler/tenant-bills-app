@@ -153,6 +153,54 @@ describe('Bilan de consommation et charges', () => {
     expect(wrapper.get('[data-testid="letter-place"]').text()).toMatch(/^Le \.+, à \.+$/)
   })
 
+  it('warns on screen only, with a link to the settings, when the landlord name is missing', async () => {
+    const missing = await openPrint((json) => delete json.landlordName)
+    const warning = missing.wrapper.get('[data-testid="landlord-missing"]')
+    expect(warning.classes()).toContain('print:hidden')
+    expect(warning.get('a').attributes('href')).toBe(`/periods/${missing.periodId}`)
+    const present = await openPrint()
+    expect(present.wrapper.find('[data-testid="landlord-missing"]').exists()).toBe(false)
+  })
+
+  it('hides the Du / Au line and warns on screen only when a date is missing', async () => {
+    const { wrapper } = await openPrint((json) => {
+      delete (json.months[0].common as { startDate?: string }).startDate
+    })
+    expect(wrapper.find('[data-testid="letter-dates"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="dates-missing"]').classes()).toContain('print:hidden')
+    expect(wrapper.text()).not.toContain('…')
+  })
+
+  it('refuses a signature file that is not an image, with an on-screen error', async () => {
+    const { wrapper } = await openPrint()
+    const input = wrapper.get('[data-testid="signature-input"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'sign.pdf', { type: 'application/pdf' })],
+    })
+    await input.trigger('change')
+    expect(wrapper.get('[data-testid="signature-error"]').classes()).toContain('print:hidden')
+    expect(wrapper.find('[data-testid="signature-image"]').exists()).toBe(false)
+  })
+
+  it('keeps the last picked signature when an earlier read ends later', async () => {
+    const { wrapper } = await openPrint()
+    const input = wrapper.get('[data-testid="signature-input"]')
+    const pick = async (type: string) => {
+      Object.defineProperty(input.element, 'files', {
+        value: [new File(['x'], 'a', { type })],
+        configurable: true,
+      })
+      await input.trigger('change')
+    }
+    await pick('image/png')
+    await pick('image/jpeg')
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="signature-image"]').attributes('src')).toMatch(
+        /^data:image\/jpeg/,
+      ),
+    )
+  })
+
   it('prints on the Print button', async () => {
     const print = vi.fn()
     vi.stubGlobal('print', print)

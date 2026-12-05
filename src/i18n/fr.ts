@@ -93,7 +93,6 @@ export const fr = {
       prefillUnavailable: 'Acompte suggéré indisponible : la période précédente est incomplète.',
       invalid: {
         tenantName: 'Le nom du locataire est obligatoire.',
-        landlordName: 'Le nom du bailleur est obligatoire.',
         monthlyTenantBillAdvance: "L'acompte mensuel doit être supérieur à 0.",
         heatPumpInvoiceEstimate: "L'estimation de la pompe à chaleur doit être de 0 ou plus.",
         startDate: 'La date de début doit être une date valide.',
@@ -147,6 +146,11 @@ export const fr = {
       paid: 'Payé',
       signatureFile: 'Signature du bailleur (image, jamais enregistrée)',
       signatureAlt: 'Signature du bailleur',
+      signatureError: "Ce fichier n'est pas une image lisible : la signature n'est pas ajoutée.",
+      landlordMissing: "Le nom du bailleur n'est pas renseigné : la lettre l'imprimera vide.",
+      landlordMissingLink: 'Le renseigner dans les paramètres de la période',
+      datesMissing:
+        "La période n'a pas de date de début ou de fin : la ligne « Du / Au » n'est pas imprimée.",
       placeAndDate: 'Le ................................, à ................................',
     },
     closedNotice: (date: string) => `Période clôturée le ${date}, en lecture seule.`,

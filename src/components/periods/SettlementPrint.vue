@@ -31,8 +31,10 @@ const name = computed(() => period.file.value?.periodName)
 // The first month's start and the last month's end; a period not yet filled in has none.
 const dates = computed(() => {
   const months = period.file.value?.months ?? []
-  const date = (value: unknown) => (typeof value === 'string' ? formatValue('date', value) : '…')
-  return { from: date(months[0]?.common?.startDate), to: date(months.at(-1)?.common?.endDate) }
+  const date = (value: unknown) => (typeof value === 'string' ? formatValue('date', value) : '')
+  const from = date(months[0]?.common?.startDate)
+  const to = date(months.at(-1)?.common?.endDate)
+  return { from, to, complete: !!from && !!to }
 })
 
 const print = () => window.print()
@@ -40,12 +42,26 @@ const print = () => window.print()
 // Memory only: asked again on each generation, never saved (period file, queue, repository).
 const paymentMethod = ref('')
 const signature = ref<string>()
+const signatureError = ref(false)
+let reader: FileReader | undefined
 function loadSignature(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (!file) return (signature.value = undefined)
-  const reader = new FileReader()
-  reader.onload = () => (signature.value = reader.result as string)
-  reader.readAsDataURL(file)
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  reader?.abort() // a later pick wins: the previous read must not land after it
+  signatureError.value = false
+  signature.value = undefined
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    signatureError.value = true
+    input.value = ''
+    return
+  }
+  const current = (reader = new FileReader())
+  current.onload = () => {
+    if (reader === current) signature.value = current.result as string
+  }
+  current.onerror = () => (signatureError.value = true)
+  current.readAsDataURL(file)
 }
 
 // The saved PDF takes the document title as its default name.
@@ -105,6 +121,39 @@ onBeforeUnmount(() => {
         <input type="file" accept="image/*" data-testid="signature-input" @change="loadSignature" />
       </label>
     </div>
+    <p
+      v-if="signatureError"
+      role="alert"
+      class="text-theme-warning mx-auto w-full max-w-[210mm] print:hidden"
+      data-testid="signature-error"
+    >
+      {{ fr.period.print.signatureError }}
+    </p>
+    <div
+      v-if="!period.file.value?.landlordName"
+      role="status"
+      data-testid="landlord-missing"
+      class="border-theme-warning bg-theme-warning/10 text-foreground mx-auto flex w-full max-w-[210mm] items-start gap-3 rounded-lg border p-3 print:hidden"
+    >
+      <IconTriangleAlert class="text-theme-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <p>
+        {{ fr.period.print.landlordMissing }}
+        <RouterLink
+          :to="`/periods/${periodId}`"
+          class="underline"
+          data-testid="landlord-missing-link"
+          >{{ fr.period.print.landlordMissingLink }}</RouterLink
+        >
+      </p>
+    </div>
+    <p
+      v-if="!dates.complete"
+      role="status"
+      class="text-theme-warning mx-auto w-full max-w-[210mm] print:hidden"
+      data-testid="dates-missing"
+    >
+      {{ fr.period.print.datesMissing }}
+    </p>
     <div
       v-if="period.isReadOnly.value"
       role="status"
@@ -133,7 +182,7 @@ onBeforeUnmount(() => {
       <h1 class="text-2xl font-semibold" data-testid="letter-title">
         {{ fr.period.print.title }} {{ name }} ({{ statement.stateLabel }})
       </h1>
-      <p data-testid="letter-dates">
+      <p v-if="dates.complete" data-testid="letter-dates">
         <strong>{{ fr.period.print.from }} :</strong> {{ dates.from }}
         <strong>{{ fr.period.print.to }} :</strong> {{ dates.to }}
       </p>
