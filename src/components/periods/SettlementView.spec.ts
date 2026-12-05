@@ -105,6 +105,12 @@ describe('Situation comptable', () => {
       'définitive, clôturée le 05/09/2027',
     )
     expect(wrapper.find('[data-testid="twelfth-month-banner"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="settlement-to-form"]').exists()).toBe(false)
+  })
+
+  it('offers the month form while the period is open', async () => {
+    const { wrapper } = await openSettlement()
+    expect(wrapper.find('[data-testid="settlement-to-form"]').exists()).toBe(true)
   })
 
   it('says the landlord owes the tenant when the advances exceed the shares', async () => {

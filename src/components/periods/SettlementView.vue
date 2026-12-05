@@ -54,7 +54,7 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
         ><span aria-hidden="true">&lt;</span> {{ fr.period.back }}</Button
       >
       <Button
-        v-if="lastMonth"
+        v-if="lastMonth && !period.file.value?.closedOn"
         :as="RouterLink"
         :to="`/periods/${periodId}/months/${lastMonth}`"
         data-testid="settlement-to-form"
