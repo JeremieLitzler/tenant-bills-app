@@ -8,12 +8,15 @@ import SettlementPrint from './SettlementPrint.vue'
 import { formatValue } from './periodLines'
 
 const getPeriodFile = vi.hoisted(() => vi.fn())
+const putPeriodFile = vi.hoisted(() => vi.fn())
+const enqueuePatch = vi.hoisted(() => vi.fn())
 vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
 vi.mock('@/sync/periodsApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
   getPeriodFile,
+  putPeriodFile,
 }))
-vi.mock('@/sync/patchQueue', () => ({ enqueuePatch: vi.fn(), listPatches: async () => [] }))
+vi.mock('@/sync/patchQueue', () => ({ enqueuePatch: enqueuePatch, listPatches: async () => [] }))
 vi.mock('@/sync/periodCopies', () => ({
   savePeriodCopy: async () => {},
   readPeriodCopy: async () => undefined,
@@ -60,6 +63,8 @@ enableAutoUnmount(afterEach)
 beforeEach(() => {
   vi.resetModules()
   getPeriodFile.mockReset()
+  putPeriodFile.mockReset()
+  enqueuePatch.mockReset()
   document.title = 'Suivi des charges'
 })
 
@@ -201,6 +206,39 @@ describe('Bilan de consommation et charges', () => {
     )
   })
 
+  it('ignores a late load from the aborted reader: the newer pick wins', async () => {
+    const readers: { onload?: () => void; result?: string }[] = []
+    class FakeReader {
+      onload?: () => void
+      onerror?: () => void
+      result?: string
+      abort = vi.fn()
+      readAsDataURL = vi.fn()
+      constructor() {
+        readers.push(this)
+      }
+    }
+    vi.stubGlobal('FileReader', FakeReader)
+    const { wrapper } = await openPrint()
+    const input = wrapper.get('[data-testid="signature-input"]')
+    for (const type of ['image/png', 'image/jpeg']) {
+      Object.defineProperty(input.element, 'files', {
+        value: [new File(['x'], 'a', { type })],
+        configurable: true,
+      })
+      await input.trigger('change')
+    }
+    readers[1].result = 'data:image/jpeg;base64,NEW'
+    readers[1].onload?.()
+    readers[0].result = 'data:image/png;base64,OLD'
+    readers[0].onload?.() // the aborted reader's event still arrives
+    await flushPromises()
+    expect(wrapper.get('[data-testid="signature-image"]').attributes('src')).toBe(
+      'data:image/jpeg;base64,NEW',
+    )
+    vi.unstubAllGlobals()
+  })
+
   it('prints on the Print button', async () => {
     const print = vi.fn()
     vi.stubGlobal('print', print)
@@ -277,6 +315,22 @@ describe('Bilan de consommation et charges', () => {
       /^data:image\/png/,
     )
     expect(wrapper.get('[data-testid="print-inputs"]').classes()).toContain('print:hidden')
+  })
+
+  it('sends the payment method and the signature nowhere: no queued patch, no save to the data repository', async () => {
+    const { wrapper } = await openPrint()
+    await wrapper.get('[data-testid="payment-method-input"]').setValue('virement')
+    const input = wrapper.get('[data-testid="signature-input"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'sign.png', { type: 'image/png' })],
+    })
+    await input.trigger('change')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="signature-image"]').exists()).toBe(true),
+    )
+    await flushPromises()
+    expect(enqueuePatch).not.toHaveBeenCalled()
+    expect(putPeriodFile).not.toHaveBeenCalled()
   })
 
   it('asks again after leaving the route, and persists nothing', async () => {

@@ -43,7 +43,7 @@ function onBlur() {
 function onLandlordBlur() {
   const value = landlordText.value.trim()
   if (value === (file.value?.landlordName ?? '')) return
-  void setCell(null, 'landlordName', value || null)
+  void setCell(null, 'landlordName', value) // "" when cleared: the key is always written
 }
 </script>
 

@@ -23,7 +23,7 @@ export function periodIdFromStart(startDate: string): string {
 
 export type NewPeriodField = Exclude<keyof NewPeriodValues, 'landlordName'>
 
-// The creation form's raw texts against the rules of docs/scenarios.md, Case 5: a tenant name (the landlord name may stay empty, the print page warns), an advance
+// The creation form's raw texts against the rules of docs/scenarios.md, Case 5: a tenant name (the landlord name may stay empty and is then written as "", the print page warns), an advance
 // above 0, a heat pump estimate of 0 or more, a real date. Returns the values, or the first bad field.
 export function checkNewPeriod(
   raw: Record<keyof NewPeriodValues, string>,
@@ -60,7 +60,7 @@ export function newPeriodFile(id: string, values: NewPeriodValues): PeriodFile {
     schemaVersion: SUPPORTED_SCHEMA_VERSION,
     periodName: id,
     tenantName: values.tenantName,
-    landlordName: values.landlordName || undefined,
+    landlordName: values.landlordName,
     monthlyTenantBillAdvance: values.monthlyTenantBillAdvance,
     heatPumpInvoiceEstimate: values.heatPumpInvoiceEstimate,
     months: [month],

@@ -1,6 +1,6 @@
 // The period file as written to the data repo (docs/period-file.md, "Writing"): two-space
 // indentation, keys in the document's order with each `...Previous` key right before its current
-// key, and a trailing newline, so a commit's diff shows only the edited cells. Vue-free.
+// key, a `landlordName` that is always present ("" when unknown), and a trailing newline, so a commit's diff shows only the edited cells. Vue-free.
 import { FIELD_CATALOGUE } from './periodFile'
 import type { PeriodFile } from './periodFile'
 
@@ -42,6 +42,6 @@ export function serializePeriodFile(file: PeriodFile): string {
     }
     return ordered
   })
-  const ordered = inOrder({ ...file, months } as unknown as Bag, TOP_LEVEL_ORDER)
+  const ordered = inOrder({ landlordName: '', ...file, months } as unknown as Bag, TOP_LEVEL_ORDER)
   return `${JSON.stringify(ordered, null, 2)}\n`
 }

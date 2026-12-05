@@ -31,6 +31,21 @@ describe('AppShell, theme toggle', () => {
   })
 })
 
+describe('AppShell, printing', () => {
+  it('hides everything but the page content when printing', async () => {
+    const { wrapper } = await mountShell('/')
+    const [header, prompts, main, toasts] = Array.from((wrapper.element as Element).children)
+    expect(header.tagName).toBe('HEADER')
+    expect(main.tagName).toBe('MAIN')
+    // header, the update and install prompts, and the toasts are hidden; the sync badge too
+    for (const element of [header, prompts, toasts]) {
+      expect(element.classList.contains('print:hidden')).toBe(true)
+    }
+    expect(main.classList.contains('print:p-0')).toBe(true)
+    expect(wrapper.get('[data-testid="sync-badge"]').classes()).toContain('print:hidden')
+  })
+})
+
 describe('AppShell, session end', () => {
   it('shows the login and the sign-out button while signed in', async () => {
     const { wrapper } = await mountShell('/')

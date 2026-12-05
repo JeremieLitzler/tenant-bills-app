@@ -173,6 +173,31 @@ describe('period page', () => {
     })
   })
 
+  it('writes "" when the landlord name is cleared, the key is never deleted', async () => {
+    getPeriodFile.mockResolvedValue({ json: periodJson({ landlordName: 'John' }), sha: 's' })
+    const { wrapper } = await openPeriodPage()
+    await flushPromises()
+    const input = wrapper.get<HTMLInputElement>('[data-testid="setting-landlordName"]')
+    await input.setValue('  ')
+    await input.trigger('blur')
+    await flushPromises()
+    expect(enqueuePatch).toHaveBeenCalledWith({
+      period: '2026-2027',
+      month: null,
+      field: 'landlordName',
+      value: '',
+    })
+  })
+
+  it('locks the landlord name in a read-only period that is not closed', async () => {
+    getPeriodFile.mockResolvedValue({ json: periodJson({ schemaVersion: 1 }), sha: 's' })
+    const { wrapper } = await openPeriodPage()
+    await flushPromises()
+    expect(
+      wrapper.get<HTMLInputElement>('[data-testid="setting-landlordName"]').element.disabled,
+    ).toBe(true)
+  })
+
   it('shows an empty landlord name for a file written before it existed (#243)', async () => {
     getPeriodFile.mockResolvedValue({ json: periodJson(), sha: 's' })
     const { wrapper } = await openPeriodPage()

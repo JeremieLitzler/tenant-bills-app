@@ -57,13 +57,13 @@ describe('newPeriodFile heat pump', () => {
 })
 
 describe('empty landlord name', () => {
-  it('is accepted at creation and left out of the file', () => {
+  it('is accepted at creation and written as an empty string', () => {
     const checked = checkNewPeriod({ ...valid, landlordName: ' ' })
     if (!('values' in checked)) throw new Error('refused')
     expect(checked.values.landlordName).toBe('')
-    expect(
-      'landlordName' in JSON.parse(JSON.stringify(newPeriodFile('2026-2027', checked.values))),
-    ).toBe(false)
+    expect(JSON.parse(JSON.stringify(newPeriodFile('2026-2027', checked.values))).landlordName).toBe(
+      '',
+    )
   })
 })
 
