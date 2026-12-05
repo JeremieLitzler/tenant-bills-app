@@ -138,6 +138,8 @@ export const fr = {
       from: 'Du',
       to: 'Au',
       tenant: 'Locataire',
+      watermarkProvisional: 'PROVISOIRE',
+      watermarkEstimated: 'ESTIMÉ',
       details: 'Note : détails disponibles sur demande.',
       landlordSignature: 'Le bailleur',
       tenantSignature: 'Le locataire',

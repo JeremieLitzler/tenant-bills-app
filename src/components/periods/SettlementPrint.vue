@@ -18,6 +18,14 @@ import { settlementStatementFigures } from './settlementStatementFigures'
 const props = defineProps<{ periodId: string }>()
 const period = usePeriod(() => props.periodId)
 const statement = computed(() => settlementStatementFigures(period.file.value, period.figures.value))
+// Red text while the period is not closed (text, so it prints without the background graphics).
+const watermark = computed(() =>
+  statement.value.state === 'final'
+    ? undefined
+    : statement.value.state === 'estimated'
+      ? fr.period.print.watermarkEstimated
+      : fr.period.print.watermarkProvisional,
+)
 const name = computed(() => period.file.value?.periodName)
 
 // The first month's start and the last month's end; a period not yet filled in has none.
@@ -76,6 +84,18 @@ onBeforeUnmount(() => {
     >
       <IconTriangleAlert class="text-theme-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
       <p>{{ fr.period.readOnlyNotice }}</p>
+    </div>
+    <!-- Fixed, so it repeats on every printed page; over the content, never clickable. -->
+    <div
+      v-if="watermark"
+      class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center"
+      aria-hidden="true"
+      data-testid="watermark"
+    >
+      <span
+        class="text-theme-error -rotate-30 text-[min(18vw,36mm)] font-bold tracking-wider whitespace-nowrap opacity-40"
+        >{{ watermark }}</span
+      >
     </div>
     <article
       class="bg-card mx-auto flex w-full max-w-[210mm] flex-col gap-4 rounded-lg border p-[15mm] print:max-w-none print:gap-3 print:rounded-none print:border-0 print:p-0"

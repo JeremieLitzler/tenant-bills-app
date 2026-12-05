@@ -84,6 +84,17 @@ describe('Bilan de consommation et charges', () => {
     )
   })
 
+  it('watermarks PROVISOIRE on a provisional settlement, ESTIMÉ on an estimated one, nothing once closed', async () => {
+    const provisional = await openPrint()
+    expect(provisional.wrapper.get('[data-testid="watermark"]').text()).toBe('PROVISOIRE')
+    const estimated = await openPrint((json) => {
+      ;(json.months[11].common as { estimated?: boolean }).estimated = true
+    })
+    expect(estimated.wrapper.get('[data-testid="watermark"]').text()).toBe('ESTIMÉ')
+    const closed = await openPrint((json) => (json.closedOn = '2041-09-05'))
+    expect(closed.wrapper.find('[data-testid="watermark"]').exists()).toBe(false)
+  })
+
   it('shows the period dates and the tenant name', async () => {
     const { wrapper } = await openPrint((json) => {
       ;(json.months[0].common as { startDate?: string }).startDate = '2025-09-14'
