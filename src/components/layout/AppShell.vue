@@ -34,7 +34,7 @@ watch(session.isSignedIn, (signedIn) => {
 
 <template>
   <div data-testid="app-shell" class="flex min-h-screen flex-col">
-    <header class="flex items-center justify-between border-b px-4 py-3">
+    <header class="flex items-center justify-between border-b px-4 py-3 print:hidden">
       <RouterLink
         to="/"
         class="flex items-center gap-2 font-semibold"
@@ -67,12 +67,14 @@ watch(session.isSignedIn, (signedIn) => {
         </Button>
       </div>
     </header>
-    <UpdatePrompt />
-    <InstallPrompt />
-    <main class="flex-1 px-4 py-6">
-      <SyncBadge v-if="session.isSignedIn.value" />
+    <div class="print:hidden">
+      <UpdatePrompt />
+      <InstallPrompt />
+    </div>
+    <main class="flex-1 px-4 py-6 print:p-0">
+      <SyncBadge v-if="session.isSignedIn.value" class="print:hidden" />
       <slot />
     </main>
-    <ToastStack />
+    <div class="print:hidden"><ToastStack /></div>
   </div>
 </template>

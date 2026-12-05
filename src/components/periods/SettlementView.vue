@@ -58,6 +58,12 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
         data-testid="settlement-to-form"
         >{{ fr.period.settlement.toForm }}</Button
       >
+      <Button
+        :as="RouterLink"
+        :to="`/periods/${periodId}/print`"
+        data-testid="settlement-print-link"
+        >{{ fr.period.settlement.print }}</Button
+      >
       <h1 class="text-2xl font-semibold">
         {{ fr.period.settlement.title }} {{ period.file.value?.periodName }}
         <span data-testid="settlement-state">({{ statement.stateLabel }})</span>

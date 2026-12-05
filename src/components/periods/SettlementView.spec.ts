@@ -167,6 +167,13 @@ describe('Situation comptable', () => {
     )
   })
 
+  it('links to the print route of the period', async () => {
+    const { wrapper } = await openSettlement()
+    expect(wrapper.get('[data-testid="settlement-print-link"]').attributes('href')).toMatch(
+      /^\/periods\/20\d\d-20\d\d\/print$/,
+    )
+  })
+
   it('links to the form on the last month of the period', async () => {
     const { wrapper } = await openSettlement()
     expect(wrapper.get('[data-testid="settlement-to-form"]').attributes('href')).toMatch(

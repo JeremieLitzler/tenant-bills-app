@@ -1,0 +1,200 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import { computePeriodFigures } from '@/domain/periodFigures'
+import { completeMonth, validPeriodJson } from '@tests/helpers/periodFile'
+import SettlementPrint from './SettlementPrint.vue'
+import { formatValue } from './periodLines'
+
+const getPeriodFile = vi.hoisted(() => vi.fn())
+vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
+vi.mock('@/sync/periodsApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
+  getPeriodFile,
+}))
+vi.mock('@/sync/patchQueue', () => ({ enqueuePatch: vi.fn(), listPatches: async () => [] }))
+vi.mock('@/sync/periodCopies', () => ({
+  savePeriodCopy: async () => {},
+  readPeriodCopy: async () => undefined,
+}))
+vi.mock('@/sync/drainQueue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/drainQueue')>()),
+  drainQueue: async () => new Map(),
+}))
+
+// The period state is shared by the module, so every test opens its own period.
+let nextYear = 2040
+const nextPeriodId = () => `${nextYear}-${++nextYear}`
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/:p(.*)*', component: { template: '<i />' } }],
+})
+
+const euros = (value: number) => formatValue('money', value)
+
+type Json = ReturnType<typeof validPeriodJson> & Record<string, unknown>
+
+// A period of twelve complete months, 5 € of heat pump maintenance a month.
+async function openPrint(edit: (json: Json) => void = () => {}, complete = true) {
+  const periodId = nextPeriodId()
+  const json = validPeriodJson(periodId) as Json
+  if (complete) {
+    json.months = json.months.map(({ month }) => {
+      const entry = completeMonth(month)
+      entry.heatPumpMaintenance.billedAmount = 5
+      return entry
+    }) as never
+  }
+  json.tenantName = 'SMITH Jane'
+  json.landlordName = 'DUPONT Jean et Marie'
+  edit(json)
+  getPeriodFile.mockResolvedValue({ json, sha: 's' })
+  const wrapper = mount(SettlementPrint, { props: { periodId }, global: { plugins: [router] } })
+  await flushPromises()
+  return { wrapper, periodId, totals: computePeriodFigures(json as never).totals }
+}
+
+enableAutoUnmount(afterEach)
+beforeEach(() => {
+  vi.resetModules()
+  getPeriodFile.mockReset()
+  document.title = 'Suivi des charges'
+})
+
+describe('Bilan de consommation et charges', () => {
+  it('titles the letter with the period and the settlement state', async () => {
+    const { wrapper, periodId } = await openPrint()
+    expect(wrapper.get('[data-testid="letter-title"]').text()).toBe(
+      `Bilan de consommation et charges ${periodId} (provisoire)`,
+    )
+  })
+
+  it('says Régularisation estimée, then the closing date once closed', async () => {
+    const estimated = await openPrint((json) => {
+      ;(json.months[11].common as { estimated?: boolean }).estimated = true
+    })
+    expect(estimated.wrapper.get('[data-testid="letter-title"]').text()).toContain(
+      '(Régularisation estimée)',
+    )
+    const closed = await openPrint((json) => (json.closedOn = '2041-09-05'))
+    expect(closed.wrapper.get('[data-testid="letter-title"]').text()).toContain(
+      '(définitive, clôturée le 05/09/2041)',
+    )
+  })
+
+  it('shows the period dates and the tenant name', async () => {
+    const { wrapper } = await openPrint((json) => {
+      ;(json.months[0].common as { startDate?: string }).startDate = '2025-09-14'
+      ;(json.months[11].common as { endDate?: string }).endDate = '2026-09-12'
+    })
+    expect(wrapper.get('[data-testid="letter-dates"]').text()).toBe('Du : 14/09/2025 Au : 12/09/2026')
+    expect(wrapper.get('[data-testid="letter-tenant"]').text()).toBe('Locataire : SMITH Jane')
+  })
+
+  it('shows one line per section with the tenant share, and no monthly detail', async () => {
+    const { wrapper } = await openPrint()
+    const heatPump = wrapper.get('[data-testid="settlement-heatPumpMaintenance"]')
+    expect(heatPump.text()).toContain('Entretien')
+    expect(heatPump.get('[data-testid="section-total"]').text()).toBe(euros(60))
+    expect(heatPump.findAll('td')).toHaveLength(1)
+  })
+
+  it('shows the total of shares, the advances, the balance with its direction and the next advance', async () => {
+    const { wrapper, totals } = await openPrint()
+    expect(wrapper.get('[data-testid="total-tenant-shares"]').text()).toBe(
+      euros(totals.totalTenantShares!),
+    )
+    expect(wrapper.get('[data-testid="advances-received"]').text()).toBe(
+      euros(totals.advancesReceived!),
+    )
+    expect(wrapper.get('[data-testid="balance"]').text()).toBe(euros(totals.balance!))
+    expect(wrapper.get('[data-testid="settlement-direction"]').text()).toBe(
+      `Le locataire doit au bailleur ${euros(-totals.balance!)}`,
+    )
+    const next = wrapper.get('[data-testid="next-advance"]').text()
+    expect(next).toContain(euros(totals.nextAdvance!))
+    expect(next).toContain(`moyenne exacte : ${euros(totals.averageAdvance!)}`)
+  })
+
+  it('says a figure is provisional in words, not with the warning icon', async () => {
+    const { wrapper } = await openPrint(undefined, false)
+    expect(wrapper.get('[data-testid="letter-provisional"]').text()).toBe(
+      'Valeur provisoire, car les saisies du mois sont incomplètes.',
+    )
+    expect(wrapper.find('[data-testid="provisional-warning"]').exists()).toBe(false)
+  })
+
+  it('has no provisional sentence when every month is complete', async () => {
+    const { wrapper } = await openPrint()
+    expect(wrapper.find('[data-testid="letter-provisional"]').exists()).toBe(false)
+  })
+
+  it('has a signature block with both names and a blank date and place line', async () => {
+    const { wrapper } = await openPrint()
+    expect(wrapper.get('[data-testid="signature-landlord"]').text()).toBe(
+      'Le bailleur : DUPONT Jean et Marie',
+    )
+    expect(wrapper.get('[data-testid="signature-tenant"]').text()).toBe('Le locataire : SMITH Jane')
+    expect(wrapper.get('[data-testid="letter-place"]').text()).toMatch(/^Le \.+, à \.+$/)
+  })
+
+  it('prints on the Print button', async () => {
+    const print = vi.fn()
+    vi.stubGlobal('print', print)
+    const { wrapper } = await openPrint()
+    await wrapper.get('[data-testid="print-button"]').trigger('click')
+    expect(print).toHaveBeenCalledOnce()
+    vi.unstubAllGlobals()
+  })
+
+  it('has a back link to the settlement page', async () => {
+    const { wrapper, periodId } = await openPrint()
+    expect(wrapper.get('[data-testid="print-back"]').attributes('href')).toBe(
+      `/periods/${periodId}/settlement`,
+    )
+  })
+
+  it('shows the read-only notice on screen only', async () => {
+    const { wrapper } = await openPrint((json) => (json.schemaVersion = 1))
+    const notice = wrapper.get('[data-testid="period-read-only"]')
+    expect(notice.classes()).toContain('print:hidden')
+  })
+
+  it('hides the screen controls when printing', async () => {
+    const { wrapper } = await openPrint()
+    expect(wrapper.get('[data-testid="print-controls"]').classes()).toContain('print:hidden')
+  })
+
+  it('sets the document title and restores it on leaving', async () => {
+    const { wrapper, periodId } = await openPrint()
+    expect(document.title).toBe(`Bilan de consommation et charges - ${periodId}`)
+    wrapper.unmount()
+    expect(document.title).toBe('Suivi des charges')
+  })
+
+  it('shows the loader, then the not-found state, then the retry', async () => {
+    getPeriodFile.mockReturnValue(new Promise(() => {}))
+    const loading = mount(SettlementPrint, {
+      props: { periodId: nextPeriodId() },
+      global: { plugins: [router] },
+    })
+    expect(loading.find('[data-testid="period-loading"]').exists()).toBe(true)
+    const { NotFoundError } = await import('@/sync/periodsApi')
+    getPeriodFile.mockRejectedValue(new NotFoundError())
+    const missing = mount(SettlementPrint, {
+      props: { periodId: nextPeriodId() },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    expect(missing.get('[data-testid="not-found-message"]').text()).toMatch(/est introuvable\.$/)
+    getPeriodFile.mockRejectedValue(new Error('network'))
+    const failed = mount(SettlementPrint, {
+      props: { periodId: nextPeriodId() },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    expect(failed.find('[data-testid="period-retry"]').exists()).toBe(true)
+  })
+})

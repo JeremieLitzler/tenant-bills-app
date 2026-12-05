@@ -1,0 +1,152 @@
+<script setup lang="ts">
+// The Settlement statement (Bilan de consommation et charges) as a letter. The browser prints it
+// (window.print()): paper size, margins, header and footer are the user's print dialog settings.
+// Printing hides everything but the letter (`print:hidden`). Figures come from the same module as
+// the settlement page, so the two never disagree.
+import { computed, onBeforeUnmount, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
+import NotFound from '@/components/NotFound.vue'
+import { Button } from '@/components/ui/button'
+import { usePeriod } from '@/composables/usePeriods'
+import { fr } from '@/i18n/fr'
+
+import { formatValue } from './periodLines'
+import { settlementStatementFigures } from './settlementStatementFigures'
+
+const props = defineProps<{ periodId: string }>()
+const period = usePeriod(() => props.periodId)
+const statement = computed(() => settlementStatementFigures(period.file.value, period.figures.value))
+const name = computed(() => period.file.value?.periodName)
+
+// The first month's start and the last month's end; a period not yet filled in has none.
+const dates = computed(() => {
+  const months = period.file.value?.months ?? []
+  const date = (value: unknown) => (typeof value === 'string' ? formatValue('date', value) : '…')
+  return { from: date(months[0]?.common?.startDate), to: date(months.at(-1)?.common?.endDate) }
+})
+
+const print = () => window.print()
+
+// The saved PDF takes the document title as its default name.
+const previousTitle = document.title
+watch(
+  name,
+  (value) => {
+    if (value) document.title = fr.period.print.documentTitle(value)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  document.title = previousTitle
+})
+</script>
+
+<template>
+  <p v-if="period.status.value === 'loading'" data-testid="period-loading">
+    {{ fr.period.loading }}
+  </p>
+  <NotFound
+    v-else-if="period.status.value === 'not-found'"
+    :message="fr.period.notFound(periodId)"
+    back-to="/"
+    :back-label="fr.notFound.backToPeriods"
+  />
+  <div v-else-if="period.status.value === 'error' || period.status.value === 'misconfigured'">
+    <Button data-testid="period-retry" @click="period.retry()">{{ fr.period.retry }}</Button>
+  </div>
+  <div v-else class="flex flex-col gap-4" data-testid="settlement-print">
+    <div
+      class="mx-auto flex w-full max-w-[210mm] flex-wrap items-center gap-4 print:hidden"
+      data-testid="print-controls"
+    >
+      <Button :as="RouterLink" :to="`/periods/${periodId}/settlement`" data-testid="print-back"
+        ><span aria-hidden="true">&lt;</span> {{ fr.period.print.back }}</Button
+      >
+      <Button type="button" data-testid="print-button" @click="print">{{
+        fr.period.print.button
+      }}</Button>
+    </div>
+    <div
+      v-if="period.isReadOnly.value"
+      role="status"
+      data-testid="period-read-only"
+      class="border-theme-warning bg-theme-warning/10 text-foreground mx-auto flex w-full max-w-[210mm] items-start gap-3 rounded-lg border p-3 print:hidden"
+    >
+      <IconTriangleAlert class="text-theme-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <p>{{ fr.period.readOnlyNotice }}</p>
+    </div>
+    <article
+      class="bg-card mx-auto flex w-full max-w-[210mm] flex-col gap-4 rounded-lg border p-[15mm] print:max-w-none print:gap-3 print:rounded-none print:border-0 print:p-0"
+      data-testid="letter"
+    >
+      <h1 class="text-2xl font-semibold" data-testid="letter-title">
+        {{ fr.period.print.title }} {{ name }} ({{ statement.stateLabel }})
+      </h1>
+      <p data-testid="letter-dates">
+        <strong>{{ fr.period.print.from }} :</strong> {{ dates.from }}
+        <strong>{{ fr.period.print.to }} :</strong> {{ dates.to }}
+      </p>
+      <p data-testid="letter-tenant">
+        <strong>{{ fr.period.print.tenant }} :</strong> {{ period.file.value?.tenantName }}
+      </p>
+      <p class="text-muted-foreground text-sm">{{ fr.period.print.details }}</p>
+      <table class="w-full border-collapse">
+        <tbody>
+          <tr
+            v-for="section in statement.sections"
+            :key="section.id"
+            class="border-b"
+            :data-testid="`settlement-${section.id}`"
+          >
+            <th scope="row" class="py-1.5 text-left font-normal">{{ section.label }}</th>
+            <td class="py-1.5 text-right whitespace-nowrap tabular-nums" data-testid="section-total">
+              {{ section.total }}
+            </td>
+          </tr>
+          <tr class="bg-muted border-b font-semibold">
+            <th scope="row" class="py-1.5 text-left">{{ fr.period.settlement.totalTenantShares }}</th>
+            <td class="py-1.5 text-right tabular-nums" data-testid="total-tenant-shares">
+              {{ statement.totalTenantShares }}
+            </td>
+          </tr>
+          <tr class="border-b">
+            <th scope="row" class="py-1.5 text-left font-normal">
+              {{ fr.period.settlement.advancesReceived }}
+            </th>
+            <td class="py-1.5 text-right tabular-nums" data-testid="advances-received">
+              {{ statement.advancesReceived }}
+            </td>
+          </tr>
+          <tr class="border-t-2 border-current text-lg font-semibold">
+            <th scope="row" class="py-1.5 text-left">{{ fr.period.settlement.balance }}</th>
+            <td class="py-1.5 text-right tabular-nums" data-testid="balance">
+              {{ statement.balance }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="font-semibold" data-testid="settlement-direction">{{ statement.direction }}</p>
+      <p v-if="statement.provisional" class="text-theme-warning text-sm" data-testid="letter-provisional">
+        {{ fr.period.settlement.provisionalWarning }}
+      </p>
+      <p data-testid="next-advance">
+        {{ fr.period.settlement.nextAdvance }} :
+        <strong>{{ statement.nextAdvance }}</strong>
+        <span class="text-muted-foreground text-sm"> ({{ statement.nextAdvanceAverage }})</span>
+      </p>
+      <p class="mt-4" data-testid="letter-place">{{ fr.period.print.placeAndDate }}</p>
+      <div class="grid grid-cols-2 rounded border">
+        <div class="min-h-[32mm] p-2" data-testid="signature-landlord">
+          <strong>{{ fr.period.print.landlordSignature }} :</strong>
+          {{ period.file.value?.landlordName }}
+        </div>
+        <div class="min-h-[32mm] border-l p-2" data-testid="signature-tenant">
+          <strong>{{ fr.period.print.tenantSignature }} :</strong>
+          {{ period.file.value?.tenantName }}
+        </div>
+      </div>
+    </article>
+  </div>
+</template>
