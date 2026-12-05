@@ -1,0 +1,204 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway (#192 grilling). Double-click to open, then Print (button or CTRL+P).
+     Question: is the browser print dialog enough, and does the Settlement statement letter fit a portrait A4 page?
+     Models the print route /periods/<id>/print: inputs on top, the letter under them; printing hides the inputs.
+     Tokens (light mode) and font stack copied from src/assets/index.css and Tailwind's default `font-sans`.
+     Figures are the 2025-2026 example (docs/grillings/2026-12-04-print-settlement-pdf), pictures are placeholder images (image1-3.svg),
+     the signature is a drawn placeholder, names are fictional. The watermark uses the app's --theme-error at 40 % (Q23 asked for 40 % red). -->
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Bilan de consommation et charges - 2025-2026</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    color-scheme: light;
+    --background: oklch(1 0 0); --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0); --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.44 0 0);
+    --border: oklch(0.922 0 0); --button-border: var(--border);
+    --theme-brand: #115e59; --primary-foreground: oklch(0.985 0 0);
+    --theme-warning: oklch(0.473 0.137 46.201); --theme-error: oklch(0.444 0.177 26.899);
+    --radius: 0.625rem;
+    /* Tailwind v4 default font-sans, what the app uses (no custom font in the app). */
+    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); line-height: 1.5; }
+  .page { max-width: 64rem; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0; }
+  .btn { font: inherit; font-weight: 500; font-size: .875rem; cursor: pointer; border-radius: calc(var(--radius) * .8);
+    border: 1px solid var(--button-border); background: var(--background); color: var(--foreground); padding: .5rem 1rem; }
+  .btn:hover { background: var(--muted); }
+  .btn.primary { background: var(--theme-brand); color: var(--primary-foreground); border-color: var(--theme-brand); }
+  .btn.primary:hover { background: color-mix(in oklab, var(--theme-brand) 85%, black); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+  .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
+  .box h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  label { font-size: .875rem; display: flex; flex-direction: column; gap: .25rem; }
+  input[type=text], select { font: inherit; border-radius: .25rem; border: 1px solid var(--border); padding: .25rem .5rem; background: var(--background); color: var(--foreground); }
+  .muted { color: var(--muted-foreground); font-size: .875rem; }
+  .banner { border: 1px solid var(--theme-warning); background: color-mix(in oklab, var(--theme-warning) 10%, transparent); border-radius: var(--radius); padding: .75rem; font-size: .875rem; }
+
+  /* The letter: A4 portrait proportions on screen (210 x 297 mm), real size when printed. */
+  .letter { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 15mm; width: 210mm; max-width: 100%; margin: 0 auto; }
+  .sheet { display: flex; flex-direction: column; gap: 1rem; }
+  .letter h1 { font-size: 1.5rem; }
+  .letter h2 { font-size: 1.125rem; font-weight: 600; margin: .5rem 0 0; }
+  .letter table { width: 100%; border-collapse: collapse; }
+  .letter th, .letter td { padding: .4rem .5rem; border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; }
+  .letter td.amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .letter tr.total th, .letter tr.total td { font-weight: 600; background: var(--muted); }
+  .letter tr.balance th, .letter tr.balance td { font-weight: 600; font-size: 1.125rem; border-top: 2px solid currentColor; }
+  .note { color: var(--muted-foreground); font-size: .875rem; }
+  .provisional-sentence { color: var(--theme-warning); font-size: .875rem; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border: 1px solid var(--border); border-radius: .25rem; }
+  .sign > div { padding: .5rem; min-height: 32mm; }
+  .sign > div + div { border-left: 1px solid var(--border); }
+  .sign img { max-height: 18mm; display: inline-block; }
+  .pictures { break-before: page; display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+  .pictures figure { margin: 0; }
+  .pictures figcaption { font-weight: 600; margin-bottom: .25rem; }
+  .pictures img { max-width: 100%; max-height: 70mm; border: 1px solid var(--border); }
+
+  /* Watermark (Q21 to Q25): fixed, so every printed page gets it; text, so it prints without "Background graphics". */
+  .watermark { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 50; }
+  .watermark span { transform: rotate(-30deg); font-size: min(18vw, 36mm); font-weight: 700; letter-spacing: .05em;
+    color: var(--theme-error); opacity: .4; white-space: nowrap; }
+  body[data-state='provisional'] .watermark, body[data-state='estimated'] .watermark { display: flex; }
+  body[data-state='provisional'] .final-only, body[data-state='estimated'] .final-only { display: none; }
+  body[data-state='final'] .open-only { display: none; }
+  body[data-wm='off'] .watermark { display: none !important; }
+
+  @page { size: A4 portrait; margin: 12mm; }
+  @media print {
+    .no-print { display: none !important; }
+    .page { padding: 0; max-width: none; }
+    .letter { border: 0; border-radius: 0; padding: 0; width: auto; }
+    .pictures { margin-top: 0; }
+    .sheet { gap: .6rem; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body data-state="provisional">
+<div class="watermark" aria-hidden="true"><span id="wm-text">PROVISOIRE</span></div>
+<div class="page">
+
+  <div class="no-print row">
+    <button class="btn" type="button">&lt; Retour</button>
+    <button class="btn primary" type="button" onclick="window.print()">Imprimer</button>
+    <span class="muted">PROTOTYPE: ce bandeau, les champs et les réglages ne s'impriment pas.</span>
+  </div>
+
+  <div class="no-print banner" role="status">Période en lecture seule (affiché à l'écran seulement, jamais sur papier).</div>
+
+  <div class="no-print box">
+    <h2>Pour générer le bilan</h2>
+    <div class="row">
+      <label>Moyen de paiement (texte libre, jamais enregistré)
+        <input id="payment" type="text" value="en liquide" oninput="sync()" />
+      </label>
+      <label>Signature du bailleur (jamais enregistrée)
+        <input id="sign" type="file" accept="image/*" onchange="loadSign(this)" />
+      </label>
+    </div>
+    <div class="row">
+      <label>Compteur électrique <input type="file" accept="image/*" disabled /></label>
+      <label>Compteur d'eau adoucie <input type="file" accept="image/*" disabled /></label>
+      <label>Compteur d'eau non adoucie <input type="file" accept="image/*" disabled /></label>
+    </div>
+    <p class="muted">Les photos sont des images factices (pas d'envoi réel dans le prototype). En vrai : redimensionnées à 1600 px, enregistrées sous period-attachments/2025-2026/.</p>
+  </div>
+
+  <div class="no-print box">
+    <h2>Réglages du prototype</h2>
+    <div class="row">
+      <label>État du décompte
+        <select id="state" onchange="sync()">
+          <option value="provisional">provisoire (période ouverte)</option>
+          <option value="estimated">régularisation estimée</option>
+          <option value="final">définitif (clôturée)</option>
+        </select>
+      </label>
+      <label>Photos
+        <select id="pics" onchange="sync()"><option value="3">trois photos</option><option value="0">aucune photo</option></select>
+      </label>
+      <label>Figure sous-estimée (phrase sous le solde)
+        <select id="under" onchange="sync()"><option value="1">oui</option><option value="0">non</option></select>
+      </label>
+      <label>Filigrane
+        <select id="wm" onchange="sync()"><option value="on">affiché</option><option value="off">masqué (comparaison)</option></select>
+      </label>
+    </div>
+  </div>
+
+  <article class="letter" id="letter">
+    <div class="sheet">
+      <h1>Bilan de consommation et charges 2025-2026 <span id="state-label">(provisoire)</span></h1>
+
+      <h2>Période</h2>
+      <p style="margin:0"><strong>Du :</strong> 14/09/2025 &nbsp; <strong>Au :</strong> 12/09/2026</p>
+      <p style="margin:0"><strong>Locataire :</strong> SMITH Jane</p>
+
+      <h2>Charges réelles</h2>
+      <p class="note" style="margin:0">Note : détails disponibles sur demande.</p>
+      <table>
+        <tbody>
+          <tr><th>Consommation d'eau</th><td class="amount">66,48 €</td></tr>
+          <tr><th>Assainissement</th><td class="amount">54,15 €</td></tr>
+          <tr><th>Électricité</th><td class="amount">481,49 €</td></tr>
+          <tr><th>Adoucisseur</th><td class="amount">26,56 €</td></tr>
+          <tr><th>Internet</th><td class="amount">54,60 €</td></tr>
+          <tr><th>Entretien annuel de la pompe à chaleur</th><td class="amount">154,00 €</td></tr>
+          <tr class="total"><th>Total des parts du locataire</th><td class="amount">836,28 €</td></tr>
+          <tr><th>Acomptes reçus</th><td class="amount">600,00 €</td></tr>
+          <tr class="balance"><th>Solde</th><td class="amount">236,28 €</td></tr>
+        </tbody>
+      </table>
+      <p style="margin:0" class="balance-sentence"><strong>Le locataire doit au bailleur 236,28 €</strong>
+        <span class="final-only"></span></p>
+      <p class="provisional-sentence open-only" id="under-sentence" style="margin:0">Valeur provisoire, car les saisies du mois sont incomplètes.</p>
+      <p style="margin:0"><strong>Payé :</strong> <span id="payment-out">en liquide</span></p>
+
+      <h2>Mise à jour de l'annualisation des charges pour 2026-2027</h2>
+      <p style="margin:0">À partir du 15/10/2026, merci de réaliser un virement mensuel de <strong>70,00 €</strong> pour les charges
+        <span class="note">(moyenne exacte : 69,69 €)</span>.</p>
+
+      <p style="margin:1rem 0 0">Le ................................, à ................................</p>
+      <div class="sign">
+        <div><strong>Le bailleur :</strong> DUPONT Jean et Marie<br /><span id="sign-out"><svg width="90" height="36" viewBox="0 0 90 36" fill="none" stroke="#1e3a8a" stroke-width="2" stroke-linecap="round"><path d="M4 28C14 4 22 4 18 22S34 30 40 10 52 6 50 24s14 8 20-14"/></svg></span></div>
+        <div><strong>Le locataire :</strong> SMITH Jane</div>
+      </div>
+    </div>
+
+    <section class="pictures" id="pictures">
+      <h2>Relevés</h2>
+      <figure><figcaption>Électricité</figcaption><img src="image1.svg" alt="Relevé du compteur d'électricité" /></figure>
+      <figure><figcaption>Eau adoucie</figcaption><img src="image2.svg" alt="Relevé du compteur d'eau adoucie" /></figure>
+      <figure><figcaption>Eau non adoucie</figcaption><img src="image3.svg" alt="Relevé du compteur d'eau non adoucie" /></figure>
+    </section>
+  </article>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  function sync() {
+    const state = $('state').value;
+    document.body.dataset.state = state;
+    document.body.dataset.wm = $('wm').value;
+    $('wm-text').textContent = state === 'estimated' ? 'ESTIMÉ' : 'PROVISOIRE';
+    $('state-label').textContent = state === 'provisional' ? '(provisoire)' : state === 'estimated' ? '(régularisation estimée)' : '(définitif, clôturé le 12/09/2026)';
+    $('pictures').style.display = $('pics').value === '0' ? 'none' : '';
+    $('under-sentence').style.display = $('under').value === '0' ? 'none' : '';
+    $('payment-out').textContent = $('payment').value;
+  }
+  function loadSign(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { $('sign-out').innerHTML = '<img src="' + reader.result + '" alt="" />'; };
+    reader.readAsDataURL(file);
+  }
+  sync();
+</script>
+</body>
+</html>
