@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
       data-testid="watermark"
     >
       <span
-        class="text-theme-error -rotate-30 text-[min(18vw,36mm)] font-bold tracking-wider whitespace-nowrap opacity-40"
+        class="text-theme-error -rotate-30 text-[min(18vw,36mm)] font-bold tracking-wider whitespace-nowrap opacity-15"
         >{{ watermark }}</span
       >
     </div>
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
       class="bg-card mx-auto flex w-full max-w-[210mm] flex-col gap-4 rounded-lg border p-[15mm] print:max-w-none print:gap-3 print:rounded-none print:border-0 print:p-0"
       data-testid="letter"
     >
-      <h1 class="text-2xl font-semibold" data-testid="letter-title">
+      <h1 class="mx-auto max-w-xl py-8 text-center text-2xl font-semibold" data-testid="letter-title">
         {{ fr.period.print.title }} {{ name }} ({{ statement.stateLabel }})
       </h1>
       <p v-if="dates.complete" data-testid="letter-dates">

@@ -45,10 +45,11 @@ The app follows the system setting (`prefers-color-scheme`): an inline script in
 
 - The Settlement statement is a letter: on screen a `bg-card rounded-lg border` box `max-w-[210mm]` with `p-[15mm]`, centred; printed, `print:max-w-none print:border-0 print:p-0 print:rounded-none`. The page size is the user's print dialog, never `@page`.
 - What is not the letter is hidden with Tailwind's `print:hidden`: the button row, the read-only notice, and in `AppShell.vue` the header, the update and install prompts, the sync badge and the toast stack. Never a separate print stylesheet.
+- The letter title is an `h1` in `text-2xl font-semibold` with `py-8`, `max-w-xl`, `mx-auto` and `text-center`: the title is centred, and a long one wraps instead of running the full width.
 - The letter's table is plain: a `border-b` row per section with a right-aligned `tabular-nums` amount, the total of tenant shares on `bg-muted font-semibold`, the balance row in `text-lg font-semibold` under a `border-t-2 border-current`. No sticky column, no month columns.
 - An understated figure is told by a sentence in `text-theme-warning text-sm` under the balance (`provisionalWarning`), not by the warning icon, which is interactive and means nothing on paper.
 - The signature block is a two-cell grid (`grid-cols-2 rounded border`, each cell `min-h-[32mm] p-2`): the landlord and the tenant, the tenant's cell left blank to sign by hand.
-- The watermark (#245) shows while the period is not closed: "PROVISOIRE" (or "ESTIMÉ" for an estimated settlement) in `text-theme-error` at `opacity-40`, `-rotate-30`, `font-bold`, `text-[min(18vw,36mm)]`, centred in a `fixed inset-0 z-50 pointer-events-none` layer drawn over the content, so it repeats on every printed page and is never clickable. It is text, not a background image, so it prints without "Background graphics", and it shows on screen too (`SettlementPrint.vue`).
+- The watermark (#245) shows while the period is not closed: "PROVISOIRE" (or "ESTIMÉ" for an estimated settlement) in `text-theme-error` at `opacity-15` (lowered from 40 % by request, #245), `-rotate-30`, `font-bold`, `text-[min(18vw,36mm)]`, centred in a `fixed inset-0 z-50 pointer-events-none` layer drawn over the content, so it repeats on every printed page and is never clickable. It is text, not a background image, so it prints without "Background graphics", and it shows on screen too (`SettlementPrint.vue`).
 
 ## Print route inputs (#246)
 
