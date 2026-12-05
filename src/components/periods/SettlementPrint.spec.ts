@@ -100,7 +100,9 @@ describe('Bilan de consommation et charges', () => {
       ;(json.months[0].common as { startDate?: string }).startDate = '2025-09-14'
       ;(json.months[11].common as { endDate?: string }).endDate = '2026-09-12'
     })
-    expect(wrapper.get('[data-testid="letter-dates"]').text()).toBe('Du : 14/09/2025 Au : 12/09/2026')
+    expect(wrapper.get('[data-testid="letter-dates"]').text()).toBe(
+      'Du : 14/09/2025 Au : 12/09/2026',
+    )
     expect(wrapper.get('[data-testid="letter-tenant"]').text()).toBe('Locataire : SMITH Jane')
   })
 
@@ -207,5 +209,38 @@ describe('Bilan de consommation et charges', () => {
     })
     await flushPromises()
     expect(failed.find('[data-testid="period-retry"]').exists()).toBe(true)
+  })
+
+  it('shows the payment method and the uploaded signature in the letter, and hides the inputs when printing', async () => {
+    const { wrapper } = await openPrint()
+    expect(wrapper.find('[data-testid="letter-payment"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="signature-image"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="payment-method-input"]').setValue('en liquide')
+    expect(wrapper.get('[data-testid="letter-payment"]').text()).toBe('Payé : en liquide')
+    const input = wrapper.get('[data-testid="signature-input"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'sign.png', { type: 'image/png' })],
+    })
+    await input.trigger('change')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-testid="signature-image"]').exists()).toBe(true),
+    )
+    expect(wrapper.get('[data-testid="signature-landlord"] img').attributes('src')).toMatch(
+      /^data:image\/png/,
+    )
+    expect(wrapper.get('[data-testid="print-inputs"]').classes()).toContain('print:hidden')
+  })
+
+  it('asks again after leaving the route, and persists nothing', async () => {
+    const { wrapper, periodId } = await openPrint()
+    await wrapper.get('[data-testid="payment-method-input"]').setValue('en liquide')
+    expect(localStorage.length + sessionStorage.length).toBe(0)
+    wrapper.unmount()
+    const again = mount(SettlementPrint, { props: { periodId }, global: { plugins: [router] } })
+    await flushPromises()
+    expect(
+      (again.get('[data-testid="payment-method-input"]').element as HTMLInputElement).value,
+    ).toBe('')
+    expect(again.find('[data-testid="letter-payment"]').exists()).toBe(false)
   })
 })

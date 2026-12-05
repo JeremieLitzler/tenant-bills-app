@@ -49,3 +49,8 @@ The app follows the system setting (`prefers-color-scheme`): an inline script in
 - An understated figure is told by a sentence in `text-theme-warning text-sm` under the balance (`provisionalWarning`), not by the warning icon, which is interactive and means nothing on paper.
 - The signature block is a two-cell grid (`grid-cols-2 rounded border`, each cell `min-h-[32mm] p-2`): the landlord and the tenant, the tenant's cell left blank to sign by hand.
 - The watermark (#245) shows while the period is not closed: "PROVISOIRE" (or "ESTIMÉ" for an estimated settlement) in `text-theme-error` at `opacity-40`, `-rotate-30`, `font-bold`, `text-[min(18vw,36mm)]`, centred in a `fixed inset-0 z-50 pointer-events-none` layer drawn over the content, so it repeats on every printed page and is never clickable. It is text, not a background image, so it prints without "Background graphics", and it shows on screen too (`SettlementPrint.vue`).
+
+## Print route inputs (#246)
+
+- The payment method (text) and the signature (image file) are asked above the letter in a `print:hidden` row (`flex flex-wrap gap-4`, one `label` with `flex flex-col gap-1` per field, text input `bg-background rounded border px-2 py-1`). Both live in memory only, are never persisted and start empty on every visit.
+- In the letter, "Payé : <moyen>" is a plain paragraph under the settlement direction (absent while empty); the signature is an `img` under the landlord's name, `max-h-[24mm]`.
