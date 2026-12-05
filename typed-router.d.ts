@@ -59,6 +59,13 @@ declare module 'vue-router/auto-routes' {
       { month: ParamValue<false>, period: ParamValue<false> },
       | never
     >,
+    '/periods/[period]/print': RouteRecordInfo<
+      '/periods/[period]/print',
+      '/periods/:period/print',
+      { period: ParamValue<true> },
+      { period: ParamValue<false> },
+      | never
+    >,
     '/periods/[period]/settlement': RouteRecordInfo<
       '/periods/[period]/settlement',
       '/periods/:period/settlement',
@@ -117,6 +124,14 @@ declare module 'vue-router/auto-routes' {
         | never
       pathParamNames:
         | 'month'
+    }
+    'src/pages/periods/[period]/print.vue': {
+      routes:
+        | '/periods/[period]/print'
+      views:
+        | never
+      pathParamNames:
+        | never
     }
     'src/pages/periods/[period]/settlement.vue': {
       routes:

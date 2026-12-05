@@ -40,3 +40,11 @@ The app follows the system setting (`prefers-color-scheme`): an inline script in
 - Known gaps under 3:1, kept as shadcn ships them (not a text or icon pair): the other borders, 1.26:1 in light and 1.33:1 (white at 10%) on the dark card; and the filled brand button edge on the dark background, 2.56:1 (its white text is 7.58:1).
 - Every `Button` shows a hover background (never on a disabled one): the outlined button turns `bg-muted`; the accent and warning buttons darken by 15% (`color-mix` with black), which only raises their text contrast (`Button.vue`).
 - A provisional figure (the "Solde" while a month share is uncomputable and counted as 0) carries `ProvisionalWarning.vue`: `IconTriangleAlert` in `text-theme-warning` (`size-5`) before the figure, on the home page tile (the balance sentence) and on the settlement page, where it precedes four figures: the Solde, the settlement sentence, the total of tenant shares and the next advance (the number stays). Its tooltip (`bg-popover rounded-md border p-2 text-sm`, `role="tooltip"`) opens on keyboard focus, click or tap, never on hover only, and closes on a second click or tap, a click outside, blur or Escape.
+
+## Print route (#244)
+
+- The Settlement statement is a letter: on screen a `bg-card rounded-lg border` box `max-w-[210mm]` with `p-[15mm]`, centred; printed, `print:max-w-none print:border-0 print:p-0 print:rounded-none`. The page size is the user's print dialog, never `@page`.
+- What is not the letter is hidden with Tailwind's `print:hidden`: the button row, the read-only notice, and in `AppShell.vue` the header, the update and install prompts, the sync badge and the toast stack. Never a separate print stylesheet.
+- The letter's table is plain: a `border-b` row per section with a right-aligned `tabular-nums` amount, the total of tenant shares on `bg-muted font-semibold`, the balance row in `text-lg font-semibold` under a `border-t-2 border-current`. No sticky column, no month columns.
+- An understated figure is told by a sentence in `text-theme-warning text-sm` under the balance (`provisionalWarning`), not by the warning icon, which is interactive and means nothing on paper.
+- The signature block is a two-cell grid (`grid-cols-2 rounded border`, each cell `min-h-[32mm] p-2`): the landlord and the tenant, the tenant's cell left blank to sign by hand.
