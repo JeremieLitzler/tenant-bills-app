@@ -573,6 +573,7 @@ describe('usePeriod, setCell', () => {
 describe('usePeriods, createPeriod', () => {
   const values = {
     tenantName: 'Jane Smith',
+    landlordName: 'John',
     monthlyTenantBillAdvance: 70,
     heatPumpInvoiceEstimate: 154,
     startDate: '2027-09-12',

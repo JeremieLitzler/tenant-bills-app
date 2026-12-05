@@ -16,11 +16,12 @@ const t = fr.periods.newPeriod
 const router = useRouter()
 const { notify } = useToasts()
 const periods = usePeriods()
-const { eligibility, suggestedAdvance, prefillUnavailable } = useNewPeriod()
+const { eligibility, suggestedAdvance, prefillUnavailable, previousLandlordName } = useNewPeriod()
 const open = ref(false)
 const busy = ref(false)
 const form = reactive({
   tenantName: '',
+  landlordName: '',
   monthlyTenantBillAdvance: '',
   heatPumpInvoiceEstimate: '0',
   startDate: '',
@@ -30,6 +31,7 @@ watch(open, (isOpen) => {
   if (isOpen) {
     form.monthlyTenantBillAdvance =
       suggestedAdvance.value === undefined ? '' : String(suggestedAdvance.value)
+    form.landlordName = previousLandlordName.value ?? ''
   }
 })
 
@@ -89,6 +91,10 @@ async function submit() {
       <label class="flex flex-col"
         >{{ t.tenantName
         }}<input v-model="form.tenantName" class="rounded border px-2 py-1" name="tenantName"
+      /></label>
+      <label class="flex flex-col"
+        >{{ t.landlordName
+        }}<input v-model="form.landlordName" class="rounded border px-2 py-1" name="landlordName"
       /></label>
       <label class="flex flex-col"
         >{{ t.monthlyTenantBillAdvance

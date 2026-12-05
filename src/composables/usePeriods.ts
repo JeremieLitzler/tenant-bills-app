@@ -475,7 +475,9 @@ export function useNewPeriod() {
       return undefined
     }
   })
-  return { eligibility, suggestedAdvance, prefillUnavailable }
+  // The previous period's landlord name, which a new period starts with (#243).
+  const previousLandlordName = computed(() => entry.value?.file?.landlordName)
+  return { eligibility, suggestedAdvance, prefillUnavailable, previousLandlordName }
 }
 
 export function usePeriods() {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// "Paramètres de la période" (#83): the expected monthly tenant bill advance, the only setting
-// edited here (`closedOn` is set only by closing). Saves on blur through `setCell`, like a cell.
+// "Paramètres de la période" (#83): the expected monthly tenant bill advance and the landlord name
+// (#243), the settings edited here (`closedOn` is set only by closing). Saves on blur through
+// `setCell`, like a cell.
 import { computed, ref, watch } from 'vue'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
@@ -14,6 +15,12 @@ const t = fr.period.settings
 const canEdit = computed(() => !isReadOnly.value && !file.value?.closedOn)
 const text = ref('')
 const invalid = ref(false)
+const landlordText = ref('')
+watch(
+  () => file.value?.landlordName,
+  (value) => (landlordText.value = value ?? ''),
+  { immediate: true },
+)
 watch(
   () => file.value?.monthlyTenantBillAdvance,
   (value) => (text.value = String(value ?? '')),
@@ -26,6 +33,13 @@ function onBlur() {
   invalid.value = !(value > 0)
   if (invalid.value || value === file.value?.monthlyTenantBillAdvance) return
   void setCell(null, 'monthlyTenantBillAdvance', value)
+}
+
+// Free text, may name two people; a period file written before #243 has none, so it may stay empty.
+function onLandlordBlur() {
+  const value = landlordText.value.trim()
+  if (value === (file.value?.landlordName ?? '')) return
+  void setCell(null, 'landlordName', value || null)
 }
 </script>
 
@@ -41,6 +55,16 @@ function onBlur() {
         inputmode="decimal"
         :disabled="!canEdit"
         @blur="onBlur"
+      />
+    </label>
+    <label class="flex flex-col">
+      {{ t.landlordName }}
+      <input
+        v-model="landlordText"
+        class="max-w-xs rounded border px-2 py-1 disabled:opacity-50"
+        data-testid="setting-landlordName"
+        :disabled="!canEdit"
+        @blur="onLandlordBlur"
       />
     </label>
     <p

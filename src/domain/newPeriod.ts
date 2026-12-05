@@ -8,6 +8,7 @@ import { SUPPORTED_SCHEMA_VERSION } from './validatePeriodFile'
 
 export interface NewPeriodValues {
   tenantName: string
+  landlordName: string
   monthlyTenantBillAdvance: number
   heatPumpInvoiceEstimate: number
   // "YYYY-MM-DD", may be in the past.
@@ -22,18 +23,20 @@ export function periodIdFromStart(startDate: string): string {
 
 export type NewPeriodField = keyof NewPeriodValues
 
-// The creation form's raw texts against the rules of docs/scenarios.md, Case 5: a name, an advance
+// The creation form's raw texts against the rules of docs/scenarios.md, Case 5: two names, an advance
 // above 0, a heat pump estimate of 0 or more, a real date. Returns the values, or the first bad field.
 export function checkNewPeriod(
   raw: Record<NewPeriodField, string>,
 ): { values: NewPeriodValues } | { invalid: NewPeriodField } {
   const values: NewPeriodValues = {
     tenantName: raw.tenantName.trim(),
+    landlordName: raw.landlordName.trim(),
     monthlyTenantBillAdvance: Number(raw.monthlyTenantBillAdvance),
     heatPumpInvoiceEstimate: Number(raw.heatPumpInvoiceEstimate),
     startDate: raw.startDate,
   }
   if (!values.tenantName) return { invalid: 'tenantName' }
+  if (!values.landlordName) return { invalid: 'landlordName' }
   if (!(values.monthlyTenantBillAdvance > 0)) return { invalid: 'monthlyTenantBillAdvance' }
   if (!(values.heatPumpInvoiceEstimate >= 0)) return { invalid: 'heatPumpInvoiceEstimate' }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.startDate) || isNaN(Date.parse(values.startDate))) {
@@ -58,6 +61,7 @@ export function newPeriodFile(id: string, values: NewPeriodValues): PeriodFile {
     schemaVersion: SUPPORTED_SCHEMA_VERSION,
     periodName: id,
     tenantName: values.tenantName,
+    landlordName: values.landlordName,
     monthlyTenantBillAdvance: values.monthlyTenantBillAdvance,
     heatPumpInvoiceEstimate: values.heatPumpInvoiceEstimate,
     months: [month],

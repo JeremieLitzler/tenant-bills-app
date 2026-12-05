@@ -4,6 +4,7 @@ import { checkNewPeriod, newPeriodFile } from './newPeriod'
 
 const valid = {
   tenantName: ' Jane ',
+  landlordName: ' John and Mary ',
   monthlyTenantBillAdvance: '80',
   heatPumpInvoiceEstimate: '0',
   startDate: '2026-09-15',
@@ -14,6 +15,7 @@ describe('checkNewPeriod', () => {
     expect(checkNewPeriod(valid)).toEqual({
       values: {
         tenantName: 'Jane',
+        landlordName: 'John and Mary',
         monthlyTenantBillAdvance: 80,
         heatPumpInvoiceEstimate: 0,
         startDate: '2026-09-15',
@@ -23,6 +25,7 @@ describe('checkNewPeriod', () => {
 
   it.each([
     ['tenantName', ' '],
+    ['landlordName', ' '],
     ['monthlyTenantBillAdvance', '0'],
     ['monthlyTenantBillAdvance', ''],
     ['heatPumpInvoiceEstimate', '-1'],
@@ -34,7 +37,12 @@ describe('checkNewPeriod', () => {
 })
 
 describe('newPeriodFile heat pump', () => {
-  const values = { tenantName: 'Jane', monthlyTenantBillAdvance: 80, startDate: '2026-09-15' }
+  const values = {
+    tenantName: 'Jane',
+    landlordName: 'John',
+    monthlyTenantBillAdvance: 80,
+    startDate: '2026-09-15',
+  }
 
   it('fills the first month with the first share and keeps the annual estimate at the top level', () => {
     const file = newPeriodFile('2026-2027', { ...values, heatPumpInvoiceEstimate: 154 })
@@ -46,5 +54,19 @@ describe('newPeriodFile heat pump', () => {
   it('leaves the month without a heat pump amount when the estimate is 0', () => {
     const file = newPeriodFile('2026-2027', { ...values, heatPumpInvoiceEstimate: 0 })
     expect(file.months[0].heatPumpMaintenance).toEqual({})
+  })
+})
+
+describe('newPeriodFile landlord name', () => {
+  it('writes the landlord name next to the tenant name, under the current schema version', () => {
+    const file = newPeriodFile('2026-2027', {
+      tenantName: 'Jane',
+      landlordName: 'John and Mary',
+      monthlyTenantBillAdvance: 80,
+      heatPumpInvoiceEstimate: 0,
+      startDate: '2026-09-15',
+    })
+    expect(file.landlordName).toBe('John and Mary')
+    expect(file.schemaVersion).toBe(2)
   })
 })

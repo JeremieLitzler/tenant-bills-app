@@ -93,6 +93,7 @@ export interface PeriodFile {
   schemaVersion: number
   periodName: string
   tenantName?: string
+  landlordName?: string
   monthlyTenantBillAdvance: number
   heatPumpInvoiceEstimate?: number
   closedOn?: string

@@ -10,6 +10,7 @@ const TOP_LEVEL_ORDER = [
   'schemaVersion',
   'periodName',
   'tenantName',
+  'landlordName',
   'monthlyTenantBillAdvance',
   'heatPumpInvoiceEstimate',
   'closedOn',
