@@ -4,6 +4,7 @@ export const fr = {
   signIn: {
     title: 'Connexion',
     button: 'Se connecter avec GitHub',
+    buttonPending: 'Connexion en cours...',
     errors: {
       'not-allowed': "Ce compte GitHub n'est pas autorisé à utiliser l'application.",
       failed: 'La connexion à GitHub a échoué. Merci de réessayer.',
