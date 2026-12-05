@@ -25,7 +25,9 @@ import { settlementStatementFigures } from './settlementStatementFigures'
 
 const props = defineProps<{ periodId: string }>()
 const period = usePeriod(() => props.periodId)
-const statement = computed(() => settlementStatementFigures(period.file.value, period.figures.value))
+const statement = computed(() =>
+  settlementStatementFigures(period.file.value, period.figures.value),
+)
 const columns = computed(() => statement.value.columns)
 const ghosts = computed(() => ghostMonths(columns.value.length))
 

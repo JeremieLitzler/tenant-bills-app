@@ -16,9 +16,13 @@ const canEdit = computed(() => !isReadOnly.value && !file.value?.closedOn)
 const text = ref('')
 const invalid = ref(false)
 const landlordText = ref('')
+const landlordInput = ref<HTMLInputElement>()
 watch(
   () => file.value?.landlordName,
-  (value) => (landlordText.value = value ?? ''),
+  (value) => {
+    // A background refresh must not overwrite what the user is typing.
+    if (document.activeElement !== landlordInput.value) landlordText.value = value ?? ''
+  },
   { immediate: true },
 )
 watch(
@@ -60,6 +64,7 @@ function onLandlordBlur() {
     <label class="flex flex-col">
       {{ t.landlordName }}
       <input
+        ref="landlordInput"
         v-model="landlordText"
         class="max-w-xs rounded border px-2 py-1 disabled:opacity-50"
         data-testid="setting-landlordName"

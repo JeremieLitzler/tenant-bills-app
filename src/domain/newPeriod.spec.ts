@@ -25,7 +25,6 @@ describe('checkNewPeriod', () => {
 
   it.each([
     ['tenantName', ' '],
-    ['landlordName', ' '],
     ['monthlyTenantBillAdvance', '0'],
     ['monthlyTenantBillAdvance', ''],
     ['heatPumpInvoiceEstimate', '-1'],
@@ -54,6 +53,17 @@ describe('newPeriodFile heat pump', () => {
   it('leaves the month without a heat pump amount when the estimate is 0', () => {
     const file = newPeriodFile('2026-2027', { ...values, heatPumpInvoiceEstimate: 0 })
     expect(file.months[0].heatPumpMaintenance).toEqual({})
+  })
+})
+
+describe('empty landlord name', () => {
+  it('is accepted at creation and left out of the file', () => {
+    const checked = checkNewPeriod({ ...valid, landlordName: ' ' })
+    if (!('values' in checked)) throw new Error('refused')
+    expect(checked.values.landlordName).toBe('')
+    expect(
+      'landlordName' in JSON.parse(JSON.stringify(newPeriodFile('2026-2027', checked.values))),
+    ).toBe(false)
   })
 })
 
