@@ -10,7 +10,7 @@ import { fr } from '@/i18n/fr'
 import ProvisionalWarning from './ProvisionalWarning.vue'
 import { formatValue, SECTIONS } from './periodLines'
 
-// The neighbours are the ids around this one in the list sorted by id (docs/grillings/2026-12-03-redesign-homepage).
+// The neighbours are the ids around this one in the list sorted by id.
 const props = defineProps<{ id: string; previousId?: string; nextId?: string }>()
 
 // shortcut: one full load per tile; a status without a per-file fetch is planned in #184.

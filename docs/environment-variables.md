@@ -1,6 +1,6 @@
 # Environment variables
 
-The Netlify functions read five environment variables, settled in `docs/grillings/2026-11-04-environment-variables/` (issue #10). None of these choices met the ADR bar.
+The Netlify functions read five environment variables (issue #10). None of these choices met the ADR bar.
 
 ## The variables
 
@@ -33,7 +33,7 @@ No variable has a fallback. A missing, empty or malformed variable refuses every
 - `ALLOWED_LOGINS`, `GITHUB_OAUTH_CLIENT_ID` or `GITHUB_OAUTH_CLIENT_SECRET` missing: `github-auth-start` and `github-auth-callback` refuse and redirect to `/sign-in?error=misconfigured`.
 - A login outside `ALLOWED_LOGINS`: the callback redirects to `/sign-in?error=not-allowed` ("Ce compte GitHub n'est pas autorisé à utiliser l'application.").
 - The callback fails for any other reason (the user denies access on GitHub, the `state` does not match, GitHub rejects the `code`, GitHub cannot be reached or returns no login): it redirects to `/sign-in?error=failed` ("La connexion à GitHub a échoué. Merci de réessayer."). The code does not tell these cases apart; the user sees one message.
-- `DATA_REPO` or `DATA_BRANCH` missing (or `DATA_REPO` not in `owner/name` form): the proxy answers every request with a 500 and the body `{ "error": "misconfigured" }`. The app shows a full-page error instead of the period list or table. Patches already in the queue stay in IndexedDB and are sent once the configuration is fixed.
+- `DATA_REPO` or `DATA_BRANCH` missing (or `DATA_REPO` not in `owner/name` form): the proxy answers every request with a 500 and the body `{ "error": "misconfigured" }`. The app shows an error toast naming the variable to check, and the page offers only a "Réessayer" button instead of the period list or table. Patches already in the queue stay in IndexedDB and are sent once the configuration is fixed.
 
 ## Environments
 

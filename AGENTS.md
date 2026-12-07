@@ -12,10 +12,10 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-### Past decisions
-
-Precedent: before asking the user a question, search `docs/implementation-feedbacks/*/GRILLING-SUMMARY.md` and `docs/grillings/*/GRILLING-SUMMARY.md` for the decision.
-
 ### Design system
 
-Visual choices already made (disabled state, warnings...): read `docs/design-system.md` before styling, and add each new choice there.
+UI principles and shared components: read `docs/design-system.md` before styling. Add a line only for a new principle or a new shared component, never classes.
+
+### Code review before a pull request
+
+No pull request (`/open-pr` or `/mattpocock-skills:pr`) until `/mattpocock-skills:code-review` ran on the branch and its findings went through `/implementation-feedback`.
