@@ -160,6 +160,7 @@ When a key is typed, the form validates (an error, not a file problem): a `quant
 - "Clôturer la période" is enabled when the twelve months exist, every month is complete and none is estimated. The confirmation lists the months whose `tenantBillAdvance` is `0`, without blocking, and requires ticking that the period's water bills were received and typed (ADR 0011).
 - A closed period is read-only and cannot be reopened. A patch queued before the close reached the file still applies, and the app flags it.
 - "Nouvelle période" is refused while the previous period's file exists and its twelfth month is neither estimated nor read. Without a previous file, it is allowed.
+- The previous period is the one whose id is one year earlier (`2026-2027` > `2025-2026`, `2026-2026` > `2025-2025`), never the latest period in the list: with a missing year, the list would give a two-year-old period. Any other id has no previous period.
 
 ## The estimated twelfth month
 

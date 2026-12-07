@@ -50,6 +50,6 @@ On my phone, the shortcut that Firefox added shows an Android-like default icon 
 
 On an iPhone, the "Installer" toast does not appear, even when signed in.
 
-**Why**: Safari on iOS never fires the `beforeinstallprompt` event that the toast relies on (`src/components/layout/InstallPrompt.vue`). Issue #204 left iOS out of the first version because I cannot test a manual-steps toast there (`docs/grillings/2026-12-01-install-app-toast/GRILLING-SUMMARY.md`, Q2, and `docs/architecture.md`).
+**Why**: Safari on iOS never fires the `beforeinstallprompt` event that the toast relies on (`src/components/layout/InstallPrompt.vue`). Issue #204 left iOS out of the first version because I cannot test a manual-steps toast there (`docs/architecture.md`, "PWA").
 
 **What to do**: install by hand from Safari, with the Share button and then "Sur l'écran d'accueil". I have not tested this on the app, and I have not tested how the app behaves offline on an iPhone either.

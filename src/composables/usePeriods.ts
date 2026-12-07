@@ -75,7 +75,7 @@ function entryWith(
 // ready is never fetched again; a not-found or failed one is asked again on the next opening.
 const periodEntries = ref<Record<string, PeriodEntry>>({})
 
-// A misconfigured proxy gets its own status (a full-page notice); every other failure is `error`.
+// A misconfigured proxy gets its own status (its toast names what to check); every other failure is `error`.
 function failureStatus(error: unknown): 'error' | 'misconfigured' {
   return error instanceof MisconfiguredError ? 'misconfigured' : 'error'
 }
@@ -428,8 +428,7 @@ export function usePeriod(id: MaybeRefOrGetter<string>, { checkRemote = false } 
   }
 }
 
-// The year-before period of a new period id (docs/implementation-feedbacks/2026-11-24-issue-81,
-// after #110): true when it exists and has no twelfth month yet, so the new period is refused.
+// The year-before period of a new period id (#81, after #110): true when it exists and has no twelfth month yet, so the new period is refused.
 async function previousBlocksNew(id: string): Promise<boolean> {
   const previous = previousPeriodId(id)
   if (!previous) return false

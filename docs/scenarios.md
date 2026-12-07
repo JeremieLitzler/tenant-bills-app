@@ -1,6 +1,6 @@
 # Scenarios
 
-The journeys the app must allow, settled in the grilling [`2026-11-17-simplify-file-structure-and-formulas`](grillings/2026-11-17-simplify-file-structure-and-formulas/GRILLING-SUMMARY.md). The file structure they act on is in [`period-file.md`](period-file.md).
+The journeys the app must allow. The file structure they act on is in [`period-file.md`](period-file.md).
 
 ## Case 1 - User logs in
 
@@ -53,7 +53,7 @@ flowchart TD
     D --> I1
 ```
 
-The prefilled `endDate` follows the paragraph containing "It is suggested as the 15th when that is Thursday to Sunday [...]" of the [functional breakdown grilling](grillings/2026-10-26-functional-breakdown/GRILLING-SUMMARY.md).
+The prefilled `endDate` is the 15th of the month when that falls Thursday to Sunday, otherwise the Sunday before.
 
 ## Case 4 - User initializes the next period
 
@@ -72,7 +72,7 @@ flowchart TD
     K -- "close the dialog" --> M[Dialog closes]
 ```
 
-The estimate and the settlement follow the [period closing grilling](grillings/2026-10-29-period-closing/GRILLING-SUMMARY.md).
+The estimate follows [`period-file.md`](period-file.md#the-estimated-twelfth-month) and the settlement [`reference/sheet-formulas.md`](reference/sheet-formulas.md).
 
 ## Case 5 - User creates the first period
 
@@ -94,7 +94,7 @@ flowchart TD
     C --> D["App computes the monthlyTenantBillAdvance for the next period draft"]
 ```
 
-The estimate rules are in the [period closing grilling](grillings/2026-10-29-period-closing/GRILLING-SUMMARY.md) and in [`period-file.md`](period-file.md#the-estimated-twelfth-month). Confirming the real reading removes the `estimated` flag.
+The estimate rules are in [`period-file.md`](period-file.md#the-estimated-twelfth-month). Confirming the real reading removes the `estimated` flag.
 
 ## Case 7 - User closes a period
 

@@ -77,7 +77,7 @@ The part of a section's monthly bill the tenant owes.
 The part of a section's monthly bill the landlord keeps.
 
 **Settlement** (_Régularisation_):
-The comparison, at the end of a period, of the tenant bill advances received with the tenant shares owed, giving the final balance and the next period's monthly tenant bill advance.
+The comparison, at the end of a period, of the tenant bill advances received with the tenant shares owed, giving the final balance and the next period's monthly tenant bill advance. The app does not record the payment of the settlement, in one go or in instalments (#19).
 _Avoid_: Reconciliation, regularization
 
 **Provisional settlement** (_Régularisation provisoire_):

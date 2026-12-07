@@ -1,5 +1,4 @@
-// The global toast stack: one-off events told to the landlord (docs/grillings/2026-11-20-global-
-// toast-notifications). A singleton composable (docs/architecture.md, "State"); the composable that
+// The global toast stack: one-off events told to the landlord (#120). A singleton composable (docs/architecture.md, "State"); the composable that
 // knows the event calls `notify`, `ToastStack` (mounted in AppShell) shows `toasts`.
 import { computed, readonly, ref } from 'vue'
 

@@ -1,6 +1,6 @@
 # Architecture
 
-Package manager, router and folder layout of the app, settled in `docs/grillings/2026-10-28-scaffold-choices/` (issue #4). None of these choices met the ADR bar: they are cheap to change before the scaffold grows. How shared state is held is in the "State" section below (issue #8), the message of each commit to the data repo in the "Data commits" section (issue #11), and how the period table is built is in the "Period table" section (issue #9).
+Package manager, router and folder layout of the app (issue #4). None of these choices met the ADR bar: they are cheap to change before the scaffold grows. How shared state is held is in the "State" section below (issue #8), the message of each commit to the data repo in the "Data commits" section (issue #11), and how the period table is built is in the "Period table" section (issue #9).
 
 What is tested, at which seam, and how the golden record fixture is produced: see `docs/architecture-tests.md`.
 
@@ -79,14 +79,14 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 - `/periods/[period]`: period table, `[period]` as `2026-2027`.
 - `/periods/[period]/months/[month]`: "Saisie du mois", `[month]` as `2026-10`, the period file's own month identifier.
 - `/periods/[period]/settlement`: settlement view.
-- `/periods/[period]/print`: the Settlement statement (_Bilan de consommation et charges_) as a letter, reached by the "Imprimer en PDF" button of the settlement view (#244, `docs/grillings/2026-12-04-print-settlement-pdf/GRILLING-SUMMARY.md`). Its "Imprimer" button calls `window.print()`: no PDF library, no server function, no generated file. The paper size, the margins and the browser's header and footer are the user's print dialog settings, and the PDF is the browser's "Save as PDF" destination. The print style (`print:hidden`) hides the buttons, the read-only notice, the app header, the sync badge and the toasts, so only the letter prints; the settlement view has no print style. The route sets the document title to `Bilan de consommation et charges - <period>` (the saved PDF's default name) and restores it on leaving. Its figures come from `settlementStatementFigures`, shared with the settlement view. Monthly detail is not printed.
-- Any other path: `src/pages/[...path].vue`, the shared `NotFound` component ("Page introuvable." and a link "Retour à la liste des périodes" to `/`), never a redirect. It is not public, so a signed-out visitor signs in first (#15, `docs/grillings/2026-12-01-404-navigation-errors/GRILLING-SUMMARY.md`). An unknown period or month reuses `NotFound` with its own message and link (#219, #220).
+- `/periods/[period]/print`: the Settlement statement (_Bilan de consommation et charges_) as a letter, reached by the "Imprimer en PDF" button of the settlement view (#244). Its "Imprimer" button calls `window.print()`: no PDF library, no server function, no generated file. The paper size, the margins and the browser's header and footer are the user's print dialog settings, and the PDF is the browser's "Save as PDF" destination. The print style (`print:hidden`) hides the buttons, the read-only notice, the app header, the sync badge and the toasts, so only the letter prints; the settlement view has no print style. The route sets the document title to `Bilan de consommation et charges - <period>` (the saved PDF's default name) and restores it on leaving. Its figures come from `settlementStatementFigures`, shared with the settlement view. Monthly detail is not printed.
+- Any other path: `src/pages/[...path].vue`, the shared `NotFound` component ("Page introuvable." and a link "Retour à la liste des périodes" to `/`), never a redirect. It is not public, so a signed-out visitor signs in first (#15). An unknown period or month reuses `NotFound` with its own message and link (#219, #220).
 
 One global `router.beforeEach` guard requires a session on every route unless the page declares `meta: { public: true }`. Without a session, it redirects to `/sign-in?redirect=<path>`. A signed-in visitor who opens `/sign-in` is sent to `redirect` (or `/`), unless the page has an error to show. After the OAuth round trip, the callback function redirects straight to the asked page, so the sign-in page is only a button and the error messages.
 
 ## State
 
-Settled in `docs/grillings/2026-11-03-state-management/` (issue #8). No ADR: a Pinia setup store's body is the composable's body, so the choice is cheap to reverse.
+Settled in issue #8. No ADR: a Pinia setup store's body is the composable's body, so the choice is cheap to reverse.
 
 Shared state is held in **singleton composables**, as in `french-gas-stations-scraper` (its ADR-002): module-level refs declared outside `useX()`, so every caller shares them. No Pinia.
 
@@ -127,8 +127,7 @@ usePeriod(id: MaybeRefOrGetter<string>, options?: { checkRemote?: boolean }): {
   isClosed: Readonly<Ref<boolean>>
   drainQueued(): Promise<void>  // sends the queue and gives each written period its new SHA; called by App.vue on app load and on `online`, never by a page
   setCell(month: string | null, field: string, value: unknown): Promise<void>  // enqueues a patch (ADR 0010), applies it to the loaded copy, drains; null month for a top-level value; throws when the period is not ready, read-only or closed
-  initializeNextMonth(): void                        // copies the last month into a new one, one patch carrying the whole month (ADR 0007)
-  estimateReadings(): void                           // the twelfth month's estimate, written as patches
+  initializeNextMonth(): void                        // copies the last month into a new one, one patch carrying the whole month (ADR 0007); the twelfth month also gets the estimate (docs/period-file.md, "The estimated twelfth month")
   close(): Promise<void>                             // "Clôturer la période": a top-level `closedOn` patch dated today (local); a failure is told by a toast
   canClose: boolean                                  // the five checks below all hold (and the file is not read-only)
   closeChecks: { notClosed, twelveMonths, allComplete, noneEstimated, notReadOnly: boolean } | undefined  // undefined until the twelfth month exists
@@ -139,7 +138,7 @@ usePeriod(id: MaybeRefOrGetter<string>, options?: { checkRemote?: boolean }): {
 
 - Issue #45 built the loading half of `usePeriod(id)`: `status`, `file`, `sha` (kept for later writes), `problems` and `isReadOnly`. The rest of the interface above arrives with F3 (#30). A file breaking a rule of "Validation" in `docs/period-file.md` (`src/domain/validatePeriodFile.ts`) is `ready` with `isReadOnly` true; JSON not shaped like a period file (no `periodName` or `months`) is an `error`. A `ready` period is not fetched again, but a page passing `checkRemote` (the period and month pages) compares the remote SHA with the held one each time it opens the period, quietly, and pulls the file when they differ, unless edits are queued for it (#50); a `not-found` or `error` one is asked again on the next opening. The page is `src/pages/periods/[period]/index.vue`, a placeholder until F5 (#32).
 - `createPeriod` needs the network (decided in #54): it sends the creation `PUT` at once and nothing is queued, so offline it rejects, and an existing period is refused (GitHub's 422 becomes `PeriodExistsError`, the remote file untouched). Creation queued as a whole-file create is left to a grilling under F9 (#36).
-- Every period loaded so far is kept, keyed by its identifier, for the browser session. Periods are loaded lazily: "Estimer les relevés" and `createPeriod` load the previous period themselves.
+- Every period loaded so far is kept, keyed by its identifier, for the browser session. Periods are loaded lazily: initializing the twelfth month and `createPeriod` load the previous period themselves.
 - The computed figures are computed once per period, in a `computed()` over `src/domain/`. The table, the form and the settlement view only read them.
 - Views never write `file`. Every edit, estimate or close goes through the queue as a patch.
 - Each page asks for its period on setup and shows a loader while `status` is `loading`. The router has no loading step and there is no `<Suspense>` orchestrator. One page reads one period, so the sibling race of the reference project's ADR-013 does not arise.
@@ -150,14 +149,14 @@ usePeriod(id: MaybeRefOrGetter<string>, options?: { checkRemote?: boolean }): {
 
 ### Save queue: `src/composables/useSaveQueue.ts`
 
-Settled in `docs/implementation-feedbacks/2026-11-18-issue-48/` (issue #48). The queue, the drain, the pending-count mirror (`pendingPatches.ts`) and the last error live here, apart from the loaded periods, because they change for their own reasons (#50 sync status, #51 sign-in drain, #52 409).
+Settled in issue #48. The queue, the drain, the pending-count mirror (`pendingPatches.ts`) and the last error live here, apart from the loaded periods, because they change for their own reasons (#50 sync status, #51 sign-in drain, #52 409).
 
 - `enqueue(patch)` stores the patch in IndexedDB and refreshes the per-period counts. `drain()` calls `drainQueue()` and resolves with the new SHA of every period written, even when another period failed. `lastError` holds the error of the last failed drain and is cleared by the next successful one; it is also written with `console.error`. `syncState` (`offline` when the browser is offline, else `saving` during a drain, else `error` while `lastError` is set, else `idle`) is read through `usePeriods().syncState` by the sync badge (`src/components/layout/SyncBadge.vue`), which `AppShell.vue` places in `main` just before the page, so it stays visible on mobile; connectivity is `src/composables/useOnline.ts`. A 401 ends the session.
 - It never touches the loaded periods. `usePeriod(id).setCell` is the only door for a consumer that edits: it refuses an edit when the period cannot be edited, enqueues the patch, applies it to the loaded copy, drains, and writes the new SHAs into the entries. Consumers never orchestrate the queue themselves; the one exception is `App.vue`, which calls `usePeriods().loadPendingCounts()` (the badge, and the gate of the SHA check) and `usePeriods().drainQueued()` on app load and when the browser comes back online (`useOnline().online`, the same ref the sync status reads), only when signed in (the sign-in trigger is #51's).
 
 ### Local copies (#49)
 
-IndexedDB (`tenant-bills`, version 4, `src/sync/localDb.ts`) holds the patch queue, the `estimates` store, the `period-list` store and `period-copies`, the last remote file of each period with its SHA. `loadPeriodWithCopy(id)` (`src/sync/loadPeriod.ts`) reads the remote file and saves it as the copy; when the read fails for any reason except 401, 404 and a misconfigured proxy (offline, a 5xx), it returns the last copy instead, and `usePeriods` tells the landlord with an info toast ("L'application présente les données sauvegardées sur votre appareil."). Either way the queued patches are applied on top, so a reload shows unsaved edits; a file breaking a validation rule is read-only and gets no patches. A drain and "Rafraîchir" refresh the copy. The copy store is a cache: its failures are ignored. The list of period identifiers has its own cache, the `period-list` store (IndexedDB version 4, `src/sync/periodListCopy.ts`): `loadPeriodIdsWithCopy()` (`src/sync/loadPeriodList.ts`) overwrites it on each successful list load and, with the same fallback rule as a period, returns it when the read fails, and `usePeriods` tells the landlord with an info toast (the same toast, "L'application présente les données sauvegardées sur votre appareil."); a created period is added to it, and the list page reloads a displayed cache once when the browser comes back online (issue #155, `docs/grillings/2026-12-01-period-list-offline`).
+IndexedDB (`tenant-bills`, version 4, `src/sync/localDb.ts`) holds the patch queue, the `estimates` store, the `period-list` store and `period-copies`, the last remote file of each period with its SHA. `loadPeriodWithCopy(id)` (`src/sync/loadPeriod.ts`) reads the remote file and saves it as the copy; when the read fails for any reason except 401, 404 and a misconfigured proxy (offline, a 5xx), it returns the last copy instead, and `usePeriods` tells the landlord with an info toast ("L'application présente les données sauvegardées sur votre appareil."). Either way the queued patches are applied on top, so a reload shows unsaved edits; a file breaking a validation rule is read-only and gets no patches. A drain and "Rafraîchir" refresh the copy. The copy store is a cache: its failures are ignored. The list of period identifiers has its own cache, the `period-list` store (IndexedDB version 4, `src/sync/periodListCopy.ts`): `loadPeriodIdsWithCopy()` (`src/sync/loadPeriodList.ts`) overwrites it on each successful list load and, with the same fallback rule as a period, returns it when the read fails, and `usePeriods` tells the landlord with an info toast (the same toast, "L'application présente les données sauvegardées sur votre appareil."); a created period is added to it, and the list page reloads a displayed cache once when the browser comes back online (issue #155).
 
 - Until F5 (#32) builds the table, the period page exposes `window.setCell(month, field, value)` in development only, to try an edit from the console.
 
@@ -169,9 +168,9 @@ Issue #44. One function forwarding three operations to the GitHub Contents API o
 - `PUT { path, message, content, sha? }` puts one period file; without `sha` GitHub creates it. `GET` of one file is called by `usePeriod` (#45); no `PUT` caller until F3 (#30) and F7 (#34).
 - Only paths under `periods/` are accepted (no empty, `.` or `..` segment, no backslash), and an `owner` or `repo` that is not `DATA_REPO` is refused with 403. The client does not need to send them.
 - The branch is set from `DATA_BRANCH` on every request (`ref` on reads, `branch` on writes); a `ref` or `branch` sent by the client is ignored.
-- No cookie, or GitHub answering 401 (the dead token cookie is then cleared): 401. GitHub's 404 and 409 are passed through. A missing or malformed `DATA_REPO` or `DATA_BRANCH`: 500 `{ "error": "misconfigured" }`; the app then shows the error toast `misconfiguredToast` (with the "Ouvrir Netlify" link) and the page's "Réessayer" button instead of the period list or page, and touches no local storage (a successful period read does save its copy, see "Local copies").
+- No cookie, or GitHub answering 401 (the dead token cookie is then cleared): 401. GitHub's 404 and 409 are passed through. A missing or malformed `DATA_REPO` or `DATA_BRANCH`: 500 `{ "error": "misconfigured" }`. The cookie is checked before the configuration, so an anonymous request always gets 401 and never learns that the configuration is wrong; the app then shows the error toast `misconfiguredToast` (with the "Ouvrir Netlify" link) and the page's "Réessayer" button instead of the period list or page, and touches no local storage (a successful period read does save its copy, see "Local copies").
 
-A well-formed but wrong `DATA_REPO` or `DATA_BRANCH` also makes GitHub answer 404, as a missing folder or file does (#104). So `loadPeriodWithCopy()` (on a `NotFoundError`) and `loadPeriodIdsWithCopy()` (on an empty list, which is how a missing folder reads) call `throwWhenDataLocationIsWrong()` (`src/sync/dataLocationCheck.ts`, a module of its own because it checks the configuration, not a period). It calls `netlify/functions/github-data-check`, which takes no input: with the token of the cookie it makes two status-only calls on `api.github.com`, the repo of `DATA_REPO` then the branch of `DATA_BRANCH`, and answers `{ "cause": "repo" | "branch" | null }` (`repo`: missing, or not visible to the token, GitHub answers the same; `branch`: only the branch is missing; `null`: both exist, so the folder or file is what is missing). A cause throws `MisconfiguredError` with `dataCause`; the status is `misconfigured`, the toast (`misconfiguredToastFor(cause)`) adds the line naming `DATA_REPO` or `DATA_BRANCH` (never its value), and no local copy is shown or overwritten. With no cause the reading stays (empty list, `NotFoundError`). A 401 of the check ends the session; any other failure of the check keeps the reading and is written with `console.error`. The queue drain, the refresh and the SHA lookups do not run the check, it is not cached, and a 404 of a `PUT` is not checked. The proxy is not involved (grilling: `docs/grillings/2026-12-02-data-repo-not-found/GRILLING-SUMMARY.md`, review: `docs/implementation-feedbacks/2026-12-02-issue-104/GRILLING-SUMMARY.md`).
+A well-formed but wrong `DATA_REPO` or `DATA_BRANCH` also makes GitHub answer 404, as a missing folder or file does (#104). So `loadPeriodWithCopy()` (on a `NotFoundError`) and `loadPeriodIdsWithCopy()` (on an empty list, which is how a missing folder reads) call `throwWhenDataLocationIsWrong()` (`src/sync/dataLocationCheck.ts`, a module of its own because it checks the configuration, not a period). It calls `netlify/functions/github-data-check`, which takes no input: with the token of the cookie it makes two status-only calls on `api.github.com`, the repo of `DATA_REPO` then the branch of `DATA_BRANCH`, and answers `{ "cause": "repo" | "branch" | null }` (`repo`: missing, or not visible to the token, GitHub answers the same; `branch`: only the branch is missing; `null`: both exist, so the folder or file is what is missing). A cause throws `MisconfiguredError` with `dataCause`; the status is `misconfigured`, the toast (`misconfiguredToastFor(cause)`) adds the line naming `DATA_REPO` or `DATA_BRANCH` (never its value), and no local copy is shown or overwritten. With no cause the reading stays (empty list, `NotFoundError`). A 401 of the check ends the session; any other failure of the check keeps the reading and is written with `console.error`. The queue drain, the refresh and the SHA lookups do not run the check, it is not cached, and a 404 of a `PUT` is not checked. The proxy is not involved.
 
 ### Theme: `src/composables/useTheme.ts`
 
@@ -212,7 +211,7 @@ The page and the login travel through the OAuth round trip as follows (issue #28
 
 ## Data commits
 
-Settled in `docs/grillings/2026-11-04-data-commit-messages/` (issue #11). No ADR: the format only affects future commits in the data repo.
+Settled in issue #11. No ADR: the format only affects future commits in the data repo.
 
 Each GitHub Contents API `PUT` writes one period file, so it is one commit in `JeremieLitzler/tenant-bills-data`. A drain holding patches for two periods makes one commit per period file. Author and committer are the signed-in GitHub user; only the message is set by the app.
 
@@ -243,7 +242,7 @@ settings: 1 edit
 
 - The twelfth month's estimate and "Clôturer la période" are ordinary patches: they drain with other edits and are counted like them. Closing alone reads `1 edit in settings`.
 - A retried write after a 409 keeps exactly the same message; nothing marks the retry.
-- A drain whose patches include a month initialization (a patch whose value is a whole month object, ADR 0010) uses the subject `data(<period>): initialize <YYYY-MM>`; any other edit queued with it is counted in the body as usual. Decided in the impact review of `docs/grillings/2026-11-17-simplify-file-structure-and-formulas/` (impact 4).
+- A drain whose patches include a month initialization (a patch whose value is a whole month object, ADR 0010) uses the subject `data(<period>): initialize <YYYY-MM>`; any other edit queued with it is counted in the body as usual.
 
 ### Period creation commit
 
@@ -251,7 +250,7 @@ settings: 1 edit
 
 ## Period table
 
-Settled in `docs/grillings/2026-11-03-period-table-library/` (issue #9), after a prototype of three versions in `prototypes/period-table/`. No ADR: swapping the table's rendering later touches one component and its line definitions, not the period file or the queue.
+Settled in issue #9, after a prototype of three versions in `prototypes/period-table/`. No ADR: swapping the table's rendering later touches one component and its line definitions, not the period file or the queue.
 
 ### Approach
 
@@ -264,7 +263,7 @@ The period table (F5) uses shadcn-vue's plain `Table` components (`src/component
 ### Rows and cells
 
 - The rows come from a list of line definitions: section, key, French label, input or computed, and tariff mode for the electricity lines. Each section starts with a header row.
-- One cell component renders every month cell. It reads the period's file and computed figures from `usePeriod(id)` and never writes: the table is read-only, and a month is edited in its "Saisie du mois" form (issue #148, grilling `docs/grillings/2026-11-20-section-tabs/`). No ADR: cheap to reverse.
+- One cell component renders every month cell. It reads the period's file and computed figures from `usePeriod(id)` and never writes: the table is read-only, and a month is edited in its "Saisie du mois" form (issue #148). No ADR: cheap to reverse.
 - A cell shows its value as stored, or computed (read-only). Implausible values carry a warning (red ring, ⚠️, and a bubble with the explanation under the cell while it is selected) and are never blocked.
 - The apply dialog (ADR 0007) lives in the form, not in the table.
 - Every electricity row is always shown. In a month in `base`, the HC and HP cells are empty and styled as not applicable, and the reverse in `hchp`. The period file keeps the other mode's keys, but no formula of that month reads them.
@@ -285,7 +284,7 @@ The table has a selection mode only: no cell can be edited. Neither shadcn-vue n
 - The month header and the label column are sticky. The label column has a fixed width.
 - The table's scroll container has scroll padding matching the sticky header and label column, so the selected cell is never scrolled under them. Section titles are sticky inside their full-width header cell, so they stay visible when scrolling sideways.
 - shadcn-vue's `Table.vue` renders a scroll container `div` around the `<table>`. Attributes fall through to that container, but its `class` prop goes to the `<table>`. The container's classes (height, scroll padding) are set by editing `Table.vue`, which is our code once added.
-- The "Saisie du mois" form stays the phone screen for entering a month (Q20 of `docs/grillings/2026-10-26-functional-breakdown/`): touch is clumsy with a selection mode. On a phone, the table only needs to be readable. A CSS-only media query does that: a narrower label column with wrapped labels, each month column taking the rest of the width, and horizontal scrolling that snaps one month at a time.
+- The "Saisie du mois" form stays the phone screen for entering a month: touch is clumsy with a selection mode. On a phone, the table only needs to be readable. A CSS-only media query does that: a narrower label column with wrapped labels, each month column taking the rest of the width, and horizontal scrolling that snaps one month at a time.
 
 ### Prototype
 
