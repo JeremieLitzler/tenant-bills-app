@@ -15,8 +15,3 @@ The accessibility rules every screen follows (decided in #67, #70, #120, #142, #
 - Collapsible sections: native `<details>`/`<summary>` in the month form; a header-row button with `aria-expanded` in the table.
 - The period table is an ARIA grid: one Tab stop, `aria-activedescendant`, `aria-selected` on the selected cell. Its help line ("Naviguez dans le tableau avec les touches fléchées.") shows only on `focus-visible`, keeps its space when hidden, and is linked with `aria-describedby`. The Total cells keep `role="gridcell"` but the arrows skip them.
 - Decoration in a table (the ghost month columns) is `aria-hidden`, and the table carries `aria-colcount` with the real column count (`PeriodTable.vue`, `SettlementView.vue`).
-
-## Known gaps (code that breaks a rule above)
-
-- `ProvisionalWarning.vue` is a `span role="button"` inside the tile link; #239 replaces it with a real button.
-- `PeriodCell.vue:63` explains "edited after close" with a native `title`; #256 replaces it with an "i" icon.
