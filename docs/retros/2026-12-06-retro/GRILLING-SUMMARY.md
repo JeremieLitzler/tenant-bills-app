@@ -5,14 +5,14 @@
 ```mermaid
 flowchart LR
     subgraph Findings
-        H1[H1 backend first, UI late]
+        H1[H1 over-complex first model, recommendations accepted unchecked]
         H2[H2 text-heavy grillings]
         H3[H3 feedback: no code links, DRAFT leftovers]
         H4[H4 code review skipped]
         H5[H5 the same UI fixes again]
         H6[H6 main-branch hook]
     end
-    H1 --> A1["/project-timeline skill (global)"]
+    H1 --> A2
     H2 --> A2[grilling-rounds: diagrams in rounds and summary]
     H3 --> A3[implementation-feedback: one AskUserQuestion at a time, clickable file:line, drafts in scratchpad]
     H4 --> A4[AGENTS.md: no PR before code-review; feedback when there are findings]
@@ -24,7 +24,7 @@ flowchart LR
 
 v1 went well because the functional breakdown (#2 > 10 specs > about 55 tracer tickets) held to the end. Prototypes settled UI choices in one pass, and the spreadsheet golden record (#56) worked as a test oracle.
 
-It cost the most where the build order was backend first. The model was rewritten mid-way (#57 > #106), screens arrived after the logic they needed (#54, #60, #61, #67, #83), #75 and #79 were cancelled, and branches got tangled. The next project builds screens first on dummy data. That rule lives in a new global skill, not the global `CLAUDE.md`, which loads in every session, project or not.
+It cost the most where the first period-file model was more complex than the job needed. It copied how the spreadsheet works, and most of that complexity came from the agent's recommendations, accepted to go faster without checking them against the big picture. The rounds held more text than could be read carefully. #106 replaced the model three weeks later ("too complex for no legitimate reason"): six ADRs and about 25 tickets written up front had to be rewritten. The first reading, "backend first, UI late", did not hold up after research (2026-12-08): #106 came from a domain ticket (#57), not a screen, and #75 and #79 were never built. So the `/project-timeline` skill was dropped (dotfiles PR #20 closed), and the answer is H2's: shorter rounds with diagrams, so each recommendation gets read. The read-only period table (#148) is a lesson from using the app: a month form is easier to use than a copy of the spreadsheet. Details and verdicts: [v1-rework-causes.md](v1-rework-causes.md).
 
 The decision docs had grown to about 3,000 lines that mostly repeat what the code shows. Only decisions the code cannot show and that matter for how the app works stay, in ADRs, the glossary or the docs. The rest is left to git history, and both skills stop committing summaries in repos.
 
@@ -37,6 +37,7 @@ The drill itself leaves files behind. It moves to the chat: one `AskUserQuestion
 ## Decision index
 
 - Q1, v01: the findings W1 to W4 and H1 to H6 are the base; H4 counts at least 13 manual review runs plus 4 reminders.
+- Q2, Q2b and Q2c below are superseded (2026-12-08): H1 was rewritten after research, and dotfiles PR #20 was closed without merging.
 - Q2, v01: the "UI first with dummy data" lesson becomes a new skill `/project-timeline`, not a line in the global `CLAUDE.md`.
 - Q2b, v02: the skill is global, `~/.claude/skills/project-timeline/SKILL.md`, saved with `chezmoi re-add`.
 - Q2c, v02: the body holds the diagram, the three rules (dummy data file first, screens before domain and persistence with a by-eye check each, a model change found on screen updates the spec first) and a short "why" citing #57 > #106 and the cancelled #75/#79. You review the final body before it is written to `~/.claude/skills`.
