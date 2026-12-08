@@ -19,4 +19,4 @@ The accessibility rules every screen follows (decided in #67, #70, #120, #142, #
 ## Known gaps (code that breaks a rule above)
 
 - `ProvisionalWarning.vue` is a `span role="button"` inside the tile link; #239 replaces it with a real button.
-- `PeriodCell.vue:63` explains "edited after close" with a native `title`.
+- `PeriodCell.vue:63` explains "edited after close" with a native `title`; #256 replaces it with an "i" icon.
