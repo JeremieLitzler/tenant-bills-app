@@ -14,7 +14,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### Design system
 
-UI principles and shared components: read `docs/design-system.md` before styling. Add a line only for a new principle or a new shared component, never classes.
+UI principles and shared components: read `docs/design-system.md` and `docs/accessibility.md` before styling. Add a line only for a new principle or a new shared component, never classes.
 
 ### Code review before a pull request
 
