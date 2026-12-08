@@ -1,6 +1,6 @@
 # Design system
 
-UI decisions made once, so they are not asked again. Each rule names the component or token that applies it; the classes live in the code. A look used twice becomes a component, and this file names the component.
+UI decisions made once, so they are not asked again. Each rule names the component or token that applies it; the classes live in the code. A look used twice becomes a component, and this file names the component. Accessibility rules are in [`accessibility.md`](accessibility.md).
 
 ## Buttons
 
