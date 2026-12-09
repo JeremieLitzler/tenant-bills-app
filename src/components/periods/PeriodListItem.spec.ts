@@ -11,15 +11,19 @@ interface Mocked {
   warnings: string[]
 }
 const own = vi.hoisted<Mocked>(() => ({ status: 'ready', warnings: [] }))
+const usePeriodSpy = vi.hoisted(() => vi.fn())
 vi.mock('@/composables/usePeriods', async () => {
   const { computed } = await import('vue')
   return {
-    usePeriod: () => ({
-      status: computed(() => own.status),
-      file: computed(() => own.file),
-      figures: computed(() => own.figures),
-      warnings: computed(() => own.warnings),
-    }),
+    usePeriod: () => {
+      usePeriodSpy()
+      return {
+        status: computed(() => own.status),
+        file: computed(() => own.file),
+        figures: computed(() => own.figures),
+        warnings: computed(() => own.warnings),
+      }
+    },
   }
 })
 
@@ -65,6 +69,12 @@ describe('PeriodListItem', () => {
     expect(badge(tile({ file: months(1), figures }))).toBe('Brouillon')
     expect(badge(tile({ file: months(2), figures }))).toBe('En cours')
     expect(badge(tile({ file: months(12), figures }))).toBe('En clôture')
+  })
+
+  it('loads only its own period', () => {
+    usePeriodSpy.mockClear()
+    tile({ file: { months: [{}] }, figures: { months: [], totals } })
+    expect(usePeriodSpy).toHaveBeenCalledTimes(1)
   })
 
   it('shows "n / 12 mois", the section totals with "-" when uncomputable, and the balance as provisional', () => {
