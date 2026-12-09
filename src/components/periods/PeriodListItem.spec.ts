@@ -11,21 +11,15 @@ interface Mocked {
   warnings: string[]
 }
 const own = vi.hoisted<Mocked>(() => ({ status: 'ready', warnings: [] }))
-const previous = vi.hoisted<{ status: string; file?: unknown }>(() => ({ status: 'ready' }))
 vi.mock('@/composables/usePeriods', async () => {
   const { computed } = await import('vue')
-  let calls = 0
   return {
-    // The tile calls usePeriod twice per mount: its own period, then the previous one.
-    usePeriod: () =>
-      calls++ % 2 === 0
-        ? {
-            status: computed(() => own.status),
-            file: computed(() => own.file),
-            figures: computed(() => own.figures),
-            warnings: computed(() => own.warnings),
-          }
-        : { status: computed(() => previous.status), file: computed(() => previous.file) },
+    usePeriod: () => ({
+      status: computed(() => own.status),
+      file: computed(() => own.file),
+      figures: computed(() => own.figures),
+      warnings: computed(() => own.warnings),
+    }),
   }
 })
 
@@ -46,19 +40,9 @@ const totals = {
   settlementDirection: 'landlordToTenant',
 }
 
-function tile(
-  state: Partial<Mocked>,
-  props: { previousId?: string; nextId?: string } = {},
-  previousFile?: unknown,
-  previousStatus = 'ready',
-) {
+function tile(state: Partial<Mocked>) {
   Object.assign(own, { status: 'ready', file: undefined, figures: undefined, warnings: [] }, state)
-  previous.file = previousFile
-  previous.status = previousStatus
-  return mount(PeriodListItem, {
-    props: { id: '2026-2027', ...props },
-    global: { plugins: [router] },
-  })
+  return mount(PeriodListItem, { props: { id: '2026-2027' }, global: { plugins: [router] } })
 }
 
 const badge = (w: ReturnType<typeof tile>) => w.get('[data-testid="period-status"]').text()
@@ -75,23 +59,12 @@ describe('PeriodListItem', () => {
     )
   })
 
-  it('shows a draft while the previous period is open, and "En cours" otherwise', () => {
-    const file = { months: [{}] }
+  it('shows "Brouillon" with one month, "En cours" with two and "En clôture" with twelve', () => {
     const figures = { months: [], totals }
-    expect(badge(tile({ file, figures }, { previousId: '2025-2026' }, { months: [] }))).toBe(
-      'Brouillon',
-    )
-    expect(badge(tile({ file, figures }, { previousId: '2025-2026' }, { closedOn: 'x' }))).toBe(
-      'En cours',
-    )
-    expect(badge(tile({ file, figures }))).toBe('En cours')
-  })
-
-  it('shows "En clôture" with twelve months and a next period', () => {
-    const file = { months: Array.from({ length: 12 }, () => ({})) }
-    expect(badge(tile({ file, figures: { months: [], totals } }, { nextId: '2027-2028' }))).toBe(
-      'En clôture',
-    )
+    const months = (n: number) => ({ months: Array.from({ length: n }, () => ({})) })
+    expect(badge(tile({ file: months(1), figures }))).toBe('Brouillon')
+    expect(badge(tile({ file: months(2), figures }))).toBe('En cours')
+    expect(badge(tile({ file: months(12), figures }))).toBe('En clôture')
   })
 
   it('shows "n / 12 mois", the section totals with "-" when uncomputable, and the balance as provisional', () => {
@@ -147,17 +120,6 @@ describe('PeriodListItem', () => {
         .find('[data-testid="period-warnings"]')
         .exists(),
     ).toBe(false)
-  })
-
-  it('shows "…" instead of a status while the previous period loads', () => {
-    const file = { months: [{}] }
-    const w = tile(
-      { file, figures: { months: [], totals } },
-      { previousId: '2025-2026' },
-      undefined,
-      'loading',
-    )
-    expect(badge(w)).toBe('…')
   })
 
   it('fills one bar segment per month', () => {

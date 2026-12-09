@@ -10,8 +10,7 @@ import { fr } from '@/i18n/fr'
 const periods = usePeriods()
 const { online } = useOnline()
 
-const sorted = computed(() => [...periods.periodIds.value].sort())
-const newestFirst = computed(() => [...sorted.value].reverse())
+const newestFirst = computed(() => [...periods.periodIds.value].sort().reverse())
 
 onMounted(() => {
   void periods.loadPeriodIds()
@@ -49,8 +48,6 @@ watch(online, (isOnline) => {
         v-for="id in newestFirst"
         :key="id"
         :id="id"
-        :previous-id="sorted[sorted.indexOf(id) - 1]"
-        :next-id="sorted[sorted.indexOf(id) + 1]"
       />
     </ul>
     <NewPeriod
