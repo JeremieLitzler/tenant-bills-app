@@ -28,12 +28,7 @@ Each period is one JSON file in the data repo `JeremieLitzler/tenant-bills-data`
 
 ## The period status
 
-The status is computed, never stored (ADR 0008):
-
-- `draft`: the period was created from a previous one that is not yet closed and has only its first month. It becomes `ongoing` as soon as its second month exists, even if the previous period is still open (intended rule, not implemented yet: see the ticket for `periodStatus`).
-- `ongoing`: the period has no previous period still open and has at least one month.
-- `ending`: the twelfth month is initialized and the next period is drafted.
-- `closed`: `closedOn` is present.
+The status is computed, never stored (ADR 0008), from the period's own file only (`closedOn` and the month count), never from the previous or the next period. The four statuses are defined in `GLOSSARY.md`: Draft period, Ongoing period, Ending period and Closed period.
 
 The settlement state is a second, independent machine, computed from the same file (`settlementState`). It shares only `closedOn` with the status:
 
@@ -42,10 +37,10 @@ stateDiagram-v2
     direction LR
 
     state "periodStatus" as PS {
-        [*] --> draft : created from an open period
-        [*] --> ongoing : no previous period still open
+        [*] --> draft : created (first month)
         draft --> ongoing : second month exists
-        ongoing --> ending : twelfth month exists and next period drafted
+        ongoing --> ending : twelfth month exists
+        draft --> closed : closedOn set
         ongoing --> closed : closedOn set
         ending --> closed : closedOn set
     }

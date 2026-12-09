@@ -27,13 +27,13 @@ A period whose settlement the landlord has declared final, once every reading an
 _Avoid_: Finished, archived, complete period
 
 **Draft period** (_Période brouillon_):
-A period created from a previous one that is not yet closed; it has fewer than twelve months. Status `draft`, computed, never stored.
+An open period that has only its first month, whatever the state of the previous period (none, still open or closed). It becomes ongoing as soon as its second month exists. Status `draft`, computed, never stored.
 
 **Ongoing period** (status `ongoing`, not the Running period):
-A period with at least one month and no previous period still open. Computed, never stored.
+An open period with two to eleven months. Computed, never stored.
 
 **Ending period** (_Période finissante_):
-A period whose twelfth month is initialized and whose next period is drafted. Status `ending`, computed, never stored.
+An open period whose twelfth month is initialized, whether or not the next period is created. Status `ending`, computed, never stored.
 
 **Running period** (_Période en cours_):
 The open period containing today.
