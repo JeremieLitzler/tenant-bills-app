@@ -10,29 +10,12 @@ import { fr } from '@/i18n/fr'
 import ProvisionalWarning from './ProvisionalWarning.vue'
 import { formatValue, SECTIONS } from './periodLines'
 
-// The neighbours are the ids around this one in the list sorted by id.
-const props = defineProps<{ id: string; previousId?: string; nextId?: string }>()
+const props = defineProps<{ id: string }>()
 
 // One full load per tile on purpose: the tile shows the months, warnings and totals, not only the status.
 const { file, status, figures, warnings } = usePeriod(() => props.id)
-// Without a previous period the tile reads its own file again: a harmless stand-in, already loaded.
-const previous = usePeriod(() => props.previousId ?? props.id)
 
-// The status waits for the previous period, so a tile never shows "En cours" and then "Brouillon".
-const previousLoading = computed(() => !!props.previousId && previous.status.value === 'loading')
-
-const state = computed(() => {
-  if (!file.value || previousLoading.value) return undefined
-  const previousFile = props.previousId ? previous.file.value : undefined
-  try {
-    return periodStatus(file.value, {
-      previousOpen: !!previousFile && !previousFile.closedOn,
-      nextDrafted: props.nextId !== undefined,
-    })
-  } catch {
-    return undefined
-  }
-})
+const state = computed(() => (file.value ? periodStatus(file.value) : undefined))
 
 const badgeClass = {
   draft: 'text-muted-foreground',
@@ -86,7 +69,7 @@ const balance = computed(() => {
           data-testid="period-status"
           >{{ fr.periods.status[state] }}</span
         >
-        <span v-else-if="status === 'loading' || previousLoading" data-testid="period-status"
+        <span v-else-if="status === 'loading'" data-testid="period-status"
           >…</span
         >
         <span

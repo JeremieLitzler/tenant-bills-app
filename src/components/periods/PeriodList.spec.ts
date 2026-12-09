@@ -74,16 +74,17 @@ describe('PeriodList on the home page', () => {
     ])
   })
 
-  it('shows the status of each period from its neighbours', async () => {
+  it('shows the status of each period from its own file', async () => {
     closedOn.add('2025-2026')
+    elevenMonths.add('2026-2027')
     listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027', '2027-2028'])
 
     const { wrapper } = await mountApp()
 
     await vi.waitFor(() => {
       const statuses = wrapper.findAll('[data-testid="period-status"]').map((s) => s.text())
-      // Newest first: a draft after an open period, an ending one with a next period.
-      expect(statuses).toEqual(['Brouillon', 'En clôture', 'Clôturée'])
+      // Newest first: twelve months, eleven months, closed.
+      expect(statuses).toEqual(['En clôture', 'En cours', 'Clôturée'])
     })
   })
 

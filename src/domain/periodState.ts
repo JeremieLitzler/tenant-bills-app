@@ -6,33 +6,12 @@ import type { ReadonlyPeriodFile } from './periodFile'
 
 export type PeriodStatus = 'draft' | 'ongoing' | 'ending' | 'closed'
 
-export interface PeriodNeighbours {
-  // The previous period file exists and is not closed.
-  previousOpen: boolean
-  // The next period was created from this one.
-  nextDrafted: boolean
-}
-
 const hasAllMonths = (file: ReadonlyPeriodFile) => file.months.length === MAX_MONTHS
 
-export function periodStatus(
-  file: ReadonlyPeriodFile,
-  { previousOpen, nextDrafted }: PeriodNeighbours,
-): PeriodStatus {
-  if (file.closedOn) {
-    return 'closed'
-  }
-  // A draft has fewer than twelve months and an ending period exactly twelve: they cannot overlap.
-  if (hasAllMonths(file) && previousOpen && nextDrafted) {
-    throw new Error('A period cannot be both draft and ending')
-  }
-  if (previousOpen) {
-    return 'draft'
-  }
-  if (hasAllMonths(file) && nextDrafted) {
-    return 'ending'
-  }
-  return 'ongoing'
+export function periodStatus(file: ReadonlyPeriodFile): PeriodStatus {
+  if (file.closedOn) return 'closed'
+  if (hasAllMonths(file)) return 'ending'
+  return file.months.length === 1 ? 'draft' : 'ongoing'
 }
 
 // The file-based conditions of closing, one flag each, for the checklist. The fifth condition (the
