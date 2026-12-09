@@ -13,7 +13,7 @@ import { formatValue, SECTIONS } from './periodLines'
 // The neighbours are the ids around this one in the list sorted by id.
 const props = defineProps<{ id: string; previousId?: string; nextId?: string }>()
 
-// shortcut: one full load per tile; a status without a per-file fetch is planned in #184.
+// One full load per tile on purpose: the tile shows the months, warnings and totals, not only the status.
 const { file, status, figures, warnings } = usePeriod(() => props.id)
 // Without a previous period the tile reads its own file again: a harmless stand-in, already loaded.
 const previous = usePeriod(() => props.previousId ?? props.id)
