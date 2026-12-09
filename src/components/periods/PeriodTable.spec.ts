@@ -420,11 +420,11 @@ describe('softener, internet and heat pump sections', () => {
     expect(cells(w, 'internet.landlordShare')[0]).toContain('10,00')
   })
 
-  it('marks the month holding common.estimated as estimated, and no other', async () => {
+  it('marks the month holding common.estimatedKeys as estimated, and no other', async () => {
     addPeriod('2026-2027')
     ;(
       periods['2026-2027'].file as { months: { common: Record<string, unknown> }[] }
-    ).months[11].common.estimated = true
+    ).months[11].common.estimatedKeys = ['waterConsumption.mainMeter']
     await router.push({ path: '/periods/2026-2027', query: { open: ALL_OPEN } })
     const w = mount(PeriodTable, {
       props: { periodId: '2026-2027' },

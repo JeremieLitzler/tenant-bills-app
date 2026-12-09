@@ -18,6 +18,7 @@ import { editedAfterClose } from '@/composables/editedAfterClose'
 import { useOpenSections } from '@/composables/useOpenSections'
 import { usePeriod } from '@/composables/usePeriods'
 import { patchKey } from '@/domain/applyPatch'
+import { isEstimatedMonth } from '@/domain/estimatedKeys'
 import { fr } from '@/i18n/fr'
 
 import PeriodCell from './PeriodCell.vue'
@@ -206,7 +207,7 @@ watch(activeId, async () => {
               >{{ column.label }}</RouterLink
             >
             <span
-              v-if="column.entry.common?.estimated"
+              v-if="isEstimatedMonth(column.entry)"
               class="text-theme-warning ml-1 rounded border border-current px-1 text-xs"
               data-testid="estimated-badge"
               >{{ fr.period.estimated.badge }}</span

@@ -23,6 +23,14 @@ describe('validatePeriodFile', () => {
     expect(result.file?.months).toHaveLength(12)
   })
 
+  it('accepts the optional common.estimatedKeys, empty or not, and a schema v2 estimated flag', () => {
+    const raw = validPeriodJson()
+    Object.assign(raw.months[11].common, { estimatedKeys: ['waterConsumption.mainMeter'] })
+    Object.assign(raw.months[10].common, { estimatedKeys: [] })
+    Object.assign(raw.months[9].common, { estimated: true })
+    expect(problemsOf(raw)).toEqual([])
+  })
+
   it('loads a file without a landlord name, and one with it, without a problem (#243)', () => {
     const raw = validPeriodJson()
     delete (raw as Record<string, unknown>).landlordName

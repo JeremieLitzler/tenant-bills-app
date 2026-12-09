@@ -1,6 +1,7 @@
 // The estimated twelfth month (docs/period-file.md, "The estimated twelfth month"; docs/scenarios.md,
 // Case 6; issue #61). Called by `initializeMonth` when the twelfth month is initialized. Vue-free.
 import { ELECTRICITY_TARIFFS, TARIFFS_BY_MODE } from './electricityTariffs'
+import { HEAT_PUMP_KEY } from './estimatedKeys'
 import { ELECTRICITY_METERS, HC_SHARE, WATER_METERS } from './monthConstants'
 import type { MonthEntry } from './periodFile'
 
@@ -65,12 +66,15 @@ export function writeEstimate(
       if (typeof base === 'number') electricity[meter + register] = round(base + delta * share, 2)
     }
   }
-  next.common.estimated = true
+  // The keys still estimated; the landlord confirms or replaces them one by one in the month form.
+  next.common.estimatedKeys = [
+    ...Object.keys(estimatedIndexes(next)),
+    ...(typeof next.heatPumpMaintenance.billedAmount === 'number' ? [HEAT_PUMP_KEY] : []),
+  ]
 }
 
-// The current indexes of a month just estimated, by line id ("waterConsumption.mainMeter"): the
-// copy kept until the real reading is confirmed. Current indexes are not copied forward, so every
-// one present is an estimate.
+// The current indexes of a month just estimated, by line id ("waterConsumption.mainMeter").
+// Current indexes are not copied forward, so every one present is an estimate.
 export function estimatedIndexes(month: MonthEntry): Record<string, number> {
   const found: Record<string, number> = {}
   const add = (section: 'waterConsumption' | 'electricity', key: string) => {
@@ -81,19 +85,4 @@ export function estimatedIndexes(month: MonthEntry): Record<string, number> {
   for (const meter of ELECTRICITY_METERS)
     for (const tariff of ELECTRICITY_TARIFFS) add('electricity', meter + tariff)
   return found
-}
-
-// The estimated electricity indexes the month's tariff mode no longer reads (the landlord switched
-// `tariffMode` after the estimate was written), still holding their estimate: they are stale and
-// are removed. A typed value, or a water index, is never listed.
-export function staleEstimates(month: MonthEntry, estimate: Record<string, number>): string[] {
-  const e = month.electricity as Bag
-  const active: readonly string[] = TARIFFS_BY_MODE[e.tariffMode === 'hchp' ? 'hchp' : 'base']
-  return Object.keys(estimate).filter((field) => {
-    const [section, key] = field.split('.')
-    const tariff = ELECTRICITY_TARIFFS.find((t) => key.endsWith(t))
-    return (
-      section === 'electricity' && tariff && !active.includes(tariff) && e[key] === estimate[field]
-    )
-  }) as string[]
 }

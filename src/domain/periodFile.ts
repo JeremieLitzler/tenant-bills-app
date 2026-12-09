@@ -4,7 +4,10 @@
 export interface CommonInputs {
   startDate?: string
   endDate?: string
+  // Schema v2 only: read as every value the initialization estimates (see `estimatedKeysOf`).
   estimated?: boolean
+  // The `<section>.<field>` keys of the values still estimated, such as `waterConsumption.mainMeter`.
+  estimatedKeys?: readonly string[]
   landlordOccupants?: number
   tenantOccupants?: number
   tenantBillAdvance: number
@@ -121,6 +124,7 @@ export const FIELD_CATALOGUE: Catalogue = {
     tenantOccupants: 'inherited',
     tenantBillAdvance: 'not-inherited',
     estimated: 'not-inherited',
+    estimatedKeys: 'not-inherited',
   },
   waterConsumption: {
     mainMeter: 'not-inherited',

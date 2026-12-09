@@ -19,7 +19,7 @@ import {
 import { serializePeriodFile } from '@/domain/serializePeriodFile'
 import { fr } from '@/i18n/fr'
 import { applyPatch, MONTH_FIELD } from '@/domain/applyPatch'
-import { estimatedIndexes, staleEstimates } from '@/domain/estimateTwelfthMonth'
+import { estimatedKeysOf, inactiveTariffKeys } from '@/domain/estimatedKeys'
 import { initializeMonth } from '@/domain/initializeMonth'
 import { MAX_MONTHS } from '@/domain/monthConstants'
 import { monthCompleteness } from '@/domain/monthCompleteness'
@@ -37,7 +37,6 @@ import {
 import { loadPeriodWithCopy } from '@/sync/loadPeriod'
 import { loadPeriodIdsWithCopy } from '@/sync/loadPeriodList'
 import { addPeriodId } from '@/sync/periodListCopy'
-import { readEstimate, removeEstimate, saveEstimate } from '@/sync/estimateCopies'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
 
 // "Se déconnecter" confirms with the real count of queued edits.
@@ -270,39 +269,35 @@ async function initializeNextMonth(id: string): Promise<void> {
   }
   const next = initializeMonth(file, previousTwelfth)
   if (!next) return
-  // Kept until the real reading is confirmed, so the confirmation can list what is still estimated.
-  if (next.common.estimated) await saveEstimate(id, next.month, estimatedIndexes(next))
   await setCell(id, next.month, MONTH_FIELD, next)
 }
 
-// The current indexes of an estimated month still equal to their estimate, as line ids
-// (docs/period-file.md, "The estimated twelfth month"); undefined when this device holds no copy
-// of the estimate (another device initialized the month, or the browser data was cleared).
-async function indexesStillEstimated(id: string, month: string): Promise<string[] | undefined> {
-  const entry = periodEntries.value[id]?.file?.months.find((m) => m.month === month)
-  const estimate = entry && (await readEstimate(id, month))
-  if (!estimate) return undefined
-  return Object.keys(estimate).filter((field) => {
-    const [section, key] = field.split('.')
-    return (entry[section as 'electricity'] as Record<string, unknown>)[key] === estimate[field]
-  })
+// Removals are chained: each reads the keys left after the previous one, so two quick confirmations
+// never overwrite each other (one patch per cell, ADR 0010).
+let removals: Promise<unknown> = Promise.resolve()
+
+// "Confirmer", or a value different from the estimate: the keys leave `common.estimatedKeys`.
+function removeEstimatedKeys(id: string, month: string, keys: string[]): Promise<void> {
+  const run = async () => {
+    const entry = periodEntries.value[id]?.file?.months.find((m) => m.month === month)
+    if (!entry) return
+    const left = estimatedKeysOf(entry).filter((key) => !keys.includes(key))
+    await setCell(id, month, 'common.estimatedKeys', left)
+  }
+  const done = removals.then(run, run)
+  removals = done.catch(() => undefined)
+  return done
 }
 
-// After a `tariffMode` change on an estimated month: removes the estimated indexes of the tariffs
-// it no longer reads, in either direction (hchp to base, base to hchp).
+// After a `tariffMode` change on an estimated month: clears the estimated indexes of the tariff it
+// no longer reads, in either direction (hchp to base, base to hchp), and drops their keys.
 async function clearStaleEstimates(id: string, month: string): Promise<void> {
   const entry = periodEntries.value[id]?.file?.months.find((m) => m.month === month)
-  const estimate = entry?.common.estimated ? await readEstimate(id, month) : undefined
-  if (!entry || !estimate) return
-  const stale = staleEstimates(entry, estimate)
+  const stale = entry ? inactiveTariffKeys(entry) : []
+  if (!stale.length) return
   for (const field of stale) await setCell(id, month, field, null)
-  if (stale.length) useToasts().notify({ level: 'info', message: fr.period.estimated.staleCleared })
-}
-
-// "Confirmer le relevé réel": removes the flag and forgets the estimate.
-async function confirmReading(id: string, month: string): Promise<void> {
-  await setCell(id, month, 'common.estimated', null)
-  await removeEstimate(id, month)
+  await removeEstimatedKeys(id, month, stale)
+  useToasts().notify({ level: 'info', message: fr.period.estimated.staleCleared })
 }
 
 // Sends the queue and gives each written period its new SHA. Run by `setCell`, on app load and when
@@ -416,9 +411,9 @@ export function usePeriod(id: MaybeRefOrGetter<string>, { checkRemote = false } 
         useToasts().notify({ level: 'error', message: fr.period.close.failed })
       }
     },
-    indexesStillEstimated: (month: string) => indexesStillEstimated(toValue(id), month),
     clearStaleEstimates: (month: string) => clearStaleEstimates(toValue(id), month),
-    confirmReading: (month: string) => confirmReading(toValue(id), month),
+    removeEstimatedKeys: (month: string, keys: string[]) =>
+      removeEstimatedKeys(toValue(id), month, keys),
     // The "Réessayer" button of a failed load: the same load again.
     retry: () => loadPeriod(toValue(id)),
     // Enqueues a patch (ADR 0010); `month` is null for a top-level value. Resolves once drained and

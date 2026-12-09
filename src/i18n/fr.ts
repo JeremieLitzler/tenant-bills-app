@@ -205,18 +205,14 @@ export const fr = {
       sectionComplete: 'Section complète',
       sectionWarning: 'Section avec un avertissement',
       estimatedNotice:
-        'Ce mois contient des index estimés, pas des relevés. Saisissez les index réels puis confirmez le relevé.',
-      confirmReading: 'Confirmer le relevé réel',
+        'Ce mois contient des valeurs estimées, marquées ⌛ dans les sections ci-dessous. Faites défiler la page pour saisir chaque valeur réelle ou confirmer son estimation.',
+      sectionEstimated: 'Section avec des valeurs estimées',
       suggestAdvance: 'Confirmer le paiement de {amount}',
     },
     estimated: {
       badge: 'Estimé',
-      title: 'Confirmer le relevé réel',
-      stillEstimated: 'Ces index sont encore égaux à leur estimation :',
+      enterReal: 'Saisissez la valeur réelle ou',
       staleCleared: "Les index estimés du tarif qui n'est plus utilisé ont été supprimés.",
-      unavailable: 'Liste indisponible.',
-      noneEstimated: 'Toutes les estimations ont été remplacées par votre saisie.',
-      cancel: 'Annuler',
       confirm: 'Confirmer',
     },
     applyDialog: {

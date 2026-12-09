@@ -51,12 +51,12 @@ describe('canClose', () => {
   })
   it('is refused while the twelfth month is estimated', () => {
     const file = period()
-    file.months[11].common.estimated = true
+    file.months[11].common.estimatedKeys = ['waterConsumption.mainMeter']
     expect(canClose(file)).toBe(false)
   })
   it('is refused while an earlier month is estimated', () => {
     const file = period()
-    file.months[4].common.estimated = true
+    file.months[4].common.estimatedKeys = ['waterConsumption.mainMeter']
     expect(canClose(file)).toBe(false)
   })
   it('is refused with more than twelve months', () => {
@@ -73,7 +73,7 @@ describe('closeChecks', () => {
   it('flags each condition separately', () => {
     const file = period(11, { closedOn: '2027-10-11' })
     delete file.months[3].common.endDate
-    file.months[4].common.estimated = true
+    file.months[4].common.estimatedKeys = ['waterConsumption.mainMeter']
     expect(closeChecks(file)).toEqual({
       notClosed: false,
       twelveMonths: false,
@@ -109,7 +109,7 @@ describe('canCreateNewPeriod', () => {
   })
   it('is allowed once the twelfth month is estimated or read', () => {
     const estimated = period(12)
-    estimated.months[11].common.estimated = true
+    estimated.months[11].common.estimatedKeys = ['waterConsumption.mainMeter']
     expect(canCreateNewPeriod(estimated)).toBe(true)
     expect(canCreateNewPeriod(period(12))).toBe(true)
   })
@@ -121,8 +121,20 @@ describe('settlementState', () => {
   })
   it('is estimated while the twelfth month is estimated', () => {
     const file = period()
+    file.months[11].common.estimatedKeys = ['waterConsumption.mainMeter']
+    expect(settlementState(file)).toBe('estimated')
+  })
+  it('is estimated for a schema v2 twelfth month holding estimated: true', () => {
+    const file = period(12)
     file.months[11].common.estimated = true
     expect(settlementState(file)).toBe('estimated')
+    expect(canClose(file)).toBe(false)
+  })
+  it('is no longer estimated once the last estimated key is confirmed', () => {
+    const file = period(12)
+    file.months[11].common.estimatedKeys = []
+    expect(settlementState(file)).not.toBe('estimated')
+    expect(closeChecks(file).noneEstimated).toBe(true)
   })
   it('is read once the twelfth month has its reading date and the period is open', () => {
     expect(settlementState(period())).toBe('read')

@@ -1,5 +1,6 @@
 // The period status and the eligibility of "Clôturer la période" and "Nouvelle période"
 // (docs/period-file.md, "The period status" and "Closing a period"). Computed, never stored (ADR 0008). Vue-free.
+import { isEstimatedMonth } from './estimatedKeys'
 import { monthCompleteness } from './monthCompleteness'
 import { MAX_MONTHS } from './monthConstants'
 import type { ReadonlyPeriodFile } from './periodFile'
@@ -29,7 +30,7 @@ export function closeChecks(file: ReadonlyPeriodFile): CloseChecks {
     notClosed: !file.closedOn,
     twelveMonths: hasAllMonths(file),
     allComplete: file.months.every((m) => monthCompleteness(m).complete),
-    noneEstimated: file.months.every((m) => !m.common.estimated),
+    noneEstimated: file.months.every((m) => !isEstimatedMonth(m)),
   }
 }
 
@@ -42,7 +43,7 @@ export function monthsWithoutAdvance(file: ReadonlyPeriodFile): string[] {
   return file.months.filter((m) => m.common.tenantBillAdvance === 0).map((m) => m.month)
 }
 
-// A twelfth month is either estimated (flag set) or read (flag removed on confirmation), so its
+// A twelfth month is either estimated (a key left) or read (every key confirmed), so its
 // existence is what the rule needs.
 export function canCreateNewPeriod(previousFile: ReadonlyPeriodFile | undefined): boolean {
   return previousFile === undefined || hasAllMonths(previousFile)
@@ -57,6 +58,6 @@ export function settlementState(file: ReadonlyPeriodFile): SettlementState {
   if (file.closedOn) return 'final'
   const twelfth = hasAllMonths(file) ? file.months[MAX_MONTHS - 1] : undefined
   if (!twelfth) return 'provisional'
-  if (twelfth.common.estimated) return 'estimated'
+  if (isEstimatedMonth(twelfth)) return 'estimated'
   return twelfth.common.endDate ? 'read' : 'provisional'
 }

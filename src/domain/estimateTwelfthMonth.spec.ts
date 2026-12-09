@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { monthEntry as month } from './monthEntry.testHelper'
-import { estimatedIndexes, staleEstimates, writeEstimate } from './estimateTwelfthMonth'
+import { estimatedIndexes, writeEstimate } from './estimateTwelfthMonth'
 
 const julyHchp = month({
   electricity: { tariffMode: 'hchp', mainHcPrevious: 0, mainHc: 30, mainHpPrevious: 0, mainHp: 70 },
@@ -66,10 +66,24 @@ describe('writeEstimate', () => {
     expect(next.waterConsumption.mainMeter).toBe(111)
   })
 
-  it('marks the month as estimated', () => {
+  it('lists the estimated keys: the indexes written and the heat pump amount, not the flag', () => {
+    const next = month({
+      waterConsumption: { mainMeterPrevious: 100 },
+      electricity: { tariffMode: 'base', mainBasePrevious: 5 },
+      heatPumpMaintenance: { billedAmount: 12 },
+    })
+    writeEstimate(next, julyHchp)
+    expect(next.common.estimatedKeys).toEqual([
+      'electricity.mainBase',
+      'heatPumpMaintenance.billedAmount',
+    ])
+    expect(next.common.estimated).toBeUndefined()
+  })
+
+  it('leaves no estimated key when nothing could be estimated', () => {
     const next = month()
     writeEstimate(next, month())
-    expect(next.common.estimated).toBe(true)
+    expect(next.common.estimatedKeys).toEqual([])
   })
 })
 
@@ -84,31 +98,5 @@ describe('estimatedIndexes', () => {
       'electricity.mainHc': 2.5,
       'electricity.mainHp': 4,
     })
-  })
-})
-
-describe('staleEstimates', () => {
-  const estimate = {
-    'electricity.mainHc': 3,
-    'electricity.mainHp': 7,
-    'waterConsumption.mainMeter': 9,
-  }
-
-  it('lists the estimated Hc and Hp indexes once the month is back to base', () => {
-    const next = month({
-      waterConsumption: { mainMeter: 9 },
-      electricity: { tariffMode: 'base', mainHc: 3, mainHp: 8 },
-    })
-    expect(staleEstimates(next, estimate)).toEqual(['electricity.mainHc'])
-  })
-
-  it('lists the estimated Base index once the month is switched to hchp', () => {
-    const next = month({ electricity: { tariffMode: 'hchp', mainBase: 5 } })
-    expect(staleEstimates(next, { 'electricity.mainBase': 5 })).toEqual(['electricity.mainBase'])
-  })
-
-  it('lists nothing while the mode still reads the estimated tariffs', () => {
-    const next = month({ electricity: { tariffMode: 'hchp', mainHc: 3, mainHp: 7 } })
-    expect(staleEstimates(next, estimate)).toEqual([])
   })
 })

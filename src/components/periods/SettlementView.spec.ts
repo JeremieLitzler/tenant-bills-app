@@ -85,7 +85,9 @@ describe('Situation comptable', () => {
 
   it('says Régularisation estimée while the twelfth month is estimated', async () => {
     const { wrapper } = await openSettlement((json) => {
-      ;(json.months[11].common as { estimated?: boolean }).estimated = true
+      ;(json.months[11].common as { estimatedKeys?: string[] }).estimatedKeys = [
+        'waterConsumption.mainMeter',
+      ]
     })
     expect(wrapper.get('[data-testid="settlement-state"]').text()).toContain(
       'Régularisation estimée',

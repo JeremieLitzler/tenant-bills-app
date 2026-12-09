@@ -13,6 +13,7 @@ import { formatTotal, isInactiveTariffLine, LINES, parseValue, SECTIONS } from '
 // Keys of a shown section that are deliberately not a table line, each with its reason.
 const NOT_A_LINE: Record<string, string> = {
   'common.estimated': 'a flag of the estimated twelfth month, not a figure (docs/period-file.md)',
+  'common.estimatedKeys': 'the keys still estimated on the twelfth month, not a figure',
 }
 
 // Computed figures that repeat an input line already shown, each with its reason.
