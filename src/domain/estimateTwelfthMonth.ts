@@ -1,7 +1,7 @@
 // The estimated twelfth month (docs/period-file.md, "The estimated twelfth month"; docs/scenarios.md,
 // Case 6; issue #61). Called by `initializeMonth` when the twelfth month is initialized. Vue-free.
-import { ELECTRICITY_TARIFFS, TARIFFS_BY_MODE } from './electricityTariffs'
-import { HEAT_PUMP_KEY } from './estimatedKeys'
+import { TARIFFS_BY_MODE } from './electricityTariffs'
+import { everyEstimatedKey } from './estimatedKeys'
 import { ELECTRICITY_METERS, HC_SHARE, WATER_METERS } from './monthConstants'
 import type { MonthEntry } from './periodFile'
 
@@ -67,22 +67,8 @@ export function writeEstimate(
     }
   }
   // The keys still estimated; the landlord confirms or replaces them one by one in the month form.
-  next.common.estimatedKeys = [
-    ...Object.keys(estimatedIndexes(next)),
-    ...(typeof next.heatPumpMaintenance.billedAmount === 'number' ? [HEAT_PUMP_KEY] : []),
-  ]
-}
-
-// The current indexes of a month just estimated, by line id ("waterConsumption.mainMeter").
-// Current indexes are not copied forward, so every one present is an estimate.
-export function estimatedIndexes(month: MonthEntry): Record<string, number> {
-  const found: Record<string, number> = {}
-  const add = (section: 'waterConsumption' | 'electricity', key: string) => {
-    const value = (month[section] as Bag)[key]
-    if (typeof value === 'number') found[`${section}.${key}`] = value
-  }
-  for (const meter of WATER_METERS) add('waterConsumption', meter)
-  for (const meter of ELECTRICITY_METERS)
-    for (const tariff of ELECTRICITY_TARIFFS) add('electricity', meter + tariff)
-  return found
+  next.common.estimatedKeys = everyEstimatedKey(next).filter((key) => {
+    const [section, field] = key.split('.')
+    return typeof (next[section as 'electricity'] as Bag)[field] === 'number'
+  })
 }
