@@ -52,8 +52,11 @@ _Avoid_: Reading date, index date
 **Complete month** (_Mois complet_):
 A month in which every input it requires is present.
 
+**Estimated value** (_Valeur estimée_):
+A value of the twelfth month that the app wrote from an estimate when it initialized the month (a current index, or the heat pump amount), until the landlord types a different value or confirms it.
+
 **Estimated month** (_Mois estimé_):
-The last month of a period while its indexes are estimated from an earlier month's consumption and its reading is not yet taken; the month carries a stored flag until the real reading is confirmed.
+The twelfth month of a period while it holds at least one estimated value.
 
 ## Money
 
