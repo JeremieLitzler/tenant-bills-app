@@ -1,14 +1,14 @@
 # Period files are upgraded to a new schema version on the user's click, open periods only
 
-When a feature raises `schemaVersion`, the app does not rewrite period files without notifying the end-users.
+When a feature raises `schemaVersion`, the app rewrites an open period file to the new `schemaVersion` only when the user clicks the upgrade.
 
-An open period with an older `schemaVersion` is read-only, and a one-line banner (`role="status"`, on every page, hidden on `/upgrade`) links to the app-wide `/upgrade` page.
+An open period with an older `schemaVersion` is read-only, and its `schema-version` notice links to the app-wide `/upgrade` page. A one-line banner (`role="status"`, on every page once the app knows a period needs the upgrade, hidden on `/upgrade`) links to the same page.
 
-That page lists the periods to upgrade in a paragraph and offers one button for all of them. The click runs one component per version step, in order (`UpgradePeriodFileFromV2ToV3` for #197), queues one patch per period through the existing patch queue, so the upgrade works offline, then opens the home page and shows a success toast.
+That page lists the periods to upgrade in a paragraph and offers one button for all of them. The click runs one component per version step, in order (`UpgradePeriodFileFromV2ToV3` for #197), queues one patch per period through the existing patch queue, so the upgrade works offline, then opens the home page and shows a success toast. With no period to upgrade, the page shows "Toutes les périodes sont à jour" with a link to the home page.
 
-In #197, closed periods keep their version; the later issue that drops v2 support upgrades them too. The app learns which periods need the upgrade only from the files it already loaded: the home page loads every period, a period or month page loads its own.
+In #197, closed periods keep their version; the later issue that drops schema v2 support upgrades them too, and decides there whether that upgrade waits for a click. "Open periods only" in the title holds for #197. The app learns which periods need the upgrade only from the files it already loaded: the home page loads every period, a period or month page loads its own.
 
-A step may change data, not only `schemaVersion`. From v2 to v3, an estimated month gets `common.estimatedKeys`, filled from the device's IndexedDB copy of the estimates (the indexes still equal to it, plus the heat pump `billedAmount`), or with every value the initialization estimates when the device has no copy, and loses `common.estimated`.
+A step may change data, not only `schemaVersion`. From schema v2 to v3, an estimated month gets `common.estimatedKeys`, filled from the device's IndexedDB copy of the estimates (the indexes still equal to it, plus the heat pump `billedAmount`), or with every value the initialization estimates when the device has no copy, and loses `common.estimated`.
 
 ## Considered options
 
@@ -20,7 +20,7 @@ A step may change data, not only `schemaVersion`. From v2 to v3, an estimated mo
 
 ## Consequences
 
-- The app keeps reading the previous version for as long as it supports it: in #197, a v2 open period is shown read-only, a v2 closed period is read as it is, and `common.estimated: true` reads as every value the initialization estimates.
-- The IndexedDB `estimates` store stays until v2 support goes, because only it knows which indexes are still estimated on a v2 file.
-- A later issue, with v2 of the app, drops v2 support: the v2 reading path, the `estimates` store (IndexedDB version 5), and it upgrades closed v2 periods too.
+- The app keeps reading the previous schema version for as long as it supports it: in #197, a schema v2 open period is shown read-only, a schema v2 closed period is read as it is, without the `schema-version` notice, and `common.estimated: true` reads as every value the initialization estimates.
+- The IndexedDB `estimates` store stays until schema v2 support goes, because only it knows which indexes are still estimated on a schema v2 file. From #197, a new twelfth-month initialization writes `common.estimatedKeys` and no longer writes this copy.
+- A later issue, with app version 2, drops schema v2 support: the schema v2 reading path and the `estimates` store (IndexedDB version 5). It upgrades closed schema v2 periods too, which means getting the upgrade patch past the closed-period guard (`usePeriods.ts`) and keeping it out of the "edited after close" marker. An open schema v2 period never upgraded by then stays read-only.
 - Once the upgrade patch is queued, the periods leave the app-wide list at once, so the banner goes even offline.
