@@ -53,6 +53,8 @@ const estimatedKeys = computed(() =>
   canEdit.value && entry.value ? estimatedKeysOf(entry.value) : [],
 )
 
+const isEstimatedLine = (line: PeriodLine) => estimatedKeys.value.includes(line.id)
+
 // The icon of a section (none on a closed or read-only period): a warning wins over the hourglass,
 // which replaces the check.
 function statusOf(sectionId: string): 'warning' | 'estimated' | 'complete' | undefined {
@@ -249,14 +251,10 @@ function answer(yes: boolean) {
         <template v-else>
           <label
             class="flex flex-col gap-1"
-            :class="{ 'text-theme-warning': estimatedKeys.includes(line.id) }"
+            :class="{ 'text-theme-warning': isEstimatedLine(line) }"
           >
             <span class="flex items-center gap-1">
-              <IconHourglass
-                v-if="estimatedKeys.includes(line.id)"
-                class="size-4"
-                aria-hidden="true"
-              />
+              <IconHourglass v-if="isEstimatedLine(line)" class="size-4" aria-hidden="true" />
               {{ line.label }}
             </span>
             <select
@@ -276,7 +274,7 @@ function answer(yes: boolean) {
               class="disabled:bg-muted disabled:text-muted-foreground rounded border px-2 py-1 disabled:cursor-not-allowed"
               :class="{
                 'ring-destructive ring-2': invalid.has(line.id),
-                'border-theme-warning': estimatedKeys.includes(line.id),
+                'border-theme-warning': isEstimatedLine(line),
               }"
               :data-testid="`field-${line.id}`"
               :type="line.kind === 'date' ? 'date' : 'text'"
@@ -284,6 +282,7 @@ function answer(yes: boolean) {
               :value="fieldText(line, valueOf(line))"
               :disabled="!canEdit || !isEditableLine(line, entry)"
               :aria-invalid="invalid.has(line.id)"
+              :aria-describedby="isEstimatedLine(line) ? `estimated-${line.id}` : undefined"
               @blur="onBlur(line, $event)"
             />
           </label>
@@ -303,8 +302,9 @@ function answer(yes: boolean) {
             }}
           </Button>
           <p
-            v-if="estimatedKeys.includes(line.id)"
+            v-if="isEstimatedLine(line)"
             class="text-theme-warning text-sm"
+            :id="`estimated-${line.id}`"
             :data-testid="`estimated-${line.id}`"
           >
             {{ fr.period.estimated.enterReal }}

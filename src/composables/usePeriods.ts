@@ -19,7 +19,7 @@ import {
 import { serializePeriodFile } from '@/domain/serializePeriodFile'
 import { fr } from '@/i18n/fr'
 import { applyPatch, MONTH_FIELD } from '@/domain/applyPatch'
-import { estimatedKeysOf, inactiveTariffKeys } from '@/domain/estimatedKeys'
+import { inactiveTariffKeys, withoutKeys } from '@/domain/estimatedKeys'
 import { initializeMonth } from '@/domain/initializeMonth'
 import { MAX_MONTHS } from '@/domain/monthConstants'
 import { monthCompleteness } from '@/domain/monthCompleteness'
@@ -281,8 +281,7 @@ function removeEstimatedKeys(id: string, month: string, keys: string[]): Promise
   const run = async () => {
     const entry = periodEntries.value[id]?.file?.months.find((m) => m.month === month)
     if (!entry) return
-    const left = estimatedKeysOf(entry).filter((key) => !keys.includes(key))
-    await setCell(id, month, 'common.estimatedKeys', left)
+    await setCell(id, month, 'common.estimatedKeys', withoutKeys(entry, keys))
   }
   const done = removals.then(run, run)
   removals = done.catch(() => undefined)

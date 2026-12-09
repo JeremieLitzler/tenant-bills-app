@@ -1,5 +1,5 @@
 // The estimated values of a month (docs/period-file.md, "The estimated twelfth month"; GLOSSARY.md).
-// Schema v3 lists them in `common.estimatedKeys`; a schema v2 month holds only `estimated: true`,
+// A month lists them in `common.estimatedKeys`; a schema v2 month holds only `estimated: true`,
 // which reads as every value the initialization estimates. Vue-free.
 import { ELECTRICITY_TARIFFS, TARIFFS_BY_MODE } from './electricityTariffs'
 import { ELECTRICITY_METERS, WATER_METERS } from './monthConstants'
@@ -35,6 +35,10 @@ export function estimatedKeysOf(month: EstimatedMonth): readonly string[] {
 
 // The one predicate closing, the settlement state, the period table and the month notice read.
 export const isEstimatedMonth = (month: EstimatedMonth) => estimatedKeysOf(month).length > 0
+
+// The keys left once `keys` are confirmed or replaced.
+export const withoutKeys = (month: EstimatedMonth, keys: readonly string[]) =>
+  estimatedKeysOf(month).filter((key) => !keys.includes(key))
 
 // The estimated electricity index keys of the tariff the month's mode no longer reads.
 export function inactiveTariffKeys(month: MonthEntry): string[] {
