@@ -324,6 +324,7 @@ export const fr = {
       months: 'Les mois sont vides, plus de douze, en double ou dans le désordre.',
       sections: "Un mois n'a pas ses sept sections.",
       'water-index': "Un index du compte d'eau n'est pas un nombre entier.",
+      'estimated-keys': "La liste des valeurs estimées d'un mois est mal formée.",
       'closed-on': 'La date de clôture est mal formée.',
       'end-before-start':
         'La date de début du mois ne peut pas être plus avancée que la date de fin de mois.',

@@ -7,7 +7,13 @@ export const SUPPORTED_SCHEMA_VERSION = 2
 
 // One code per rule, so the page can word the notice and a test can name the rule.
 export type PeriodFileProblem =
-  'schema-version' | 'months' | 'sections' | 'water-index' | 'closed-on' | 'end-before-start'
+  | 'schema-version'
+  | 'months'
+  | 'sections'
+  | 'water-index'
+  | 'estimated-keys'
+  | 'closed-on'
+  | 'end-before-start'
 
 // Reported but not blocking: the month shows its fields and typing the value fixes it, so a file
 // with one of these stays writable.
@@ -79,6 +85,15 @@ function everyWaterIndexIsInteger(months: unknown[]): boolean {
   })
 }
 
+// `estimatedKeys` is optional; when present it is a list of strings (the keys still estimated).
+function everyEstimatedKeysIsAStringList(months: unknown[]): boolean {
+  return months.every((entry) => {
+    if (!isObject(entry) || !isObject(entry.common)) return true
+    const keys = entry.common.estimatedKeys
+    return keys === undefined || (Array.isArray(keys) && keys.every((k) => typeof k === 'string'))
+  })
+}
+
 // A missing or malformed date is "not typed yet", not a problem; ISO dates compare like strings.
 function someMonthEndsBeforeItStarts(months: unknown[]): boolean {
   return months.some((entry) => {
@@ -116,6 +131,7 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   if (!hasValidMonths(months)) problems.push('months')
   if (!everyMonthHasSections(months)) problems.push('sections')
   if (!everyWaterIndexIsInteger(months)) problems.push('water-index')
+  if (!everyEstimatedKeysIsAStringList(months)) problems.push('estimated-keys')
   const closedOn: unknown = raw.closedOn
   if (closedOn !== undefined && !isRealDate(closedOn)) problems.push('closed-on')
   if (someMonthEndsBeforeItStarts(months)) problems.push('end-before-start')

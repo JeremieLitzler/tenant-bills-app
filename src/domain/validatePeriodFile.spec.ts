@@ -31,6 +31,14 @@ describe('validatePeriodFile', () => {
     expect(problemsOf(raw)).toEqual([])
   })
 
+  it('refuses an estimatedKeys that is not a list of strings', () => {
+    for (const bad of ['waterConsumption.mainMeter', [1], { a: 1 }, null]) {
+      const raw = validPeriodJson()
+      Object.assign(raw.months[11].common, { estimatedKeys: bad })
+      expect(problemsOf(raw)).toEqual(['estimated-keys'])
+    }
+  })
+
   it('loads a file without a landlord name, and one with it, without a problem (#243)', () => {
     const raw = validPeriodJson()
     delete (raw as Record<string, unknown>).landlordName
