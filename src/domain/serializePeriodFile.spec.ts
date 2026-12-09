@@ -7,12 +7,16 @@ import { serializePeriodFile } from './serializePeriodFile'
 describe('serializePeriodFile', () => {
   it('writes the keys in the order of docs/period-file.md, Previous before current', () => {
     const json = validPeriodJson()
-    Object.assign(json.months[0].common, { estimated: true, startDate: '2026-09-12' })
+    Object.assign(json.months[0].common, {
+      estimated: true,
+      estimatedKeys: ['a.b'],
+      startDate: '2026-09-12',
+    })
     Object.assign(json.months[0].electricity, { mainBase: 2, mainBasePrevious: 1 })
     const text = serializePeriodFile(json as unknown as PeriodFile)
     const keys = (section: string) =>
       Object.keys(JSON.parse(text).months[0][section] as Record<string, unknown>)
-    expect(keys('common')).toEqual(['startDate', 'tenantBillAdvance', 'estimated'])
+    expect(keys('common')).toEqual(['startDate', 'tenantBillAdvance', 'estimated', 'estimatedKeys'])
     expect(keys('electricity')).toEqual(['mainBasePrevious', 'mainBase'])
   })
 
@@ -51,7 +55,11 @@ describe('serializePeriodFile, landlordName always present', () => {
     delete json.landlordName
     const write = (file: unknown) => JSON.parse(serializePeriodFile(file as PeriodFile))
     expect(write(json).landlordName).toBe('')
-    expect(Object.keys(write(json)).slice(0, 3)).toEqual(['schemaVersion', 'periodName', 'landlordName'])
+    expect(Object.keys(write(json)).slice(0, 3)).toEqual([
+      'schemaVersion',
+      'periodName',
+      'landlordName',
+    ])
     expect(write({ ...json, landlordName: '' }).landlordName).toBe('')
     expect(write({ ...json, landlordName: 'John' }).landlordName).toBe('John')
   })

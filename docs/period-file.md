@@ -104,7 +104,8 @@ A section is complete when every key listed under it is present, `0` counting as
 - `endDate` (not-inherited): the date "Au", the day the meters are read. It closes the month's window for every section.
 - `landlordOccupants`, `tenantOccupants` (inherited): occupant counts.
 - `tenantBillAdvance` (not-inherited, starts at `0`): the amount the tenant actually transferred that month.
-- `estimated` (not-inherited): `true` on the estimated twelfth month, set when the twelfth month is initialized and removed when the real reading is confirmed. Closing the period is refused while it is set.
+- `estimatedKeys` (not-inherited, optional): the `<section>.<field>` keys of the values still estimated on the twelfth month (`waterConsumption.mainMeter`, `heatPumpMaintenance.billedAmount`), written when the month is initialized. "Confirmer", or a saved value different from the estimate, removes a key; the last removal leaves `[]`. A month with a non-empty list is estimated, and closing the period is refused while one is.
+- `estimated` (schema v2 only): `true` on an estimated twelfth month, read as every value the initialization estimates. A present `estimatedKeys` wins over it.
 
 ### `waterConsumption`
 
@@ -159,9 +160,9 @@ When a key is typed, the form validates (an error, not a file problem): a `quant
 
 ## The estimated twelfth month
 
-- When the twelfth month is initialized, the app writes an estimated current index for each meter into the new month entry and sets `common.estimated` (scenario Case 6): the eleventh month's current index plus the meter's delta in the previous period's twelfth month, or in this period's eleventh month when that delta is missing.
+- When the twelfth month is initialized, the app writes an estimated current index for each meter into the new month entry and lists the keys written, plus the heat pump `billedAmount`, in `common.estimatedKeys` (scenario Case 6): the eleventh month's current index plus the meter's delta in the previous period's twelfth month, or in this period's eleventh month when that delta is missing.
 - The delta is a total per meter: HC + HP when the source month was in `hchp`. When the twelfth month is in `hchp`, the total is split 30 % HC, 70 % HP; in `base`, it goes to the Base register.
-- Confirming the real reading removes the flag; the confirmation lists the indexes still equal to their estimate.
+- The month form shows each estimated input with the warning color, the hourglass and "Saisissez la valeur réelle ou Confirmer"; a section holding one shows the hourglass instead of the check (a warning icon wins).
 
 ## Patches
 

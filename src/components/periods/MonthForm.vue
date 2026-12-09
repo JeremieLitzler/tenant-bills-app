@@ -6,12 +6,14 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import IconChevronDown from '@/components/icons/IconChevronDown.vue'
 import IconCircleCheck from '@/components/icons/IconCircleCheck.vue'
+import IconHourglass from '@/components/icons/IconHourglass.vue'
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import NotFound from '@/components/NotFound.vue'
 
 import { Button } from '@/components/ui/button'
 import { useOpenSections } from '@/composables/useOpenSections'
 import { applyOffer, type Offer } from '@/domain/applyOffer'
+import { estimatedKeysOf, isEstimatedMonth } from '@/domain/estimatedKeys'
 import { monthCompleteness } from '@/domain/monthCompleteness'
 import { usePeriod } from '@/composables/usePeriods'
 import type { SectionName } from '@/domain/periodFile'
@@ -19,7 +21,6 @@ import { fr } from '@/i18n/fr'
 
 import ApplyDialog from './ApplyDialog.vue'
 import ClosedNotice from './ClosedNotice.vue'
-import EstimatedDialog from './EstimatedDialog.vue'
 import {
   fieldText,
   formatValue,
@@ -35,15 +36,9 @@ import {
 // `field`: the id of the line to focus on arrival (the table's Enter and double click).
 const props = defineProps<{ periodId: string; month: string; field?: string }>()
 const router = useRouter()
-const {
-  file,
-  figures,
-  isReadOnly,
-  setCell,
-  indexesStillEstimated,
-  confirmReading,
-  clearStaleEstimates,
-} = usePeriod(() => props.periodId)
+const { file, figures, isReadOnly, setCell, removeEstimatedKeys, clearStaleEstimates } = usePeriod(
+  () => props.periodId,
+)
 
 const index = computed(
   () => file.value?.months.findIndex((entry) => entry.month === props.month) ?? -1,
@@ -53,13 +48,20 @@ const monthFigures = computed(() => figures.value?.months[index.value])
 const canEdit = computed(() => !isReadOnly.value && !file.value?.closedOn)
 const { isOpen, setOpen, openQuery } = useOpenSections()
 
-// The icon of a section (none on a closed or read-only period): a warning replaces the check.
-function statusOf(sectionId: string): 'warning' | 'complete' | undefined {
+// The estimated values the form marks: none on a closed or read-only period.
+const estimatedKeys = computed(() =>
+  canEdit.value && entry.value ? estimatedKeysOf(entry.value) : [],
+)
+
+// The icon of a section (none on a closed or read-only period): a warning wins over the hourglass,
+// which replaces the check.
+function statusOf(sectionId: string): 'warning' | 'estimated' | 'complete' | undefined {
   if (!canEdit.value || !entry.value) return undefined
   const warned = Object.keys(monthFigures.value?.warnings ?? {}).some((id) =>
     id.startsWith(`${sectionId}.`),
   )
   if (warned) return 'warning'
+  if (estimatedKeys.value.some((key) => key.startsWith(`${sectionId}.`))) return 'estimated'
   return monthCompleteness(entry.value).sections[sectionId as SectionName] ? 'complete' : undefined
 }
 
@@ -105,6 +107,10 @@ function onBlur(line: PeriodLine, event: Event) {
     return
   }
   const saved = setCell(props.month, line.id, value)
+  // A value different from the estimate is the real one; the same value leaves the key.
+  if (estimatedKeys.value.includes(line.id) && value !== valueOf(line)) {
+    void removeEstimatedKeys(props.month, [line.id])
+  }
   if (line.id === 'electricity.tariffMode') void saved.then(() => clearStaleEstimates(props.month))
   // Case 8: a value of a month with later months may be applied to them (a removal is not offered).
   const found = value === null ? undefined : applyOffer(file.value!, props.month, line.id, value)
@@ -124,18 +130,6 @@ function answer(yes: boolean) {
   if (yes && offer.value)
     for (const p of offer.value.patches) void setCell(p.month, p.field, p.value)
   offer.value = undefined
-}
-
-// "Confirmer le relevé réel": lists the indexes still equal to their estimate, then removes the flag.
-const confirming = ref(false)
-const stillEstimated = ref<string[]>()
-async function askConfirmReading() {
-  stillEstimated.value = await indexesStillEstimated(props.month)
-  confirming.value = true
-}
-function answerConfirmReading(yes: boolean) {
-  if (yes) void confirmReading(props.month)
-  confirming.value = false
 }
 </script>
 
@@ -175,15 +169,12 @@ function answerConfirmReading(yes: boolean) {
     <h2 class="text-xl font-semibold">{{ fr.period.month.title }}</h2>
     <ClosedNotice v-if="file.closedOn" :closed-on="file.closedOn" />
     <div
-      v-if="canEdit && entry.common.estimated"
+      v-if="canEdit && isEstimatedMonth(entry)"
       role="status"
-      class="text-theme-warning flex flex-col items-start gap-2 text-sm"
+      class="text-theme-warning text-sm"
       data-testid="estimated-notice"
     >
       <p>{{ fr.period.month.estimatedNotice }}</p>
-      <Button warning data-testid="confirm-reading" @click="askConfirmReading">{{
-        fr.period.month.confirmReading
-      }}</Button>
     </div>
     <label class="flex flex-col gap-1">
       {{ fr.period.month.picker }}
@@ -238,6 +229,13 @@ function answerConfirmReading(yes: boolean) {
           :aria-label="fr.period.month.sectionWarning"
           :data-testid="`status-${section.id}`"
         />
+        <IconHourglass
+          v-else-if="statusOf(section.id) === 'estimated'"
+          class="text-theme-warning size-4"
+          role="img"
+          :aria-label="fr.period.month.sectionEstimated"
+          :data-testid="`status-${section.id}`"
+        />
       </summary>
       <template v-for="line in section.lines" :key="line.id">
         <div v-if="line.computed" class="flex justify-between" :data-testid="`figure-${line.id}`">
@@ -249,8 +247,18 @@ function answerConfirmReading(yes: boolean) {
           }}</output>
         </div>
         <template v-else>
-          <label class="flex flex-col gap-1">
-            {{ line.label }}
+          <label
+            class="flex flex-col gap-1"
+            :class="{ 'text-theme-warning': estimatedKeys.includes(line.id) }"
+          >
+            <span class="flex items-center gap-1">
+              <IconHourglass
+                v-if="estimatedKeys.includes(line.id)"
+                class="size-4"
+                aria-hidden="true"
+              />
+              {{ line.label }}
+            </span>
             <select
               v-if="CHOICES[line.id]"
               class="disabled:bg-muted disabled:text-muted-foreground rounded border px-2 py-1 disabled:cursor-not-allowed"
@@ -266,7 +274,10 @@ function answerConfirmReading(yes: boolean) {
             <input
               v-else
               class="disabled:bg-muted disabled:text-muted-foreground rounded border px-2 py-1 disabled:cursor-not-allowed"
-              :class="{ 'ring-destructive ring-2': invalid.has(line.id) }"
+              :class="{
+                'ring-destructive ring-2': invalid.has(line.id),
+                'border-theme-warning': estimatedKeys.includes(line.id),
+              }"
               :data-testid="`field-${line.id}`"
               :type="line.kind === 'date' ? 'date' : 'text'"
               :inputmode="inputMode(line.kind)"
@@ -291,6 +302,21 @@ function answerConfirmReading(yes: boolean) {
               )
             }}
           </Button>
+          <p
+            v-if="estimatedKeys.includes(line.id)"
+            class="text-theme-warning text-sm"
+            :data-testid="`estimated-${line.id}`"
+          >
+            {{ fr.period.estimated.enterReal }}
+            <button
+              type="button"
+              class="underline"
+              :data-testid="`confirm-${line.id}`"
+              @click="removeEstimatedKeys(month, [line.id])"
+            >
+              {{ fr.period.estimated.confirm }}
+            </button>
+          </p>
           <p v-if="invalid.has(line.id)" role="alert" class="text-destructive text-sm">
             {{ fr.period.month.invalid }}
           </p>
@@ -305,7 +331,6 @@ function answerConfirmReading(yes: boolean) {
         </template>
       </template>
     </component>
-    <EstimatedDialog :open="confirming" :fields="stillEstimated" @answer="answerConfirmReading" />
     <ApplyDialog
       :offer="offer"
       :section="offer?.section ?? ''"

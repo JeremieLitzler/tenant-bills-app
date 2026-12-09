@@ -78,7 +78,9 @@ describe('Bilan de consommation et charges', () => {
 
   it('says Régularisation estimée, then the closing date once closed', async () => {
     const estimated = await openPrint((json) => {
-      ;(json.months[11].common as { estimated?: boolean }).estimated = true
+      ;(json.months[11].common as { estimatedKeys?: string[] }).estimatedKeys = [
+        'waterConsumption.mainMeter',
+      ]
     })
     expect(estimated.wrapper.get('[data-testid="letter-title"]').text()).toContain(
       '(Régularisation estimée)',
@@ -93,7 +95,9 @@ describe('Bilan de consommation et charges', () => {
     const provisional = await openPrint()
     expect(provisional.wrapper.get('[data-testid="watermark"]').text()).toBe('PROVISOIRE')
     const estimated = await openPrint((json) => {
-      ;(json.months[11].common as { estimated?: boolean }).estimated = true
+      ;(json.months[11].common as { estimatedKeys?: string[] }).estimatedKeys = [
+        'waterConsumption.mainMeter',
+      ]
     })
     expect(estimated.wrapper.get('[data-testid="watermark"]').text()).toBe('ESTIMÉ')
     const closed = await openPrint((json) => (json.closedOn = '2041-09-05'))

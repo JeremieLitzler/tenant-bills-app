@@ -82,7 +82,7 @@ describe('initializeMonth', () => {
     }
     const dates = { endDate: '2027-08-15', tenantBillAdvance: 0 }
 
-    it('estimates indexes from the previous period twelfth month and sets common.estimated', () => {
+    it('estimates indexes from the previous period twelfth month and lists common.estimatedKeys', () => {
       const july = month('2027-07', {
         common: dates,
         waterConsumption: { mainMeterPrevious: 1000, mainMeter: 1100 },
@@ -100,7 +100,12 @@ describe('initializeMonth', () => {
       })
       const f = file([...Array.from({ length: 10 }, (_, i) => month(`2026-0${i}`)), july], 154)
       const next = initializeMonth(f, prevAugust)!
-      expect(next.common.estimated).toBe(true)
+      expect(next.common.estimated).toBeUndefined()
+      expect(next.common.estimatedKeys).toEqual([
+        'waterConsumption.mainMeter',
+        'electricity.mainBase',
+        'heatPumpMaintenance.billedAmount',
+      ])
       expect(next.waterConsumption.mainMeterPrevious).toBe(1100)
       expect(next.waterConsumption.mainMeter).toBe(1140)
       // previous August delta 2 + 5 = 7 kWh into Base
@@ -127,7 +132,7 @@ describe('initializeMonth', () => {
 
     it('leaves an index empty when no delta can be worked out', () => {
       const next = initializeMonth(eleven(month('2027-07', { common: dates })))!
-      expect(next.common.estimated).toBe(true)
+      expect(next.common.estimatedKeys).toEqual(['heatPumpMaintenance.billedAmount'])
       expect(next.waterConsumption.mainMeter).toBeUndefined()
     })
   })

@@ -10,13 +10,6 @@ import { isInactiveTariffLine, LINES } from './periodLines'
 
 const getPeriodFile = vi.hoisted(() => vi.fn())
 const enqueuePatch = vi.hoisted(() => vi.fn())
-// The copy of the estimate, by month; empty means this device holds none.
-const estimates = vi.hoisted(() => new Map<string, Record<string, number>>())
-vi.mock('@/sync/estimateCopies', () => ({
-  saveEstimate: async () => {},
-  readEstimate: async (_period: string, month: string) => estimates.get(month),
-  removeEstimate: async (_period: string, month: string) => void estimates.delete(month),
-}))
 
 vi.mock('@/sync/periodsApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
@@ -73,7 +66,6 @@ beforeEach(() => {
   vi.resetModules()
   getPeriodFile.mockReset()
   enqueuePatch.mockReset()
-  estimates.clear()
 })
 
 describe('Saisie du mois', () => {
@@ -355,14 +347,12 @@ describe('MonthForm collapsible sections', () => {
 
   describe('the estimated twelfth month', () => {
     const TWELFTH = '2027-08'
+    const KEYS = [
+      'waterConsumption.mainMeter',
+      'waterConsumption.studioUnsoftenedMeter',
+      'heatPumpMaintenance.billedAmount',
+    ]
     const estimatedMonth = (json: ReturnType<typeof validPeriodJson>) => {
-      // Eleventh delta 10 and 5; the twelfth estimate is 110 and 25, the typed main index equals it.
-      Object.assign(json.months[10].waterConsumption, {
-        mainMeterPrevious: 90,
-        mainMeter: 100,
-        studioUnsoftenedMeterPrevious: 20,
-        studioUnsoftenedMeter: 25,
-      })
       Object.assign(json.months[11].waterConsumption, {
         mainMeterPrevious: 100,
         mainMeter: 110,
@@ -370,86 +360,103 @@ describe('MonthForm collapsible sections', () => {
         studioUnsoftenedMeter: 26,
       })
       Object.assign(json.months[11].electricity, { tariffMode: 'base' })
-      ;(json.months[11].common as Record<string, unknown>).estimated = true
+      Object.assign(json.months[11].heatPumpMaintenance, { billedAmount: 12 })
+      ;(json.months[11].common as Record<string, unknown>).estimatedKeys = [...KEYS]
     }
     // A period id of its own per test: the period state outlives a test.
     let nth = 0
-    const open = async (copy?: Record<string, number>) => {
-      if (copy) estimates.set(TWELFTH, copy)
-      return openForm(
-        estimatedMonth,
-        TWELFTH,
-        undefined,
-        undefined,
-        `${2040 + nth}-${2041 + nth++}`,
-      )
-    }
-    // The main index still equals its estimate, the studio one was overtyped.
-    const COPY = { 'waterConsumption.mainMeter': 110, 'waterConsumption.studioUnsoftenedMeter': 25 }
-    const dialog = () => document.body.querySelector('[data-testid="estimated-dialog"]')!
-
-    it('shows the notice for the estimated month only', async () => {
-      const { wrapper } = await open()
-      expect(wrapper.find('[data-testid="estimated-notice"]').exists()).toBe(true)
-      await wrapper.setProps({ month: '2026-09' })
-      expect(wrapper.find('[data-testid="estimated-notice"]').exists()).toBe(false)
-    })
-
-    it('lists the indexes still equal to their estimate and queues nothing on cancel', async () => {
-      const { wrapper } = await open(COPY)
-      await wrapper.get('[data-testid="confirm-reading"]').trigger('click')
-      await flushPromises()
-      expect(dialog().textContent).toContain('Compteur général, index actuel')
-      expect(dialog().textContent).not.toContain('Studio non adoucie, index actuel')
-      const cancel = [...dialog().querySelectorAll('button')].find(
-        (b) => b.textContent === 'Annuler',
-      )!
-      cancel.click()
-      await flushPromises()
-      expect(enqueuePatch).not.toHaveBeenCalled()
-      expect(estimates.has(TWELFTH)).toBe(true)
-    })
-
-    it('still opens, saying the list is unavailable, without a copy of the estimate', async () => {
-      const { wrapper } = await open()
-      await wrapper.get('[data-testid="confirm-reading"]').trigger('click')
-      await flushPromises()
-      expect(dialog().textContent).toContain('Liste indisponible')
-    })
-
-    it('queues one patch removing common.estimated on confirm, and forgets the estimate', async () => {
-      const { wrapper } = await open(COPY)
-      await wrapper.get('[data-testid="confirm-reading"]').trigger('click')
-      await flushPromises()
-      document.body.querySelector<HTMLElement>('[data-testid="estimated-confirm"]')!.click()
-      await flushPromises()
-      expect(enqueuePatch).toHaveBeenCalledExactlyOnceWith({
-        period: expect.stringMatching(/^20\d\d-20\d\d$/),
-        month: TWELFTH,
-        field: 'common.estimated',
-        value: null,
-      })
-      expect(estimates.has(TWELFTH)).toBe(false)
-      expect(wrapper.find('[data-testid="estimated-notice"]').exists()).toBe(false)
-    })
-
-    it('removes the estimated Hc and Hp indexes when the month is switched to base', async () => {
-      estimates.set(TWELFTH, { 'electricity.mainHc': 3, 'electricity.mainHp': 8 })
-      const { fill } = await openForm(
+    const open = (edit: (json: ReturnType<typeof validPeriodJson>) => void = () => {}) =>
+      openForm(
         (json) => {
           estimatedMonth(json)
-          // Hp was overtyped (9), Hc still holds its estimate.
-          Object.assign(json.months[11].electricity, { tariffMode: 'hchp', mainHc: 3, mainHp: 9 })
+          edit(json)
         },
         TWELFTH,
         undefined,
         undefined,
         `${2040 + nth}-${2041 + nth++}`,
       )
+    const patched = () => enqueuePatch.mock.calls.map(([p]) => [p.field, p.value])
+    const status = (w: Awaited<ReturnType<typeof open>>['wrapper'], id: string) =>
+      w.find(`[data-testid="status-${id}"]`)
+
+    it('shows the new notice for the estimated month only, and no confirmation button', async () => {
+      const { wrapper } = await open()
+      expect(wrapper.get('[data-testid="estimated-notice"]').text()).toBe(
+        fr.period.month.estimatedNotice,
+      )
+      expect(fr.period.month.estimatedNotice).toContain('marquées ⌛')
+      expect(wrapper.text()).not.toContain('Confirmer le relevé réel')
+      await wrapper.setProps({ month: '2026-09' })
+      expect(wrapper.find('[data-testid="estimated-notice"]').exists()).toBe(false)
+    })
+
+    it('marks an estimated input in the warning color with the message and "Confirmer"', async () => {
+      const { wrapper, field } = await open()
+      const message = wrapper.get('[data-testid="estimated-waterConsumption.mainMeter"]')
+      expect(message.text()).toContain('Saisissez la valeur réelle ou')
+      expect(message.get('button').text()).toBe('Confirmer')
+      expect(field('waterConsumption.mainMeter').classes()).toContain('border-theme-warning')
+      expect(wrapper.find('[data-testid="estimated-electricity.mainBase"]').exists()).toBe(false)
+    })
+
+    it('queues the key removal on "Confirmer"', async () => {
+      const { wrapper } = await open()
+      await wrapper.get('[data-testid="confirm-waterConsumption.mainMeter"]').trigger('click')
+      await flushPromises()
+      expect(patched()).toEqual([['common.estimatedKeys', KEYS.slice(1)]])
+      expect(wrapper.find('[data-testid="estimated-waterConsumption.mainMeter"]').exists()).toBe(
+        false,
+      )
+    })
+
+    it('queues the key removal when a different value is saved, and nothing for the same one', async () => {
+      const { fill } = await open()
+      await fill('waterConsumption.mainMeter', ' 110 ')
+      expect(patched().map(([f]) => f)).not.toContain('common.estimatedKeys')
+      await fill('waterConsumption.mainMeter', '120')
+      expect(patched()).toContainEqual(['common.estimatedKeys', KEYS.slice(1)])
+    })
+
+    it('keeps two quick confirmations, and leaves an empty list after the last one', async () => {
+      const { wrapper } = await open()
+      for (const key of KEYS) {
+        void wrapper.get(`[data-testid="confirm-${key}"]`).trigger('click')
+      }
+      await flushPromises()
+      expect(patched().at(-1)).toEqual(['common.estimatedKeys', []])
+      expect(wrapper.find('[data-testid="estimated-notice"]').exists()).toBe(false)
+    })
+
+    it('shows the hourglass on a section holding an estimated key, a warning wins, the check returns', async () => {
+      const { wrapper, fill } = await open()
+      expect(status(wrapper, 'heatPumpMaintenance').attributes('aria-label')).toBe(
+        fr.period.month.sectionEstimated,
+      )
+      await fill('waterConsumption.mainMeter', '50')
+      expect(status(wrapper, 'waterConsumption').attributes('aria-label')).toBe(
+        fr.period.month.sectionWarning,
+      )
+      await wrapper.get('[data-testid="confirm-heatPumpMaintenance.billedAmount"]').trigger('click')
+      await flushPromises()
+      expect(status(wrapper, 'heatPumpMaintenance').attributes('aria-label')).toBe(
+        'Section complète',
+      )
+    })
+
+    it('drops the cleared keys from estimatedKeys when the month is switched to base', async () => {
+      const { fill } = await open((json) => {
+        Object.assign(json.months[11].electricity, { tariffMode: 'hchp', mainHc: 3, mainHp: 8 })
+        ;(json.months[11].common as Record<string, unknown>).estimatedKeys = [
+          ...KEYS,
+          'electricity.mainHc',
+          'electricity.mainHp',
+        ]
+      })
       await fill('electricity.tariffMode', 'Base')
-      const fields = enqueuePatch.mock.calls.map(([p]) => [p.field, p.value])
-      expect(fields).toContainEqual(['electricity.mainHc', null])
-      expect(fields).not.toContainEqual(['electricity.mainHp', null])
+      expect(patched()).toContainEqual(['electricity.mainHc', null])
+      expect(patched()).toContainEqual(['electricity.mainHp', null])
+      expect(patched()).toContainEqual(['common.estimatedKeys', KEYS])
       expect(useToasts().toasts.value.map((t) => [t.level, t.message])).toContainEqual([
         'info',
         fr.period.estimated.staleCleared,

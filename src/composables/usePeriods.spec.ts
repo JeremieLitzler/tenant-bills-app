@@ -649,9 +649,10 @@ describe('usePeriod, initializeNextMonth', () => {
     const [patch] = enqueue.mock.calls.at(-1) as [{ month: string; field: string; value: unknown }]
     expect(patch.field).toBe('month')
     expect(patch.month).toBe('2027-08')
-    expect((patch.value as { common: { estimated?: boolean } }).common.estimated).toBe(true)
-    expect(saveEstimate).toHaveBeenCalledOnce()
-    expect(saveEstimate.mock.calls[0].slice(0, 2)).toEqual(['2026-2027', '2027-08'])
+    const { common } = patch.value as { common: { estimated?: boolean; estimatedKeys?: string[] } }
+    expect(common.estimatedKeys?.length).toBeGreaterThan(0)
+    expect(common.estimated).toBeUndefined()
+    expect(saveEstimate).not.toHaveBeenCalled()
     expect(period.file.value?.months).toHaveLength(12)
   })
 
