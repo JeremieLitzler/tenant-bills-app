@@ -7,11 +7,12 @@ import type { ReadonlyPeriodFile } from './periodFile'
 export type PeriodStatus = 'draft' | 'ongoing' | 'ending' | 'closed'
 
 const hasAllMonths = (file: ReadonlyPeriodFile) => file.months.length === MAX_MONTHS
+const hasOnlyFirstMonth = (file: ReadonlyPeriodFile) => file.months.length === 1
 
 export function periodStatus(file: ReadonlyPeriodFile): PeriodStatus {
   if (file.closedOn) return 'closed'
   if (hasAllMonths(file)) return 'ending'
-  return file.months.length === 1 ? 'draft' : 'ongoing'
+  return hasOnlyFirstMonth(file) ? 'draft' : 'ongoing'
 }
 
 // The file-based conditions of closing, one flag each, for the checklist. The fifth condition (the
