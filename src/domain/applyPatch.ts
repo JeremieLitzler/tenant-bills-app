@@ -18,6 +18,9 @@ export interface Patch {
   value: unknown
 }
 
+export const isUpgradePatch = (patch: Pick<Patch, 'month' | 'field'>) =>
+  patch.month === null && patch.field === UPGRADE_FIELD
+
 // The queue key of a patch: a retyped cell has the same key, so it replaces its queued patch.
 export const patchKey = (patch: Pick<Patch, 'period' | 'month' | 'field'>) =>
   `${patch.period}|${patch.month ?? ''}|${patch.field}`
@@ -30,7 +33,7 @@ type Bag = Record<string, unknown>
 // requires); a patch for a month the file lacks is ignored.
 export function applyPatch(file: PeriodFile, patch: Patch): void {
   const { month, field, value } = patch
-  if (month === null && field === UPGRADE_FIELD) {
+  if (isUpgradePatch(patch)) {
     upgradeFromV2ToV3(file, value as EstimateCopies)
     return
   }

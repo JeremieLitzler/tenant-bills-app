@@ -391,6 +391,19 @@ describe('MonthForm collapsible sections', () => {
       expect(wrapper.find('[data-testid="estimated-notice"]').exists()).toBe(false)
     })
 
+    it('marks every value the initialization estimates on a read-only schema v2 month', async () => {
+      const { wrapper } = await open((json) => {
+        ;(json as { schemaVersion: number }).schemaVersion = 2
+        const common = json.months[11].common as Record<string, unknown>
+        delete common.estimatedKeys
+        common.estimated = true
+      })
+      expect(wrapper.find('[data-testid="estimated-waterConsumption.mainMeter"]').exists()).toBe(
+        true,
+      )
+      expect(wrapper.find('[data-testid="estimated-electricity.mainBase"]').exists()).toBe(true)
+    })
+
     it('marks an estimated input in the warning color with the message and "Confirmer"', async () => {
       const { wrapper, field } = await open()
       const message = wrapper.get('[data-testid="estimated-waterConsumption.mainMeter"]')

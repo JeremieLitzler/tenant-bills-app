@@ -12,6 +12,7 @@ import { readEstimate } from '@/sync/estimateCopies'
 
 const { periodsToUpgrade, upgradePeriods } = usePeriods()
 const router = useRouter()
+const { notify } = useToasts()
 
 async function upgrade() {
   const copies: Record<string, EstimateCopies> = {}
@@ -20,7 +21,7 @@ async function upgrade() {
     for (const month of estimatedMonths) copies[id][month] = await readEstimate(id, month)
   }
   await upgradePeriods(copies)
-  useToasts().notify({ level: 'success', message: fr.upgrade.done })
+  notify({ level: 'success', message: fr.upgrade.done })
   await router.push('/')
 }
 </script>

@@ -76,6 +76,7 @@ One `package.json` at the repo root for the app and the Netlify functions; no wo
 
 - `/sign-in`: sign-in page, public.
 - `/`: home page, listing the periods with their open or closed status. `/periods` redirects to `/` (router).
+- `/upgrade`: lists the open schema v2 periods and upgrades them with one button (ADR 0013, #266); with none to upgrade it says so and links home.
 - `/periods/[period]`: period table, `[period]` as `2026-2027`.
 - `/periods/[period]/months/[month]`: "Saisie du mois", `[month]` as `2026-10`, the period file's own month identifier.
 - `/periods/[period]/settlement`: settlement view.
@@ -103,6 +104,8 @@ usePeriods(): {
   pendingCount: Readonly<Ref<number>>                // whole queue, shown in the app shell
   syncState: Readonly<Ref<'idle' | 'saving' | 'offline' | 'error'>>
   pendingCountFor(id: string): number                // gates "Rafraîchir" on one period
+  periodsToUpgrade: ComputedRef<{ id: string; estimatedMonths: string[] }[]>  // open schema v2 periods among those loaded (ADR 0013)
+  upgradePeriods(copiesByPeriod: Record<string, EstimateCopies>): Promise<void>  // queues one upgrade patch per period, then drains
   createPeriod(id: string, values: NewPeriodValues): Promise<void>  // tenantName, advance, heat pump estimate, start date
   clear(): void                                      // drops in-memory periods, keeps the queue
 }

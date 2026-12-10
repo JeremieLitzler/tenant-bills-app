@@ -50,7 +50,10 @@ const { isOpen, setOpen, openQuery } = useOpenSections()
 
 // The estimated values the form marks: none on a closed or read-only period.
 const estimatedKeys = computed(() =>
-  canEdit.value && entry.value ? estimatedKeysOf(entry.value) : [],
+  // A read-only schema v2 month still shows its estimated inputs (ADR 0013).
+  (canEdit.value || file.value?.schemaVersion === 2) && entry.value
+    ? estimatedKeysOf(entry.value)
+    : [],
 )
 
 const isEstimatedLine = (line: PeriodLine) => estimatedKeys.value.includes(line.id)

@@ -73,6 +73,23 @@ describe('/upgrade page', () => {
     expect(wrapper.text()).toContain('Les périodes sont mises à jour.')
   })
 
+  it('says a v2 period with another problem cannot be upgraded yet, and queues nothing for it', async () => {
+    listPeriodIds.mockResolvedValue(['2025-2026'])
+    getPeriodFile.mockImplementation(async (id) => {
+      const json = { ...validPeriodJson(id), schemaVersion: 2 }
+      Object.assign(json.months[0].waterConsumption, { mainMeter: 1.5 }) // breaks the water-index rule
+      return { json, sha: 's' }
+    })
+    const { wrapper, router } = await openApp('/')
+    await flushPromises()
+    await router.push('/upgrade')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="upgrade-blocked"]').text()).toContain('2025-2026')
+    expect(wrapper.find('[data-testid="upgrade-button"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="upgrade-up-to-date"]').exists()).toBe(false)
+  })
+
   it('says everything is up to date, with a link home, when no period needs the upgrade', async () => {
     const { wrapper } = await openApp('/upgrade')
     await flushPromises()
