@@ -20,7 +20,7 @@ import { serializePeriodFile } from '@/domain/serializePeriodFile'
 import { fr } from '@/i18n/fr'
 import { applyPatch, MONTH_FIELD, UPGRADE_FIELD } from '@/domain/applyPatch'
 import { inactiveTariffKeys, withoutKeys } from '@/domain/estimatedKeys'
-import type { EstimateCopies } from '@/domain/upgradePeriodFile'
+import { type EstimateCopies, upgradeStatus } from '@/domain/upgradePeriodFile'
 import { initializeMonth } from '@/domain/initializeMonth'
 import { MAX_MONTHS } from '@/domain/monthConstants'
 import { monthCompleteness } from '@/domain/monthCompleteness'
@@ -232,30 +232,28 @@ async function setCell(id: string, month: string | null, field: string, value: u
 }
 
 // The open schema v2 periods, among those loaded so far (the list page, a period or a month page
-// feeds it; no file is loaded for it alone, ADR 0013).
-const periodsToUpgrade = computed(() =>
+// feeds it; no file is loaded for it alone, ADR 0013). `blocked` ones break another rule too, so
+// the upgrade would not make them writable: the page says so and queues nothing for them.
+const upgradeEntries = (wanted: 'upgrade' | 'blocked') =>
   Object.entries(periodEntries.value)
-    // Another problem too means the file stays read-only after the upgrade, so it is not offered.
-    .filter(
-      ([, entry]) =>
-        entry.file?.schemaVersion === 2 &&
-        !entry.file.closedOn &&
-        entry.problems.every((problem) => problem === 'schema-version'),
-    )
+    .filter(([, entry]) => entry.file && upgradeStatus(entry.file, entry.problems) === wanted)
     .map(([id, entry]) => ({
       id,
       // The months whose estimated values need this device's copy.
-      estimatedMonths: entry.file!.months.filter((m) => m.common.estimated).map((m) => m.month),
+      estimatedMonths: (entry.file?.months ?? [])
+        .filter((m) => m.common.estimated)
+        .map((m) => m.month),
     }))
-    .sort((a, b) => a.id.localeCompare(b.id)),
-)
+    .sort((a, b) => a.id.localeCompare(b.id))
+const periodsToUpgrade = computed(() => upgradeEntries('upgrade'))
+const periodsNotUpgradable = computed(() => upgradeEntries('blocked'))
 
 // "Mettre à jour": queues one upgrade patch per period (ADR 0013), applies it to the loaded copy so
-// the period leaves the list at once, then drains. `copies` are this device's estimates by period.
-async function upgradePeriods(copies: Record<string, EstimateCopies>): Promise<void> {
+// the period leaves the list at once, then drains. `copiesByPeriod` are this device's estimates.
+async function upgradePeriods(copiesByPeriod: Record<string, EstimateCopies>): Promise<void> {
   for (const { id } of periodsToUpgrade.value) {
     const entry = periodEntries.value[id]
-    const patch = { period: id, month: null, field: UPGRADE_FIELD, value: copies[id] ?? {} }
+    const patch = { period: id, month: null, field: UPGRADE_FIELD, value: copiesByPeriod[id] ?? {} }
     await useSaveQueue().enqueue(patch)
     applyPatch(entry.file!, patch)
     entry.problems = entry.problems.filter((problem) => problem !== 'schema-version')
@@ -516,6 +514,7 @@ export function usePeriods() {
     previousBlocksNew,
     drainQueued,
     periodsToUpgrade,
+    periodsNotUpgradable,
     upgradePeriods,
     // Reads the queue in IndexedDB into the counts; App.vue runs it on load, before any drain ends.
     loadPendingCounts: () => useSaveQueue().syncPendingCounts(),

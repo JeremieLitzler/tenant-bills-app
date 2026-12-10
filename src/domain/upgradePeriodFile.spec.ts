@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { everyEstimatedKey, HEAT_PUMP_KEY } from './estimatedKeys'
 import { monthEntry } from './monthEntry.testHelper'
 import type { PeriodFile } from './periodFile'
-import { upgradeFromV2ToV3 } from './upgradePeriodFile'
+import { upgradeFromV2ToV3, upgradeStatus } from './upgradePeriodFile'
 
 const fileOf = (...months: PeriodFile['months']): PeriodFile => ({
   schemaVersion: 2,
@@ -52,5 +52,19 @@ describe('upgradeFromV2ToV3', () => {
 
     expect(file.months[0].common.estimatedKeys).toEqual(everyEstimatedKey(month))
     expect(file.months[0].common).not.toHaveProperty('estimated')
+  })
+})
+
+describe('upgradeStatus', () => {
+  it('offers an open v2 file whose only problem is its version', () => {
+    expect(upgradeStatus({ schemaVersion: 2 }, ['schema-version'])).toBe('upgrade')
+  })
+  it('blocks an open v2 file with another problem', () => {
+    expect(upgradeStatus({ schemaVersion: 2 }, ['schema-version', 'months'])).toBe('blocked')
+  })
+  it('ignores a closed, a v3 or a valid file', () => {
+    expect(upgradeStatus({ schemaVersion: 2, closedOn: '2027-09-01' }, [])).toBeUndefined()
+    expect(upgradeStatus({ schemaVersion: 3 }, [])).toBeUndefined()
+    expect(upgradeStatus({ schemaVersion: 2 }, ['months'])).toBeUndefined()
   })
 })

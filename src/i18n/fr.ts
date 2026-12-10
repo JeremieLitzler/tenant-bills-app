@@ -343,6 +343,8 @@ export const fr = {
     title: 'Mise à jour des périodes',
     list: (ids: string[]) =>
       `${ids.length > 1 ? 'Les périodes' : 'La période'} ${ids.join(', ')} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
+    notUpgradable: (ids: string[]) =>
+      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${ids.join(', ')} ne ${ids.length > 1 ? 'peuvent' : 'peut'} pas encore être mise${ids.length > 1 ? 's' : ''} à jour : le fichier a un autre problème, à corriger d'abord (voir la page de la période).`,
     button: 'Mettre à jour',
     upToDate: 'Toutes les périodes sont à jour',
     backHome: 'Retour à la liste des périodes',

@@ -1,6 +1,19 @@
 // The schema upgrade steps, one per version, run in order (ADR 0013). Vue-free.
 import { everyEstimatedKey, HEAT_PUMP_KEY } from './estimatedKeys'
 import type { PeriodFile } from './periodFile'
+import type { PeriodFileProblem } from './validatePeriodFile'
+
+// What the /upgrade page does with a loaded period: `upgrade` for an open schema v2 file whose only
+// problem is its version, `blocked` when it breaks another rule too (the upgrade would not make it
+// writable), undefined for any other file.
+export function upgradeStatus(
+  file: Pick<PeriodFile, 'schemaVersion' | 'closedOn'>,
+  problems: readonly PeriodFileProblem[],
+): 'upgrade' | 'blocked' | undefined {
+  if (file.schemaVersion !== 2 || file.closedOn || !problems.includes('schema-version'))
+    return undefined
+  return problems.length === 1 ? 'upgrade' : 'blocked'
+}
 
 // The current indexes this device kept when each estimated month was initialized, by month, then by
 // `<section>.<field>` (the IndexedDB `estimates` store). A month without an entry has no copy.
@@ -18,7 +31,11 @@ export function upgradeFromV2ToV3(file: PeriodFile, copies: EstimateCopies = {})
       ? [
           ...Object.keys(copy).filter((key) => {
             const [section, field] = key.split('.')
-            return (month[section as 'electricity'] as Record<string, unknown>)[field] === copy[key]
+            return (
+              (month as unknown as Record<string, Record<string, unknown> | undefined>)[section]?.[
+                field
+              ] === copy[key]
+            )
           }),
           HEAT_PUMP_KEY,
         ]
