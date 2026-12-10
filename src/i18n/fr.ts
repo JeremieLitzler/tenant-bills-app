@@ -1,5 +1,7 @@
 // Every UI string of the app, in French. A plain object: no i18n library, one language.
 // Components and composables import from here instead of writing text inline.
+const frList = new Intl.ListFormat('fr', { type: 'conjunction' })
+
 export const fr = {
   signIn: {
     title: 'Connexion',
@@ -342,9 +344,9 @@ export const fr = {
   upgrade: {
     title: 'Mise à jour des périodes',
     list: (ids: string[]) =>
-      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${ids.join(', ')} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
+      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids)} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
     notUpgradable: (ids: string[]) =>
-      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${ids.join(', ')} ne ${ids.length > 1 ? 'peuvent' : 'peut'} pas encore être mise${ids.length > 1 ? 's' : ''} à jour : le fichier a un autre problème, à corriger d'abord (voir la page de la période).`,
+      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids)} ne ${ids.length > 1 ? 'peuvent' : 'peut'} pas encore être mise${ids.length > 1 ? 's' : ''} à jour : le fichier a un autre problème, à corriger d'abord (voir la page de la période).`,
     button: 'Mettre à jour',
     upToDate: 'Toutes les périodes sont à jour',
     backHome: 'Retour à la liste des périodes',
