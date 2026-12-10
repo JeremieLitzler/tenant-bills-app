@@ -61,7 +61,7 @@ describe('/upgrade page', () => {
     await router.push('/upgrade')
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="upgrade-list"]').text()).toContain('2025-2026, 2026-2027')
+    expect(wrapper.get('[data-testid="upgrade-list"]').text()).toContain('2025-2026 et 2026-2027')
     await wrapper.get('[data-testid="upgrade-button"]').trigger('click')
     await flushPromises()
 
