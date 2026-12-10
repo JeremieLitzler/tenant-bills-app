@@ -4,7 +4,6 @@ import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import { fr } from '@/i18n/fr'
 
-// shortcut: a span role="button" inside the tile link; a stretched-link card with a real button is #239
 // The tooltip opens on keyboard focus and on click or tap, not on hover only. A second click or tap, a click
 // outside, blur or Escape closes it. A mouse click focuses first: that click must not close what focus opened.
 const open = ref(false)
@@ -33,9 +32,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
 
 <template>
   <span ref="root" class="relative inline-flex align-middle">
-    <span
-      role="button"
-      tabindex="0"
+    <button
+      type="button"
       class="text-theme-warning inline-flex"
       :aria-label="fr.period.settlement.provisionalWarning"
       :aria-describedby="open ? tipId : undefined"
@@ -43,12 +41,10 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
       @focus="onFocus"
       @blur="onBlur"
       @click.prevent.stop="toggle"
-      @keydown.enter.prevent.stop="toggle"
-      @keydown.space.prevent.stop="toggle"
       @keydown.esc="open = false"
     >
       <IconTriangleAlert class="size-5" aria-hidden="true" />
-    </span>
+    </button>
     <span
       v-if="open"
       :id="tipId"
