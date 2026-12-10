@@ -106,27 +106,25 @@ describe('upgrade banner', () => {
     json: { ...validPeriodJson(id), schemaVersion: 2 },
     sha: 's',
   })
+  const banner = '[data-testid="upgrade-banner"]'
 
-  it('shows on the home page holding an open v2 period, links to /upgrade, hides there, and goes once queued', async () => {
+  it('shows on the home page holding an open v2 period, with a status role and a link to /upgrade', async () => {
     listPeriodIds.mockResolvedValue(['2025-2026'])
     getPeriodFile.mockImplementation(v2)
-    const { wrapper, router } = await openApp('/')
+    const { wrapper } = await openApp('/')
     await flushPromises()
 
-    const banner = wrapper.get('[data-testid="upgrade-banner"]')
-    expect(banner.attributes('role')).toBe('status')
-    expect(banner.get('a').attributes('href')).toBe('/upgrade')
+    expect(wrapper.get(banner).attributes('role')).toBe('status')
+    expect(wrapper.get(banner).get('a').attributes('href')).toBe('/upgrade')
+  })
 
-    await router.push('/upgrade')
+  it('counts the periods when there are several', async () => {
+    listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027'])
+    getPeriodFile.mockImplementation(v2)
+    const { wrapper } = await openApp('/')
     await flushPromises()
-    expect(wrapper.find('[data-testid="upgrade-banner"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="upgrade-button"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-testid="upgrade-banner"]').exists()).toBe(false)
-    await router.push('/upgrade')
-    await router.push('/')
-    expect(wrapper.find('[data-testid="upgrade-banner"]').exists()).toBe(false)
+    expect(wrapper.get(banner).text()).toContain('2 périodes ouvertes doivent')
   })
 
   it('shows after an open v2 period page loads', async () => {
@@ -135,6 +133,46 @@ describe('upgrade banner', () => {
     const { wrapper } = await openApp('/periods/2025-2026')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="upgrade-banner"]').exists()).toBe(true)
+    expect(wrapper.find(banner).exists()).toBe(true)
+  })
+
+  it('is hidden on /upgrade', async () => {
+    listPeriodIds.mockResolvedValue(['2025-2026'])
+    getPeriodFile.mockImplementation(v2)
+    const { wrapper, router } = await openApp('/')
+    await flushPromises()
+    await router.push('/upgrade')
+    await flushPromises()
+
+    expect(wrapper.find(banner).exists()).toBe(false)
+  })
+
+  it('is gone once the upgrade is queued', async () => {
+    listPeriodIds.mockResolvedValue(['2025-2026'])
+    getPeriodFile.mockImplementation(v2)
+    const { wrapper, router } = await openApp('/')
+    await flushPromises()
+    await router.push('/upgrade')
+    await flushPromises()
+    await wrapper.get('[data-testid="upgrade-button"]').trigger('click')
+    await flushPromises()
+
+    expect(enqueuePatch).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(wrapper.find(banner).exists()).toBe(false)
+  })
+
+  it('stays hidden on a deep link to a v3 period until the home page lists an open v2 period', async () => {
+    listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027'])
+    getPeriodFile.mockImplementation(async (id) =>
+      id === '2025-2026' ? v2(id) : { json: validPeriodJson(id), sha: 's' },
+    )
+    const { wrapper, router } = await openApp('/periods/2026-2027')
+    await flushPromises()
+    expect(wrapper.find(banner).exists()).toBe(false)
+
+    await router.push('/')
+    await flushPromises()
+    expect(wrapper.find(banner).exists()).toBe(true)
   })
 })
