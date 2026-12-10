@@ -55,10 +55,12 @@ const balance = computed(() => {
 </script>
 
 <template>
-  <li class="bg-card hover:bg-muted relative flex h-full flex-col gap-3 rounded-lg border p-4">
-    <!-- Stretched link: the ::after covers the card; the warning button sits above it (z-10) -->
+  <li
+    class="bg-card hover:bg-muted focus-within:outline-foreground relative flex h-full flex-col gap-3 rounded-lg border p-4 focus-within:outline-2"
+  >
     <div class="flex items-start justify-between gap-2">
       <h2 class="text-lg font-semibold">
+        <!-- Stretched link: the ::after covers the card; the warning button sits above it (z-10) -->
         <RouterLink :to="`/periods/${id}`" class="after:absolute after:inset-0">{{
           id
         }}</RouterLink>

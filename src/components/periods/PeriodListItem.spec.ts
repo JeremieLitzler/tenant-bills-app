@@ -101,6 +101,18 @@ describe('PeriodListItem', () => {
     expect(w.find('[data-testid="provisional-tooltip"]').exists()).toBe(true)
   })
 
+  it('keeps the warning button outside the link and clicking it opens the tooltip without navigating', async () => {
+    const w = tile({
+      file: { months: [{}] },
+      figures: { months: [], totals: { ...totals, provisional: true } },
+    })
+    const icon = w.get('[data-testid="provisional-warning"]')
+    expect(icon.element.tagName).toBe('BUTTON')
+    expect(w.get('a').find('[data-testid="provisional-warning"]').exists()).toBe(false)
+    await icon.trigger('click')
+    expect(w.find('[data-testid="provisional-tooltip"]').exists()).toBe(true)
+  })
+
   it('shows no warning on a complete balance', () => {
     const w = tile({
       file: { months: [{}] },
