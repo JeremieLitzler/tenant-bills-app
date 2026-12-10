@@ -1,11 +1,13 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import ProvisionalWarning from './ProvisionalWarning.vue'
 
 const tooltip = (w: ReturnType<typeof mount>) => w.find('[data-testid="provisional-tooltip"]')
 
 describe('ProvisionalWarning', () => {
+  afterEach(() => vi.restoreAllMocks())
+
   it('opens on focus, closes on a second click and on a click outside', async () => {
     const w = mount(ProvisionalWarning, { attachTo: document.body })
     const icon = w.get('[data-testid="provisional-warning"]')
@@ -34,6 +36,40 @@ describe('ProvisionalWarning', () => {
     await icon.trigger('click') // the click after a hover keeps it open
     expect(tooltip(w).exists()).toBe(true)
     await icon.trigger('pointerleave', { pointerType: 'mouse' })
+    expect(tooltip(w).exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('slides the tooltip back inside the viewport', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: -100,
+      right: 156,
+    } as DOMRect)
+    const w = mount(ProvisionalWarning, { attachTo: document.body })
+    await w.get('[data-testid="provisional-warning"]').trigger('focus')
+    await flushPromises()
+    expect(tooltip(w).attributes('style')).toContain('translateX(108px)') // 8px margin
+    w.unmount()
+  })
+
+  it('slides the tooltip back from the right edge', async () => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(360)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 200,
+      right: 456,
+    } as DOMRect)
+    const w = mount(ProvisionalWarning, { attachTo: document.body })
+    await w.get('[data-testid="provisional-warning"]').trigger('focus')
+    await flushPromises()
+    expect(tooltip(w).attributes('style')).toContain('translateX(-104px)')
+    w.unmount()
+  })
+
+  it('closes on window resize', async () => {
+    const w = mount(ProvisionalWarning, { attachTo: document.body })
+    await w.get('[data-testid="provisional-warning"]').trigger('focus')
+    window.dispatchEvent(new Event('resize'))
+    await flushPromises()
     expect(tooltip(w).exists()).toBe(false)
     w.unmount()
   })
