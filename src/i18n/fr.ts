@@ -343,6 +343,8 @@ export const fr = {
   },
   upgrade: {
     title: 'Mise à jour des périodes',
+    banner: 'Une période ouverte doit être mise à jour vers le nouveau format de fichier.',
+    bannerLink: 'Mettre à jour',
     list: (ids: string[]) =>
       `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids)} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
     notUpgradable: (ids: string[]) =>
