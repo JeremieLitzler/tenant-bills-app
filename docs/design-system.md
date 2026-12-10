@@ -7,6 +7,7 @@ UI decisions made once, so they are not asked again. Each rule names the compone
 - Every button is `Button` (`src/components/ui/button/Button.vue`), never hand-styled. Three looks: outlined (default, secondary action), `accent` (the main action, brand colour), `warning` (confirms a risky step).
 - Every button shows a hover and a focus ring; a disabled one is greyed out with the not-allowed cursor. Set in `Button`, never per call site.
 - Links and buttons get the pointer cursor globally (`src/assets/index.css`).
+- A clickable card (home tile) is a stretched link: the link sits on the title with `after:absolute after:inset-0` inside a `relative` card, and any real button in the card gets `relative z-10`. Never a button or a `role="button"` inside the link.
 
 ## Colours
 

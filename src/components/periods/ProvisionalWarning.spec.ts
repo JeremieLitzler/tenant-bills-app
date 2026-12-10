@@ -9,6 +9,7 @@ describe('ProvisionalWarning', () => {
   it('opens on focus, closes on a second click and on a click outside', async () => {
     const w = mount(ProvisionalWarning, { attachTo: document.body })
     const icon = w.get('[data-testid="provisional-warning"]')
+    expect(icon.element.tagName).toBe('BUTTON')
     await icon.trigger('focus')
     expect(tooltip(w).exists()).toBe(true)
     await icon.trigger('click') // a mouse click follows the focus: stays open

@@ -65,9 +65,9 @@ describe('PeriodList on the home page', () => {
 
     const { wrapper } = await mountApp()
 
-    // The whole tile is the link, newest first.
+    // The tile's title is a stretched link covering the whole card, newest first.
     const links = wrapper.findAll('main a')
-    expect(links.map((link) => link.get('h2').text())).toEqual(['2026-2027', '2025-2026'])
+    expect(links.map((link) => link.text())).toEqual(['2026-2027', '2025-2026'])
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/periods/2026-2027',
       '/periods/2025-2026',
@@ -110,14 +110,14 @@ describe('PeriodList on the home page', () => {
 
     expect(listPeriodIds).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-testid="periods-retry"]').exists()).toBe(false)
-    expect(wrapper.get('main a h2').text()).toBe('2026-2027')
+    expect(wrapper.get('main li h2').text()).toBe('2026-2027')
   })
 
   it('shows the cached list when offline, and reloads it once the network is back', async () => {
     readPeriodIds.mockResolvedValue(['2025-2026'])
     listPeriodIds.mockRejectedValue(new Error('offline'))
     const { wrapper } = await mountApp()
-    const ids = () => wrapper.findAll('main a h2').map((el) => el.text())
+    const ids = () => wrapper.findAll('main li h2').map((el) => el.text())
     expect(ids()).toEqual(['2025-2026'])
 
     listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027'])

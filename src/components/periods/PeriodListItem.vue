@@ -55,66 +55,66 @@ const balance = computed(() => {
 </script>
 
 <template>
-  <li>
-    <RouterLink
-      :to="`/periods/${id}`"
-      class="bg-card hover:bg-muted flex h-full flex-col gap-3 rounded-lg border p-4"
-    >
-      <div class="flex items-start justify-between gap-2">
-        <h2 class="text-lg font-semibold">{{ id }}</h2>
+  <li class="bg-card hover:bg-muted relative flex h-full flex-col gap-3 rounded-lg border p-4">
+    <!-- Stretched link: the ::after covers the card; the warning button sits above it (z-10) -->
+    <div class="flex items-start justify-between gap-2">
+      <h2 class="text-lg font-semibold">
+        <RouterLink :to="`/periods/${id}`" class="after:absolute after:inset-0">{{
+          id
+        }}</RouterLink>
+      </h2>
+      <span
+        v-if="file && state"
+        class="rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap"
+        :class="badgeClass[state]"
+        data-testid="period-status"
+        >{{ fr.periods.status[state] }}</span
+      >
+      <span v-else-if="status === 'loading'" data-testid="period-status">…</span>
+      <span
+        v-else
+        class="text-theme-warning flex items-center gap-1 text-sm"
+        data-testid="period-status"
+      >
+        <IconTriangleAlert class="size-4" aria-hidden="true" />
+        {{ fr.periods.noStatus }}
+      </span>
+    </div>
+    <template v-if="file && figures">
+      <div class="grid grid-cols-12 gap-0.5" aria-hidden="true">
+        <i
+          v-for="n in 12"
+          :key="n"
+          class="h-1.5 rounded-sm"
+          :class="n <= file.months.length ? 'bg-theme-brand dark:bg-foreground' : 'bg-border'"
+        />
+      </div>
+      <div class="text-muted-foreground flex justify-between gap-2 text-sm">
+        <span data-testid="period-months">{{ fr.periods.months(file.months.length) }}</span>
         <span
-          v-if="file && state"
-          class="rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap"
-          :class="badgeClass[state]"
-          data-testid="period-status"
-          >{{ fr.periods.status[state] }}</span
-        >
-        <span v-else-if="status === 'loading'" data-testid="period-status">…</span>
-        <span
-          v-else
-          class="text-theme-warning flex items-center gap-1 text-sm"
-          data-testid="period-status"
+          v-if="warningCount > 0"
+          class="text-theme-warning flex items-center gap-1"
+          data-testid="period-warnings"
         >
           <IconTriangleAlert class="size-4" aria-hidden="true" />
-          {{ fr.periods.noStatus }}
+          {{ fr.periods.warnings(warningCount) }}
         </span>
       </div>
-      <template v-if="file && figures">
-        <div class="grid grid-cols-12 gap-0.5" aria-hidden="true">
-          <i
-            v-for="n in 12"
-            :key="n"
-            class="h-1.5 rounded-sm"
-            :class="n <= file.months.length ? 'bg-theme-brand dark:bg-foreground' : 'bg-border'"
-          />
-        </div>
-        <div class="text-muted-foreground flex justify-between gap-2 text-sm">
-          <span data-testid="period-months">{{ fr.periods.months(file.months.length) }}</span>
-          <span
-            v-if="warningCount > 0"
-            class="text-theme-warning flex items-center gap-1"
-            data-testid="period-warnings"
-          >
-            <IconTriangleAlert class="size-4" aria-hidden="true" />
-            {{ fr.periods.warnings(warningCount) }}
-          </span>
-        </div>
-        <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-          <template v-for="section in sections" :key="section.id">
-            <dt class="text-muted-foreground">{{ section.label }}</dt>
-            <dd class="text-right tabular-nums" :data-testid="`period-total-${section.id}`">
-              {{ section.total }}
-            </dd>
-          </template>
-        </dl>
-        <p class="mt-auto border-t pt-2" data-testid="period-balance">
-          <ProvisionalWarning v-if="totals?.provisional" class="mr-1" />
-          <b>{{ balance }}</b>
-          <span class="text-muted-foreground text-sm">
-            ({{ file.closedOn ? fr.periods.balanceFinal : fr.periods.balanceProvisional }})</span
-          >
-        </p>
-      </template>
-    </RouterLink>
+      <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+        <template v-for="section in sections" :key="section.id">
+          <dt class="text-muted-foreground">{{ section.label }}</dt>
+          <dd class="text-right tabular-nums" :data-testid="`period-total-${section.id}`">
+            {{ section.total }}
+          </dd>
+        </template>
+      </dl>
+      <p class="mt-auto border-t pt-2" data-testid="period-balance">
+        <ProvisionalWarning v-if="totals?.provisional" class="relative z-10 mr-1" />
+        <b>{{ balance }}</b>
+        <span class="text-muted-foreground text-sm">
+          ({{ file.closedOn ? fr.periods.balanceFinal : fr.periods.balanceProvisional }})</span
+        >
+      </p>
+    </template>
   </li>
 </template>
