@@ -34,13 +34,13 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
   <span ref="root" class="relative inline-flex align-middle">
     <button
       type="button"
-      class="text-theme-warning inline-flex"
+      class="text-theme-warning focus-visible:outline-foreground -m-1.5 inline-flex rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2"
       :aria-label="fr.period.settlement.provisionalWarning"
       :aria-describedby="open ? tipId : undefined"
       data-testid="provisional-warning"
       @focus="onFocus"
       @blur="onBlur"
-      @click.prevent.stop="toggle"
+      @click.stop="toggle"
       @keydown.esc="open = false"
     >
       <IconTriangleAlert class="size-5" aria-hidden="true" />
