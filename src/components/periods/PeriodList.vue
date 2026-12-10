@@ -44,11 +44,7 @@ watch(online, (isOnline) => {
       {{ fr.periods.empty }}
     </p>
     <ul v-else class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      <PeriodListItem
-        v-for="id in newestFirst"
-        :key="id"
-        :id="id"
-      />
+      <PeriodListItem v-for="id in newestFirst" :key="id" :id="id" />
     </ul>
     <NewPeriod
       v-if="periods.listStatus.value === 'ready' || periods.listStatus.value === 'loading'"
