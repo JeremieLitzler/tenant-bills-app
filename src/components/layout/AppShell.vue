@@ -12,6 +12,7 @@ import ToastStack from '@/components/ToastStack.vue'
 import SyncBadge from '@/components/layout/SyncBadge.vue'
 import InstallPrompt from '@/components/layout/InstallPrompt.vue'
 import UpdatePrompt from '@/components/layout/UpdatePrompt.vue'
+import UpgradeBanner from '@/components/layout/UpgradeBanner.vue'
 import { useSession } from '@/composables/useSession'
 import { useTheme } from '@/composables/useTheme'
 import { fr } from '@/i18n/fr'
@@ -70,6 +71,7 @@ watch(session.isSignedIn, (signedIn) => {
     <div class="print:hidden">
       <UpdatePrompt />
       <InstallPrompt />
+      <UpgradeBanner v-if="session.isSignedIn.value" />
     </div>
     <main class="flex-1 px-4 py-6 print:p-0">
       <SyncBadge v-if="session.isSignedIn.value" class="print:hidden" />
