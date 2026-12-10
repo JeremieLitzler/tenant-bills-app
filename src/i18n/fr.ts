@@ -154,6 +154,7 @@ export const fr = {
         "La période n'a pas de date de début ou de fin : la ligne « Du / Au » n'est pas imprimée.",
       placeAndDate: 'Le ................................, à ................................',
     },
+    upgradeLink: 'Mettre à jour la période',
     closedNotice: (date: string) => `Période clôturée le ${date}, en lecture seule.`,
     closeChecks: {
       title: 'Conditions de clôture',
@@ -337,6 +338,15 @@ export const fr = {
       'invalid-subscription-unit':
         "L'unité d'abonnement d'un mois est absente ou inconnue (jour ou mois attendu).",
     },
+  },
+  upgrade: {
+    title: 'Mise à jour des périodes',
+    list: (ids: string[]) =>
+      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${ids.join(', ')} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
+    button: 'Mettre à jour',
+    upToDate: 'Toutes les périodes sont à jour',
+    backHome: 'Retour à la liste des périodes',
+    done: 'Les périodes sont mises à jour.',
   },
   session: {
     confirmSignOut(pendingCount: number): string {

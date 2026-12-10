@@ -80,6 +80,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/upgrade': RouteRecordInfo<
+      '/upgrade',
+      '/upgrade',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
   }
 
   /**
@@ -144,6 +151,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/sign-in.vue': {
       routes:
         | '/sign-in'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/upgrade.vue': {
+      routes:
+        | '/upgrade'
       views:
         | never
       pathParamNames:

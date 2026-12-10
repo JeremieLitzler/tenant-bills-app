@@ -3,7 +3,9 @@
 import { FIELD_CATALOGUE, SUBSCRIPTION_UNITS, TARIFF_MODES } from './periodFile'
 import type { PeriodFile } from './periodFile'
 
-export const SUPPORTED_SCHEMA_VERSION = 2
+export const SUPPORTED_SCHEMA_VERSION = 3
+// Still read: an open one is read-only until the landlord upgrades it (ADR 0013), a closed one is read as it is.
+export const PREVIOUS_SCHEMA_VERSION = 2
 
 // One code per rule, so the page can word the notice and a test can name the rule.
 export type PeriodFileProblem =
@@ -127,7 +129,10 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   }
   const months: unknown[] = raw.months
   const problems: PeriodFileProblem[] = []
-  if (raw.schemaVersion !== SUPPORTED_SCHEMA_VERSION) problems.push('schema-version')
+  const isReadable =
+    raw.schemaVersion === SUPPORTED_SCHEMA_VERSION ||
+    (raw.schemaVersion === PREVIOUS_SCHEMA_VERSION && raw.closedOn !== undefined)
+  if (!isReadable) problems.push('schema-version')
   if (!hasValidMonths(months)) problems.push('months')
   if (!everyMonthHasSections(months)) problems.push('sections')
   if (!everyWaterIndexIsInteger(months)) problems.push('water-index')

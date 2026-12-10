@@ -2,7 +2,7 @@
 // once (ADR 0010). Vue-free. On a 409 the period is pulled, the same patches re-applied and the PUT
 // retried once (ADR 0004). A period that fails keeps its patches queued, the other periods still
 // drain, and a `DrainError` is thrown.
-import { applyPatch, type Patch, patchKey } from '@/domain/applyPatch'
+import { applyPatch, type Patch, patchKey, UPGRADE_FIELD } from '@/domain/applyPatch'
 import { commitMessage } from '@/domain/commitMessage'
 import { serializePeriodFile } from '@/domain/serializePeriodFile'
 import { validatePeriodFile } from '@/domain/validatePeriodFile'
@@ -32,7 +32,10 @@ export const setEditedAfterCloseListener = (listener: typeof onEditedAfterClose)
 async function attempt(id: string, patches: Patch[]) {
   const { json, sha } = await getPeriodFile(id)
   const { file, problems } = validatePeriodFile(json)
-  if (!file || problems.length) {
+  // An open schema v2 file is read-only, except for its own upgrade (ADR 0013).
+  const upgrading = patches.some((patch) => patch.field === UPGRADE_FIELD)
+  const blocking = upgrading && file?.schemaVersion === 2 ? [] : problems
+  if (!file || blocking.length) {
     throw new Error(`The period ${id} is read-only, its edits were not saved`)
   }
   for (const patch of patches) applyPatch(file, patch)

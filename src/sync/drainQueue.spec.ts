@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { type Patch, patchKey } from '@/domain/applyPatch'
+import { type Patch, patchKey, UPGRADE_FIELD } from '@/domain/applyPatch'
 import { DrainError, drainQueue, setEditedAfterCloseListener } from '@/sync/drainQueue'
 import { serializePeriodFile } from '@/domain/serializePeriodFile'
 import { enqueuePatch, listPatches } from '@/sync/patchQueue'
@@ -295,5 +295,16 @@ describe('drainQueue', () => {
     await drainQueue()
     expect(remoteFile().months[0].internet.billedAmount).toBe(22)
     expect(told).toHaveBeenCalledWith([patchKey(cell('internet.billedAmount', 22))])
+  })
+})
+
+describe('the schema upgrade patch', () => {
+  it('writes an open schema v2 file, which no other patch may', async () => {
+    remote = { text: serialized({ ...validPeriodJson(), schemaVersion: 2 }), sha: 1 }
+    await enqueuePatch(cell(UPGRADE_FIELD, {}, null))
+
+    await drainQueue()
+
+    expect(remoteFile().schemaVersion).toBe(3)
   })
 })
