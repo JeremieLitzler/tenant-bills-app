@@ -19,11 +19,11 @@ watch(open, async (isOpen) => {
   if (!isOpen) return
   await nextTick()
   if (!tip.value) return
-  const margin = 8
+  const margin = 8 // keep in step with the 1rem of max-w-[calc(100vw-1rem)] below
   const { left, right } = tip.value.getBoundingClientRect()
-  const width = document.documentElement.clientWidth
+  const viewportWidth = document.documentElement.clientWidth
   if (left < margin) shift.value = margin - left
-  else if (right > width - margin) shift.value = width - margin - right
+  else if (right > viewportWidth - margin) shift.value = viewportWidth - margin - right
 })
 
 function toggle() {
@@ -51,8 +51,15 @@ function onBlur() {
 const closeOutside = (event: Event) => {
   if (!root.value?.contains(event.target as Node)) open.value = false
 }
-onMounted(() => document.addEventListener('click', closeOutside))
-onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
+const close = () => (open.value = false)
+onMounted(() => {
+  document.addEventListener('click', closeOutside)
+  window.addEventListener('resize', close) // a rotation would leave a stale shift
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeOutside)
+  window.removeEventListener('resize', close)
+})
 </script>
 
 <template>
