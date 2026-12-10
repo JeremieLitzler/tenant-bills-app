@@ -4,8 +4,8 @@ import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import { fr } from '@/i18n/fr'
 
-// The tooltip opens on keyboard focus and on click or tap, not on hover only. A second click or tap, a click
-// outside, blur or Escape closes it. A mouse click focuses first: that click must not close what focus opened.
+// The tooltip opens on keyboard focus, on mouse hover and on click or tap. A second click or tap, a click
+// outside, blur or Escape closes it. A mouse click comes after the hover and the focus: that click must not close what they opened.
 const open = ref(false)
 const focusOpened = ref(false)
 const root = ref<HTMLElement>()
@@ -18,6 +18,16 @@ function toggle() {
 function onFocus() {
   open.value = true
   focusOpened.value = true
+}
+function onHover(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return // a tap fires its own click
+  open.value = true
+  focusOpened.value = true
+}
+function onLeave(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || document.activeElement === event.currentTarget) return
+  open.value = false
+  focusOpened.value = false
 }
 function onBlur() {
   open.value = false
@@ -39,6 +49,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
       :aria-describedby="open ? tipId : undefined"
       data-testid="provisional-warning"
       @focus="onFocus"
+      @pointerenter="onHover"
+      @pointerleave="onLeave"
       @blur="onBlur"
       @click.stop="toggle"
       @keydown.esc="open = false"
