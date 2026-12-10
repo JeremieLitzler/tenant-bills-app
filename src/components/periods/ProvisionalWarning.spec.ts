@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
 
 import ProvisionalWarning from './ProvisionalWarning.vue'
 
@@ -35,6 +35,18 @@ describe('ProvisionalWarning', () => {
     expect(tooltip(w).exists()).toBe(true)
     await icon.trigger('pointerleave', { pointerType: 'mouse' })
     expect(tooltip(w).exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('slides the tooltip back inside the viewport', async () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ left: -100, right: 156 } as DOMRect)
+    const w = mount(ProvisionalWarning, { attachTo: document.body })
+    await w.get('[data-testid="provisional-warning"]').trigger('focus')
+    await flushPromises()
+    expect(tooltip(w).attributes('style')).toContain('translateX(108px)') // 8px margin
+    rect.mockRestore()
     w.unmount()
   })
 })
