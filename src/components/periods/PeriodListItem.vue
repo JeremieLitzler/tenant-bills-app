@@ -69,9 +69,7 @@ const balance = computed(() => {
           data-testid="period-status"
           >{{ fr.periods.status[state] }}</span
         >
-        <span v-else-if="status === 'loading'" data-testid="period-status"
-          >…</span
-        >
+        <span v-else-if="status === 'loading'" data-testid="period-status">…</span>
         <span
           v-else
           class="text-theme-warning flex items-center gap-1 text-sm"
