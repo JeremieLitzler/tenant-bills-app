@@ -1,0 +1,85 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { UPGRADE_FIELD } from '@/domain/applyPatch'
+
+import { validPeriodJson } from '@tests/helpers/periodFile'
+
+const getPeriodFile = vi.fn<(id: string) => Promise<{ json: unknown; sha: string }>>()
+const listPeriodIds = vi.fn<() => Promise<string[]>>()
+const enqueuePatch = vi.fn<(patch: unknown) => Promise<void>>(async () => {})
+
+vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
+vi.mock('@/sync/periodsApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/periodsApi')>()),
+  getPeriodFile,
+  getPeriodSha: async () => 's',
+  listPeriodIds,
+}))
+vi.mock('@/sync/periodCopies', () => ({
+  savePeriodCopy: async () => {},
+  readPeriodCopy: async () => undefined,
+}))
+vi.mock('@/sync/periodListCopy', () => ({
+  savePeriodIds: async () => {},
+  addPeriodId: async () => {},
+}))
+vi.mock('@/sync/estimateCopies', () => ({ readEstimate: async () => undefined }))
+vi.mock('@/sync/patchQueue', () => ({ enqueuePatch, listPatches: async () => [] }))
+vi.mock('@/sync/drainQueue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/drainQueue')>()),
+  drainQueue: async () => new Map(),
+}))
+
+async function openApp(path: string) {
+  document.cookie = 'gh_login=JeremieLitzler; Path=/'
+  const { default: router } = await import('@/router')
+  const { default: App } = await import('@/App.vue')
+  await router.push(path)
+  await router.isReady()
+  const wrapper = mount(App, { global: { plugins: [router] } })
+  return { wrapper, router }
+}
+
+beforeEach(() => {
+  vi.resetModules()
+  getPeriodFile.mockReset()
+  enqueuePatch.mockClear()
+  listPeriodIds.mockReset()
+  document.cookie = 'gh_login=; Path=/; Max-Age=0'
+})
+
+describe('/upgrade page', () => {
+  it('lists the open v2 periods, queues one patch each, then opens the home page with a toast', async () => {
+    listPeriodIds.mockResolvedValue(['2025-2026', '2026-2027'])
+    getPeriodFile.mockImplementation(async (id) => ({
+      json: { ...validPeriodJson(id), schemaVersion: 2 },
+      sha: 's',
+    }))
+    const { wrapper, router } = await openApp('/')
+    await flushPromises()
+    await router.push('/upgrade')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="upgrade-list"]').text()).toContain('2025-2026, 2026-2027')
+    await wrapper.get('[data-testid="upgrade-button"]').trigger('click')
+    await flushPromises()
+
+    expect(enqueuePatch).toHaveBeenCalledTimes(2)
+    expect(enqueuePatch).toHaveBeenCalledWith(
+      expect.objectContaining({ period: '2025-2026', month: null, field: UPGRADE_FIELD }),
+    )
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(wrapper.text()).toContain('Les périodes sont mises à jour.')
+  })
+
+  it('says everything is up to date, with a link home, when no period needs the upgrade', async () => {
+    const { wrapper } = await openApp('/upgrade')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="upgrade-up-to-date"]').text()).toBe(
+      'Toutes les périodes sont à jour',
+    )
+    expect(wrapper.get('[data-testid="upgrade-home"]').attributes('href')).toBe('/')
+  })
+})

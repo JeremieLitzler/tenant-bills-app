@@ -6,7 +6,7 @@ Each period is one JSON file in the data repo `JeremieLitzler/tenant-bills-data`
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "periodName": "2026-2027",
   "tenantName": "Jane Smith",
   "landlordName": "John and Mary Smith",
@@ -17,7 +17,7 @@ Each period is one JSON file in the data repo `JeremieLitzler/tenant-bills-data`
 }
 ```
 
-- `schemaVersion`: integer, currently `2`, bumped on any breaking change.
+- `schemaVersion`: integer, currently `3`, bumped on any breaking change. Schema v3 drops `common.estimated` for `common.estimatedKeys`. An open schema v2 file is read-only until the landlord upgrades it from the `/upgrade` page (ADR 0013, `UpgradePeriodFileFromV2ToV3`); a closed schema v2 file is read as it is. The upgrade is one patch per period (`upgradeFromV2ToV3`) that sets `schemaVersion: 3` and, on an estimated month, writes `estimatedKeys` and removes `estimated`: the indexes still equal to this device's IndexedDB copy plus the heat pump `billedAmount`, or every value the initialization estimates when the device has no copy.
 - `periodName`: `"YYYY-YYYY"`, the start year and the next one, the same as the file name. A period starts in any month, following the tenant's entrance (April to March is valid).
 - `tenantName`: a label shown in the period header and on the settlement page, never used in a calculation.
 - `landlordName`: free text, may name two people, shown on the Settlement statement, never used in a calculation. Asked when the period is created (may stay empty, the print page then warns), copied to the next period by "Nouvelle période" (editable there), and edited in the period settings while the period is open. The value may be empty (`""`): a file written by this version always carries the key, `""` when no name is known (also when the field is cleared in the period settings, the key is never deleted). A file written before the key existed still loads, is never rejected for lacking it, and stays untouched until it is saved. Adding an optional property is not a breaking change, so `schemaVersion` stays `2`.
@@ -105,7 +105,7 @@ A section is complete when every key listed under it is present, `0` counting as
 - `landlordOccupants`, `tenantOccupants` (inherited): occupant counts.
 - `tenantBillAdvance` (not-inherited, starts at `0`): the amount the tenant actually transferred that month.
 - `estimatedKeys` (not-inherited, optional): the `<section>.<field>` keys of the values still estimated on the twelfth month (`waterConsumption.mainMeter`, `heatPumpMaintenance.billedAmount`), written when the month is initialized. "Confirmer", or a saved value different from the estimate, removes a key; the last removal leaves `[]`. A month with a non-empty list is estimated, and closing the period is refused while one is.
-- `estimated` (schema v2 only): `true` on an estimated twelfth month, read as every value the initialization estimates. A present `estimatedKeys` wins over it.
+- `estimated` (schema v2 only, removed by the upgrade to v3): `true` on an estimated twelfth month, read as every value the initialization estimates. A present `estimatedKeys` wins over it.
 
 ### `waterConsumption`
 
@@ -177,7 +177,7 @@ A patch (ADR 0010) is `{ period, month, field, value }`:
 
 The app opens a file read-only, and refuses to write it, when:
 
-- `schemaVersion` is unknown or newer than the app's, or older than `2`;
+- `schemaVersion` is unknown, newer than `3`, older than `2`, or `2` on an open period (a closed schema v2 file is valid);
 - `months` is empty, holds more than twelve entries, or its `month` values are not a `"YYYY-MM"`, not unique or not in order;
 - a month lacks one of the seven sections;
 - a water index is not an integer;

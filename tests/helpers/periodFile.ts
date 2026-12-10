@@ -9,7 +9,7 @@ export function validPeriodJson(periodId = '2026-2027') {
     return `${year}-${String(calendarMonth).padStart(2, '0')}`
   })
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     periodName: periodId,
     monthlyTenantBillAdvance: 70,
     months: months.map((month) => ({

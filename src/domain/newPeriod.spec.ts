@@ -61,9 +61,9 @@ describe('empty landlord name', () => {
     const checked = checkNewPeriod({ ...valid, landlordName: ' ' })
     if (!('values' in checked)) throw new Error('refused')
     expect(checked.values.landlordName).toBe('')
-    expect(JSON.parse(JSON.stringify(newPeriodFile('2026-2027', checked.values))).landlordName).toBe(
-      '',
-    )
+    expect(
+      JSON.parse(JSON.stringify(newPeriodFile('2026-2027', checked.values))).landlordName,
+    ).toBe('')
   })
 })
 
@@ -77,6 +77,6 @@ describe('newPeriodFile landlord name', () => {
       startDate: '2026-09-15',
     })
     expect(file.landlordName).toBe('John and Mary')
-    expect(file.schemaVersion).toBe(2)
+    expect(file.schemaVersion).toBe(3)
   })
 })

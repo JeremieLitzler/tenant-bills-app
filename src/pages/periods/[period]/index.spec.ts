@@ -118,6 +118,27 @@ describe('period page', () => {
     expect(getPeriodFile).toHaveBeenCalledTimes(1)
   })
 
+  it('reads an open schema v2 period as read-only, with a notice linking to /upgrade', async () => {
+    getPeriodFile.mockResolvedValue({ json: periodJson({ schemaVersion: 2 }), sha: 's' })
+    const { wrapper } = await openPeriodPage()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="period-read-only"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="upgrade-link"]').attributes('href')).toBe('/upgrade')
+  })
+
+  it('reads a closed schema v2 period as it is, without a notice', async () => {
+    getPeriodFile.mockResolvedValue({
+      json: periodJson({ schemaVersion: 2, closedOn: '2027-09-01' }),
+      sha: 's',
+    })
+    const { wrapper } = await openPeriodPage()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="period-read-only"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="upgrade-link"]').exists()).toBe(false)
+  })
+
   it('shows the closed notice with the closing date in a closed period only', async () => {
     getPeriodFile.mockResolvedValue({ json: periodJson({ closedOn: '2027-09-01' }), sha: 's' })
     const closed = await openPeriodPage()

@@ -76,6 +76,13 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
                 {{ fr.period.problems[problem] }}
               </li>
             </ul>
+            <RouterLink
+              v-if="period.problems.value.includes('schema-version')"
+              to="/upgrade"
+              class="underline"
+              data-testid="upgrade-link"
+              >{{ fr.period.upgradeLink }}</RouterLink
+            >
           </div>
         </div>
         <div

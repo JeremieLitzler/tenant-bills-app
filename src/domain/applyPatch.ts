@@ -1,8 +1,13 @@
 // The patch contract of docs/period-file.md ("Patches", ADR 0010). Vue-free.
 import type { MonthEntry, PeriodFile } from './periodFile'
+import { type EstimateCopies, upgradeFromV2ToV3 } from './upgradePeriodFile'
 
 // The `field` of a patch whose value is a whole month object (initializing a month).
 export const MONTH_FIELD = 'month'
+
+// The `field` of the top-level patch whose value is the device's estimate copies: it upgrades the
+// file from schema v2 to v3. Applied again on a rebase, so the other device's edits are kept.
+export const UPGRADE_FIELD = 'upgradeFromV2ToV3'
 
 export interface Patch {
   period: string
@@ -25,6 +30,10 @@ type Bag = Record<string, unknown>
 // requires); a patch for a month the file lacks is ignored.
 export function applyPatch(file: PeriodFile, patch: Patch): void {
   const { month, field, value } = patch
+  if (month === null && field === UPGRADE_FIELD) {
+    upgradeFromV2ToV3(file, value as EstimateCopies)
+    return
+  }
   if (month === null) {
     const top = file as unknown as Bag
     if (value === null) delete top[field]

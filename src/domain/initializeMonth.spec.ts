@@ -8,7 +8,7 @@ const month = (name: string, over: Partial<MonthEntry> = {}) => monthEntry({ mon
 
 function file(months: MonthEntry[], heatPumpInvoiceEstimate?: number): PeriodFile {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     periodName: '2026-2027',
     monthlyTenantBillAdvance: 70,
     heatPumpInvoiceEstimate,
