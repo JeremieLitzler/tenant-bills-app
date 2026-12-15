@@ -170,6 +170,7 @@ const balance = computed(() => {
       </p>
       <ProvisionalNote
         v-if="totals?.provisional && warningOpen"
+        :icon="false"
         class="-mt-2 text-sm"
         data-testid="provisional-message"
       />
