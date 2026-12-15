@@ -210,6 +210,7 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
     <p
       v-if="statement.provisional"
       class="text-theme-warning flex items-start gap-2"
+      role="status"
       data-testid="provisional-note"
     >
       <IconTriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
