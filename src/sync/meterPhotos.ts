@@ -9,12 +9,12 @@ import { PHOTO_STORE, request, withStore } from '@/sync/localDb'
 export type MeterPhotos = Partial<Record<Meter, Blob>>
 
 const cacheKey = (period: string, meter: Meter) => `${period}/${meter}`
-const cache = (period: string, meter: Meter, blob: Blob) =>
+const savePhotoCopy = (period: string, meter: Meter, blob: Blob) =>
   withStore(
     PHOTO_STORE,
     async (store) => void (await request(store.put({ key: cacheKey(period, meter), blob }))),
   ).catch(() => undefined)
-const cached = (period: string, meter: Meter) =>
+const readPhotoCopy = (period: string, meter: Meter) =>
   withStore(PHOTO_STORE, (store) =>
     request<{ blob: Blob } | undefined>(store.get(cacheKey(period, meter))),
   )
@@ -25,7 +25,7 @@ const cached = (period: string, meter: Meter) =>
 export async function saveMeterPhoto(period: string, meter: Meter, file: File): Promise<Blob> {
   const blob = await resizeToJpeg(file)
   await putAttachment(period, meter, blob, attachmentCommitMessage(period, meter))
-  await cache(period, meter, blob)
+  await savePhotoCopy(period, meter, blob)
   return blob
 }
 
@@ -36,10 +36,10 @@ export async function loadMeterPhotos(period: string): Promise<MeterPhotos> {
     METERS.map(async (meter) => {
       const blob = await getAttachment(period, meter).then(
         (remote) => {
-          if (remote) void cache(period, meter, remote)
+          if (remote) void savePhotoCopy(period, meter, remote)
           return remote
         },
-        () => cached(period, meter),
+        () => readPhotoCopy(period, meter),
       )
       if (blob) photos[meter] = blob
     }),

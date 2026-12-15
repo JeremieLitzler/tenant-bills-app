@@ -116,6 +116,9 @@ The index of a meter at this month's end date.
 **Main meter** (_Compteur Général_):
 The water meter measuring the whole house, landlord and tenant together.
 
+**Meter picture** (_Photo de compteur_):
+A photo of the electricity, softened water or non-softened water meter, uploaded on the print route and printed on page 2 of the Settlement statement. Not a meter: see Main meter and Studio meter.
+
 **Studio meter** (_Compteur Studio_):
 A meter measuring the tenant's consumption only; water has one for softened and one for unsoftened water.
 

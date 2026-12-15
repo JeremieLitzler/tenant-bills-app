@@ -6,7 +6,7 @@ import { UnauthorizedError } from '@/sync/periodsApi'
 const PROXY_PATH = '/.netlify/functions/github-api-proxy'
 const FOLDER = 'period-attachments'
 
-function check(response: Response, action: string) {
+function throwWhenNotOk(response: Response, action: string) {
   if (response.status === 401) throw new UnauthorizedError()
   if (!response.ok) throw new Error(`${action} failed (${response.status})`)
 }
@@ -15,7 +15,7 @@ function check(response: Response, action: string) {
 export async function getAttachment(period: string, meter: Meter): Promise<Blob | undefined> {
   const response = await fetch(`${PROXY_PATH}?path=${FOLDER}/${period}/${meter}.jpg`)
   if (response.status === 404) return undefined
-  check(response, `Loading the ${meter} picture`)
+  throwWhenNotOk(response, `Loading the ${meter} picture`)
   return response.blob()
 }
 
@@ -23,7 +23,7 @@ export async function getAttachment(period: string, meter: Meter): Promise<Blob 
 async function getAttachmentSha(period: string, meter: Meter): Promise<string | undefined> {
   const response = await fetch(`${PROXY_PATH}?path=${FOLDER}/${period}`)
   if (response.status === 404) return undefined
-  check(response, `Listing the pictures of ${period}`)
+  throwWhenNotOk(response, `Listing the pictures of ${period}`)
   const entries = (await response.json()) as { name: string; sha: string }[]
   return entries.find((entry) => entry.name === `${meter}.jpg`)?.sha
 }
@@ -54,5 +54,5 @@ export async function putAttachment(
       sha: await getAttachmentSha(period, meter),
     }),
   })
-  check(response, `Saving the ${meter} picture`)
+  throwWhenNotOk(response, `Saving the ${meter} picture`)
 }
