@@ -111,9 +111,59 @@ describe('SyncBadge', () => {
     }
   })
 
+  it('keeps the offline banner past 5 s and times green again after a saving cycle', async () => {
+    vi.useFakeTimers()
+    try {
+      const { wrapper, queue } = await mountBadge()
+      const badge = () => wrapper.find('[data-testid="sync-badge"]')
+
+      window.dispatchEvent(new Event('offline'))
+      await wrapper.vm.$nextTick()
+      vi.advanceTimersByTime(60_000)
+      await wrapper.vm.$nextTick()
+      expect(badge().exists()).toBe(true)
+      window.dispatchEvent(new Event('online'))
+      await wrapper.vm.$nextTick()
+
+      let finish: (written: Map<string, string>) => void = () => undefined
+      drainQueue.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+      const draining = queue.drain()
+      await wrapper.vm.$nextTick()
+      vi.advanceTimersByTime(60_000)
+      await wrapper.vm.$nextTick()
+      expect(badge().exists()).toBe(true)
+
+      finish(new Map())
+      await draining
+      await wrapper.vm.$nextTick()
+      vi.advanceTimersByTime(4999)
+      await wrapper.vm.$nextTick()
+      expect(badge().exists()).toBe(true)
+      vi.advanceTimersByTime(1)
+      await wrapper.vm.$nextTick()
+      expect(badge().exists()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps its live region in the DOM when the green bar hides', async () => {
+    vi.useFakeTimers()
+    try {
+      const { wrapper } = await mountBadge()
+
+      vi.advanceTimersByTime(5000)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[data-testid="sync-badge"]').exists()).toBe(false)
+      expect(wrapper.find('[role="status"]').exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('is sticky, so it stays visible while scrolling', async () => {
     const { wrapper } = await mountBadge()
 
-    expect(wrapper.get('[data-testid="sync-badge"]').classes()).toContain('sticky')
+    expect(wrapper.get('[data-testid="sync-region"]').classes()).toContain('sticky')
   })
 })
