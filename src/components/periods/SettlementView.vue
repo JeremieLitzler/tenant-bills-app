@@ -19,7 +19,6 @@ import {
 import { usePeriod } from '@/composables/usePeriods'
 import { fr } from '@/i18n/fr'
 
-import ProvisionalWarning from './ProvisionalWarning.vue'
 import { GHOST_COLUMN, ghostMonths, MONTH_COLUMN } from './periodLines'
 import { settlementStatementFigures } from './settlementStatementFigures'
 
@@ -152,11 +151,9 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
             class="bg-muted sticky left-0 z-10 w-56 min-w-56 max-md:w-52 max-md:min-w-52 max-md:whitespace-normal"
             >{{ fr.period.settlement.totalTenantShares }}</TableHead
           >
-          <TableCell class="text-right tabular-nums" data-testid="total-tenant-shares"
-            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
-              statement.totalTenantShares
-            }}</TableCell
-          >
+          <TableCell class="text-right tabular-nums" data-testid="total-tenant-shares">{{
+            statement.totalTenantShares
+          }}</TableCell>
           <TableCell :colspan="columns.length + ghosts.length" />
         </TableRow>
         <TableRow>
@@ -188,16 +185,12 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
             class="bg-background sticky left-0 z-10 w-56 min-w-56 max-md:w-52 max-md:min-w-52 max-md:whitespace-normal"
             >{{ fr.period.settlement.balance }}</TableHead
           >
-          <TableCell class="text-right tabular-nums" data-testid="balance"
-            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
-              statement.balance
-            }}</TableCell
-          >
-          <TableCell :colspan="columns.length + ghosts.length" data-testid="settlement-direction"
-            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
-              statement.direction
-            }}</TableCell
-          >
+          <TableCell class="text-right tabular-nums" data-testid="balance">{{
+            statement.balance
+          }}</TableCell>
+          <TableCell :colspan="columns.length + ghosts.length" data-testid="settlement-direction">{{
+            statement.direction
+          }}</TableCell>
         </TableRow>
         <TableRow data-testid="next-advance" class="text-lg font-semibold">
           <TableHead
@@ -205,11 +198,7 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
             class="bg-background sticky left-0 z-10 w-56 min-w-56 max-md:w-52 max-md:min-w-52 max-md:whitespace-normal"
             >{{ fr.period.settlement.nextAdvance }}</TableHead
           >
-          <TableCell class="text-right tabular-nums"
-            ><ProvisionalWarning v-if="statement.provisional" class="mr-1" />{{
-              statement.nextAdvance
-            }}</TableCell
-          >
+          <TableCell class="text-right tabular-nums">{{ statement.nextAdvance }}</TableCell>
           <TableCell
             :colspan="columns.length + ghosts.length"
             class="text-muted-foreground text-sm"
@@ -218,5 +207,13 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
         </TableRow>
       </TableBody>
     </Table>
+    <p
+      v-if="statement.provisional"
+      class="text-theme-warning flex items-start gap-2"
+      data-testid="provisional-note"
+    >
+      <IconTriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      {{ fr.period.settlement.provisionalWarning }}
+    </p>
   </div>
 </template>

@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import { fr } from '@/i18n/fr'
 
-// The tooltip opens on keyboard focus, on mouse hover and on click or tap. A second click or tap, a click
-// outside, blur or Escape closes it. A mouse click comes after the hover and the focus: that click must not close what they opened.
-const open = ref(false)
+// The warning icon is the trigger only: the parent shows the message where it has room (v-model:open).
+// It opens on keyboard focus, on mouse hover and on click or tap. A second click or tap, a click outside,
+// blur or Escape closes it. A mouse click comes after the hover and the focus: that click must not close what they opened.
+const open = defineModel<boolean>('open', { default: false })
 const focusOpened = ref(false)
 const root = ref<HTMLElement>()
-const tipId = useId()
 
 function toggle() {
   if (focusOpened.value) focusOpened.value = false
@@ -41,12 +41,12 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
 </script>
 
 <template>
-  <span ref="root" class="relative inline-flex align-middle">
+  <span ref="root" class="inline-flex align-middle">
     <button
       type="button"
       class="text-theme-warning focus-visible:outline-foreground -m-1.5 inline-flex rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2"
       :aria-label="fr.period.settlement.provisionalWarning"
-      :aria-describedby="open ? tipId : undefined"
+      :aria-expanded="open"
       data-testid="provisional-warning"
       @focus="onFocus"
       @pointerenter="onHover"
@@ -57,13 +57,5 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
     >
       <IconTriangleAlert class="size-5" aria-hidden="true" />
     </button>
-    <span
-      v-if="open"
-      :id="tipId"
-      role="tooltip"
-      class="bg-popover text-popover-foreground absolute top-full right-0 z-30 mt-1 w-64 rounded-md border p-2 text-sm font-normal"
-      data-testid="provisional-tooltip"
-      >{{ fr.period.settlement.provisionalWarning }}</span
-    >
   </span>
 </template>

@@ -85,23 +85,27 @@ describe('PeriodListItem', () => {
     expect(w.get('[data-testid="period-balance"]').text()).toContain('(provisoire)')
   })
 
-  it('shows the provisional warning on the balance, opening on focus and on click', async () => {
+  it('shows the provisional message under the balance on focus, hover and click', async () => {
     const w = tile({
       file: { months: [{}] },
       figures: { months: [], totals: { ...totals, provisional: true } },
     })
     const icon = w.get('[data-testid="provisional-warning"]')
-    expect(w.find('[data-testid="provisional-tooltip"]').exists()).toBe(false)
+    const message = () => w.find('[data-testid="provisional-message"]')
+    expect(message().exists()).toBe(false)
     await icon.trigger('focus')
-    expect(w.get('[data-testid="provisional-tooltip"]').text()).toBe(
-      'Valeur provisoire, car les saisies du mois sont incomplètes.',
-    )
+    expect(message().text()).toBe('Valeur provisoire, car les saisies du mois sont incomplètes.')
     await icon.trigger('blur')
+    expect(message().exists()).toBe(false)
+    await icon.trigger('pointerenter', { pointerType: 'mouse' })
+    expect(message().exists()).toBe(true)
+    await icon.trigger('pointerleave', { pointerType: 'mouse' })
+    expect(message().exists()).toBe(false)
     await icon.trigger('click')
-    expect(w.find('[data-testid="provisional-tooltip"]').exists()).toBe(true)
+    expect(message().exists()).toBe(true)
   })
 
-  it('keeps the warning button outside the link and clicking it opens the tooltip without navigating', async () => {
+  it('keeps the warning button outside the link and clicking it shows the message without navigating', async () => {
     const w = tile({
       file: { months: [{}] },
       figures: { months: [], totals: { ...totals, provisional: true } },
@@ -110,7 +114,7 @@ describe('PeriodListItem', () => {
     expect(icon.element.tagName).toBe('BUTTON')
     expect(w.get('a').find('[data-testid="provisional-warning"]').exists()).toBe(false)
     await icon.trigger('click')
-    expect(w.find('[data-testid="provisional-tooltip"]').exists()).toBe(true)
+    expect(w.find('[data-testid="provisional-message"]').exists()).toBe(true)
   })
 
   it('shows no warning on a complete balance', () => {

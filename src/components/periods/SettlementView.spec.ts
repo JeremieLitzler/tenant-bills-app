@@ -154,18 +154,15 @@ describe('Situation comptable', () => {
     const { wrapper } = await openSettlement(undefined, { complete: false })
     expect(wrapper.get('[data-testid="balance"]').text()).not.toContain('—')
     expect(wrapper.get('[data-testid="settlement-direction"]').text()).not.toBe('—')
-    // The Solde, the settlement sentence, the total of tenant shares and the next advance.
-    expect(wrapper.findAll('[data-testid="provisional-warning"]')).toHaveLength(4)
-    for (const id of ['balance', 'settlement-direction', 'total-tenant-shares', 'next-advance']) {
-      expect(
-        wrapper.get(`[data-testid="${id}"]`).find('[data-testid="provisional-warning"]').exists(),
-      ).toBe(true)
-    }
+    expect(wrapper.get('[data-testid="provisional-note"]').text()).toBe(
+      'Valeur provisoire, car les saisies du mois sont incomplètes.',
+    )
+    expect(wrapper.find('[data-testid="provisional-warning"]').exists()).toBe(false)
   })
 
   it('shows no warning when every month is complete', async () => {
     const { wrapper } = await openSettlement()
-    expect(wrapper.find('[data-testid="provisional-warning"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="provisional-note"]').exists()).toBe(false)
   })
 
   it('has a back button to the period', async () => {
