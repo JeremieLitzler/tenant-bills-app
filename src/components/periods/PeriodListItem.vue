@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
@@ -7,7 +7,7 @@ import { usePeriod } from '@/composables/usePeriods'
 import { periodStatus } from '@/domain/periodState'
 import { fr } from '@/i18n/fr'
 
-import ProvisionalWarning from './ProvisionalWarning.vue'
+import ProvisionalNote from './ProvisionalNote.vue'
 import { formatValue, SECTIONS } from './periodLines'
 
 const props = defineProps<{ id: string }>()
@@ -45,11 +45,40 @@ const sections = computed(() =>
   }),
 )
 
+// The warning icon shows the provisional message under the balance: on keyboard focus, on mouse hover and
+// on click or tap. A second click or tap, a click outside, blur or Escape hides it. A mouse click comes after the
+// hover and the focus: that click must not close what they opened.
 const warningOpen = ref(false)
+const focusOpened = ref(false)
+const warningButton = ref<HTMLElement>()
 watch(
   () => totals.value?.provisional,
   () => (warningOpen.value = false), // a later provisional state must not reopen the message by itself
 )
+function toggleWarning() {
+  if (focusOpened.value) focusOpened.value = false
+  else warningOpen.value = !warningOpen.value
+}
+function openWarning() {
+  warningOpen.value = true
+  focusOpened.value = true
+}
+function onWarningHover(event: PointerEvent) {
+  if (event.pointerType === 'mouse') openWarning() // a tap fires its own click
+}
+function closeWarning() {
+  warningOpen.value = false
+  focusOpened.value = false
+}
+function onWarningLeave(event: PointerEvent) {
+  if (event.pointerType === 'mouse' && document.activeElement !== event.currentTarget)
+    closeWarning()
+}
+const closeOutside = (event: Event) => {
+  if (!warningButton.value?.contains(event.target as Node)) warningOpen.value = false
+}
+onMounted(() => document.addEventListener('click', closeOutside))
+onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
 
 const balance = computed(() => {
   const t = totals.value
@@ -117,23 +146,33 @@ const balance = computed(() => {
         </template>
       </dl>
       <p class="mt-auto border-t pt-2" data-testid="period-balance">
-        <ProvisionalWarning
+        <button
           v-if="totals?.provisional"
-          v-model:open="warningOpen"
-          class="relative z-10 mr-1"
-        />
+          ref="warningButton"
+          type="button"
+          class="text-theme-warning focus-visible:outline-foreground relative z-10 -m-1.5 mr-0 inline-flex rounded-md p-1.5 align-middle focus-visible:outline-2 focus-visible:outline-offset-2"
+          :aria-label="fr.period.settlement.provisionalWarning"
+          :aria-expanded="warningOpen"
+          data-testid="provisional-warning"
+          @focus="openWarning"
+          @pointerenter="onWarningHover"
+          @pointerleave="onWarningLeave"
+          @blur="closeWarning"
+          @click.stop="toggleWarning"
+          @keydown.esc="warningOpen = false"
+        >
+          <IconTriangleAlert class="size-5" aria-hidden="true" />
+        </button>
         <b>{{ balance }}</b>
         <span class="text-muted-foreground text-sm">
           ({{ file.closedOn ? fr.periods.balanceFinal : fr.periods.balanceProvisional }})</span
         >
       </p>
-      <p
+      <ProvisionalNote
         v-if="totals?.provisional && warningOpen"
-        class="text-muted-foreground -mt-2 text-sm"
+        class="-mt-2 text-sm"
         data-testid="provisional-message"
-      >
-        {{ fr.period.settlement.provisionalWarning }}
-      </p>
+      />
     </template>
   </li>
 </template>
