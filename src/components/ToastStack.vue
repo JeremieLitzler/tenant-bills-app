@@ -9,12 +9,10 @@ import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import IconX from '@/components/icons/IconX.vue'
 import { ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui'
 
-import { type Toast, type ToastLevel, useToasts } from '@/composables/useToasts'
+import { AUTO_CLOSE_MS, type Toast, type ToastLevel, useToasts } from '@/composables/useToasts'
 import { fr } from '@/i18n/fr'
 
 const { toasts, dismiss } = useToasts()
-
-const AUTO_CLOSE_MS = 5000
 
 function autoCloses(toast: Toast) {
   return (toast.level === 'info' || toast.level === 'success') && !toast.persistent

@@ -6,6 +6,7 @@ import IconWifiOff from '@/components/icons/IconWifiOff.vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 
 import { usePeriods } from '@/composables/usePeriods'
+import { AUTO_CLOSE_MS } from '@/composables/useToasts'
 import type { SyncState } from '@/composables/useSaveQueue'
 import { fr } from '@/i18n/fr'
 
@@ -24,16 +25,15 @@ const icon = {
   error: IconCircleX,
 }
 
-// Same 5 s as the success toasts: green is good news, not worth the screen space.
-const GREEN_VISIBLE_MS = 5000
-const visible = ref(true)
+// Same delay as the success toasts: green is good news, not worth the screen space.
+const greenBarShown = ref(true)
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 watch(
   syncState,
   (state) => {
     clearTimeout(hideTimer)
-    visible.value = true
-    if (state === 'idle') hideTimer = setTimeout(() => (visible.value = false), GREEN_VISIBLE_MS)
+    greenBarShown.value = true
+    if (state === 'idle') hideTimer = setTimeout(() => (greenBarShown.value = false), AUTO_CLOSE_MS)
   },
   { immediate: true },
 )
@@ -50,12 +50,12 @@ const detail = computed(
   <!-- The live region stays in the DOM when the green bar hides, so a later error is announced. -->
   <div
     class="sticky top-0 z-10 -mx-4"
-    :class="{ '-mt-6 mb-4': visible }"
+    :class="{ '-mt-6 mb-4': greenBarShown }"
     role="status"
     data-testid="sync-region"
   >
     <div
-      v-if="visible"
+      v-if="greenBarShown"
       class="text-background px-4 py-2"
       :class="tint[syncState]"
       data-testid="sync-badge"
