@@ -10,6 +10,11 @@ describe('roundCents', () => {
     expect(roundCents(0.004)).toBe(0)
   })
 
+  it('rounds float noise, which prints in exponent notation, to a plain 0', () => {
+    expect(roundCents(5.7e-14)).toBe(0)
+    expect(roundCents(-5.7e-14)).toBe(0)
+  })
+
   it('keeps a value that already has two decimals', () => {
     expect(roundCents(12.34)).toBe(12.34)
     expect(roundCents(0)).toBe(0)
