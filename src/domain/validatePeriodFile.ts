@@ -156,6 +156,7 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
     ['sections', sectionsAtFault],
     ['water-index', waterIndexAtFault],
     ['estimated-keys', estimatedKeysAtFault],
+    ['end-before-start', endsBeforeStart],
   ] as const
   for (const [code, atFault] of rules) {
     const found = atFault(months)
@@ -163,8 +164,6 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   }
   const closedOn: unknown = raw.closedOn
   if (closedOn !== undefined && !isRealDate(closedOn)) problems.push({ code: 'closed-on' })
-  const reversed = endsBeforeStart(months)
-  if (reversed.length) problems.push({ code: 'end-before-start', months: reversed })
   const warnings: PeriodFileWarning[] = []
   const badTariff = electricityChoiceAtFault(months, 'tariffMode', TARIFF_MODES)
   if (badTariff.length) warnings.push({ code: 'invalid-tariff-mode', months: badTariff })

@@ -121,7 +121,7 @@ usePeriod(id: MaybeRefOrGetter<string>, options?: { checkRemote?: boolean }): {
   status: Readonly<Ref<'loading' | 'ready' | 'not-found' | 'error' | 'misconfigured'>>
   file: Readonly<Ref<ReadonlyPeriodFile | undefined>>  // local copy, queued patches applied (F3); read-only in code
   sha: Readonly<Ref<string | undefined>>              // kept for later writes
-  problems: Readonly<Ref<PeriodFileProblem[]>>        // the "Validation" rules the file breaks, as codes
+  problems: Readonly<Ref<PeriodFileProblem[]>>        // the "Validation" rules the file breaks: a code and the months at fault
   isReadOnly: Readonly<Ref<boolean>>                  // at least one problem: shown with a notice, never written
   refreshStatus: Readonly<Ref<'idle' | 'refreshing' | 'up-to-date' | 'updated' | 'failed'>>  // last "Rafraîchir"
   canRefresh: Readonly<Ref<boolean>>                  // ready and pendingCountFor(id) is zero
