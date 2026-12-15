@@ -9,8 +9,12 @@ import { RouterLink } from 'vue-router'
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import NotFound from '@/components/NotFound.vue'
 import { Button } from '@/components/ui/button'
+import { expireOnUnauthorized } from '@/composables/expireOnUnauthorized'
 import { usePeriod } from '@/composables/usePeriods'
+import { useOnline } from '@/composables/useOnline'
+import { METERS, type Meter } from '@/domain/meters'
 import { fr } from '@/i18n/fr'
+import { loadMeterPhotos, saveMeterPhoto } from '@/sync/meterPhotos'
 
 import { formatValue } from './periodLines'
 import { settlementStatementFigures } from './settlementStatementFigures'
@@ -65,6 +69,40 @@ function loadSignature(event: Event) {
   current.onerror = () => (signatureError.value = true)
   current.readAsDataURL(file)
 }
+
+// Meter pictures (ADR 0014): uploaded to the data repo at once, so they need a connection; the
+// ones already uploaded print offline from this device's copy.
+const { online } = useOnline()
+const photoUrls = ref<Partial<Record<Meter, string>>>({})
+const shownMeters = computed(() => METERS.filter((meter) => photoUrls.value[meter]))
+const photoError = ref<Meter>()
+function showPhoto(meter: Meter, blob: Blob) {
+  const previous = photoUrls.value[meter]
+  if (previous) URL.revokeObjectURL(previous)
+  photoUrls.value = { ...photoUrls.value, [meter]: URL.createObjectURL(blob) }
+}
+watch(
+  () => props.periodId,
+  async (id) => {
+    const photos = await loadMeterPhotos(id)
+    for (const meter of METERS) if (photos[meter]) showPhoto(meter, photos[meter])
+  },
+  { immediate: true },
+)
+async function uploadPhoto(meter: Meter, event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  photoError.value = undefined
+  if (!file) return
+  try {
+    showPhoto(meter, await saveMeterPhoto(props.periodId, meter, file))
+  } catch (error) {
+    expireOnUnauthorized(error)
+    photoError.value = meter
+  }
+  input.value = ''
+}
+onBeforeUnmount(() => Object.values(photoUrls.value).forEach((url) => URL.revokeObjectURL(url)))
 
 // The saved PDF takes the document title as its default name.
 const previousTitle = document.title
@@ -122,7 +160,33 @@ onBeforeUnmount(() => {
         {{ fr.period.print.signatureFile }}
         <input type="file" accept="image/*" data-testid="signature-input" @change="loadSignature" />
       </label>
+      <label v-for="meter in METERS" :key="meter" class="flex flex-col gap-1">
+        {{ fr.period.print.meterInput[meter] }}
+        <input
+          type="file"
+          accept="image/*"
+          :disabled="!online"
+          :data-testid="`photo-input-${meter}`"
+          @change="uploadPhoto(meter, $event)"
+        />
+      </label>
     </div>
+    <p
+      v-if="!online"
+      role="status"
+      class="text-theme-warning mx-auto w-full max-w-[210mm] print:hidden"
+      data-testid="photos-offline"
+    >
+      {{ fr.period.print.photosOffline }}
+    </p>
+    <p
+      v-if="photoError"
+      role="alert"
+      class="text-theme-warning mx-auto w-full max-w-[210mm] print:hidden"
+      data-testid="photo-error"
+    >
+      {{ fr.period.print.photoError(fr.period.print.meterLabel[photoError]) }}
+    </p>
     <p
       v-if="signatureError"
       role="alert"
@@ -269,6 +333,23 @@ onBeforeUnmount(() => {
           {{ period.file.value?.tenantName }}
         </div>
       </div>
+      <!-- Page 2 of the letter; none without a picture. -->
+      <section v-if="shownMeters.length" class="break-before-page" data-testid="letter-photos">
+        <h2 class="mb-3 text-lg font-semibold">{{ fr.period.print.photosTitle }}</h2>
+        <figure
+          v-for="meter in shownMeters"
+          :key="meter"
+          class="mb-3"
+          :data-testid="`photo-${meter}`"
+        >
+          <figcaption class="font-semibold">{{ fr.period.print.meterLabel[meter] }}</figcaption>
+          <img
+            :src="photoUrls[meter]"
+            :alt="fr.period.print.meterPhotoAlt(fr.period.print.meterLabel[meter])"
+            class="max-h-[75mm] max-w-full object-contain"
+          />
+        </figure>
+      </section>
     </article>
   </div>
 </template>
