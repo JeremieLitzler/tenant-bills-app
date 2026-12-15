@@ -87,6 +87,30 @@ describe('SyncBadge', () => {
     expect(wrapper.get('[data-testid="sync-badge"]').classes()).toContain('bg-theme-error')
   })
 
+  it('hides the green banner after 5 s and brings it back when the state changes', async () => {
+    vi.useFakeTimers()
+    try {
+      const { wrapper, queue } = await mountBadge()
+      const badge = () => wrapper.find('[data-testid="sync-badge"]')
+
+      vi.advanceTimersByTime(4999)
+      await wrapper.vm.$nextTick()
+      expect(badge().exists()).toBe(true)
+      vi.advanceTimersByTime(1)
+      await wrapper.vm.$nextTick()
+      expect(badge().exists()).toBe(false)
+
+      drainQueue.mockRejectedValueOnce(new DrainError(new Error('500'), new Map()))
+      await queue.drain()
+      await wrapper.vm.$nextTick()
+      vi.advanceTimersByTime(60_000)
+      await wrapper.vm.$nextTick()
+      expect(badge().exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('is sticky, so it stays visible while scrolling', async () => {
     const { wrapper } = await mountBadge()
 
