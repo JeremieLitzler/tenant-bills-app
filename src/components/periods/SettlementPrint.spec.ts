@@ -26,6 +26,10 @@ vi.mock('@/sync/drainQueue', async (importOriginal) => ({
   drainQueue: async () => new Map(),
 }))
 
+const loadMeterPhotos = vi.hoisted(() => vi.fn())
+const saveMeterPhoto = vi.hoisted(() => vi.fn())
+vi.mock('@/sync/meterPhotos', () => ({ loadMeterPhotos, saveMeterPhoto }))
+
 // The period state is shared by the module, so every test opens its own period.
 let nextYear = 2040
 const nextPeriodId = () => `${nextYear}-${++nextYear}`
@@ -65,6 +69,8 @@ beforeEach(() => {
   getPeriodFile.mockReset()
   putPeriodFile.mockReset()
   enqueuePatch.mockReset()
+  loadMeterPhotos.mockReset().mockResolvedValue({})
+  saveMeterPhoto.mockReset()
   document.title = 'Suivi des charges'
 })
 
@@ -348,5 +354,82 @@ describe('Bilan de consommation et charges', () => {
       (again.get('[data-testid="payment-method-input"]').element as HTMLInputElement).value,
     ).toBe('')
     expect(again.find('[data-testid="letter-payment"]').exists()).toBe(false)
+  })
+})
+
+describe('Photos des compteurs', () => {
+  const blob = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' })
+  const pick = async (wrapper: Awaited<ReturnType<typeof openPrint>>['wrapper'], meter: string) => {
+    const input = wrapper.get(`[data-testid="photo-input-${meter}"]`)
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'photo.png', { type: 'image/png' })],
+      configurable: true,
+    })
+    await input.trigger('change')
+    await flushPromises()
+  }
+
+  it('prints no page 2 without a picture', async () => {
+    const { wrapper } = await openPrint()
+    expect(wrapper.find('[data-testid="letter-photos"]').exists()).toBe(false)
+  })
+
+  it('shows an uploaded picture on page 2 with its label', async () => {
+    saveMeterPhoto.mockResolvedValue(blob())
+    const { wrapper, periodId } = await openPrint()
+
+    await pick(wrapper, 'softened-water')
+
+    expect(saveMeterPhoto).toHaveBeenCalledWith(periodId, 'softened-water', expect.any(File))
+    const section = wrapper.get('[data-testid="letter-photos"]')
+    expect(section.classes()).toContain('break-before-page')
+    expect(section.get('[data-testid="photo-softened-water"]').text()).toBe('Eau adoucie')
+    expect(section.findAll('img')).toHaveLength(1)
+  })
+
+  it('shows the pictures already uploaded, in meter order', async () => {
+    loadMeterPhotos.mockResolvedValue({ 'non-softened-water': blob(), electricity: blob() })
+    const { wrapper } = await openPrint()
+
+    expect(
+      wrapper.findAll('[data-testid="letter-photos"] figcaption').map((c) => c.text()),
+    ).toEqual(['Électricité', 'Eau non adoucie'])
+  })
+
+  it('accepts a picture for a closed period, whose file stays untouched', async () => {
+    saveMeterPhoto.mockResolvedValue(blob())
+    const { wrapper } = await openPrint((json) => (json.closedOn = '2041-09-05'))
+
+    await pick(wrapper, 'electricity')
+
+    expect(wrapper.find('[data-testid="photo-electricity"]').exists()).toBe(true)
+    expect(putPeriodFile).not.toHaveBeenCalled()
+    expect(enqueuePatch).not.toHaveBeenCalled()
+  })
+
+  it('says so when the upload fails', async () => {
+    saveMeterPhoto.mockRejectedValue(new Error('boom'))
+    const { wrapper } = await openPrint()
+
+    await pick(wrapper, 'electricity')
+
+    expect(wrapper.get('[data-testid="photo-error"]').text()).toContain('Électricité')
+    expect(wrapper.find('[data-testid="letter-photos"]').exists()).toBe(false)
+  })
+
+  it('disables the inputs with a message offline, and keeps printing the pictures', async () => {
+    loadMeterPhotos.mockResolvedValue({ electricity: blob() })
+    const { wrapper } = await openPrint()
+    window.dispatchEvent(new Event('offline'))
+    await flushPromises()
+    try {
+      expect(wrapper.find('[data-testid="photos-offline"]').exists()).toBe(true)
+      for (const meter of ['electricity', 'softened-water', 'non-softened-water']) {
+        expect(wrapper.get(`[data-testid="photo-input-${meter}"]`).attributes('disabled')).toBe('')
+      }
+      expect(wrapper.find('[data-testid="photo-electricity"]').exists()).toBe(true)
+    } finally {
+      window.dispatchEvent(new Event('online'))
+    }
   })
 })

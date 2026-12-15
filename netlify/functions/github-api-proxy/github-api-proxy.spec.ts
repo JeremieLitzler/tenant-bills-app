@@ -321,3 +321,101 @@ describe('github-api-proxy, configuration', () => {
     }
   })
 })
+
+describe('github-api-proxy, meter pictures', () => {
+  const FILE = 'period-attachments/2026-2027/electricity.jpg'
+  // FF D8 FF E0: a JPEG header
+  const jpeg = (extra = 0) =>
+    Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(extra)])
+  const picturePut = (path: string, content: string) =>
+    putEvent({ path, message: 'data(2026-2027): meter picture', content })
+
+  it('lists one period folder and gets a picture as binary', async () => {
+    const fetchStub = vi.fn(async () => new Response(jpeg(), { status: 200 }))
+    vi.stubGlobal('fetch', fetchStub)
+
+    const response = expectResponse(await handler(getEvent({ path: FILE }), CONTEXT))
+
+    expect(sentRequest(fetchStub as never).url).toBe(`${BASE}/${FILE}?ref=develop`)
+    expect(
+      ((fetchStub.mock.calls[0] as unknown[])[1] as RequestInit).headers as Record<string, string>,
+    ).toMatchObject({ Accept: 'application/vnd.github.raw+json' })
+    expect(response.isBase64Encoded).toBe(true)
+    expect(response.headers?.['Content-Type']).toBe('image/jpeg')
+    expect(response.body).toBe(jpeg().toString('base64'))
+
+    const list = stubGithub()
+    await handler(getEvent({ path: 'period-attachments/2026-2027' }), CONTEXT)
+    expect(sentRequest(list).url).toBe(`${BASE}/period-attachments/2026-2027?ref=develop`)
+  })
+
+  it('puts a JPEG with its sha', async () => {
+    const fetchStub = stubGithub(200, {})
+
+    await handler(
+      putEvent({ path: FILE, message: 'm', content: jpeg().toString('base64'), sha: 'abc' }),
+      CONTEXT,
+    )
+
+    expect(sentRequest(fetchStub).body).toEqual({
+      message: 'm',
+      content: jpeg().toString('base64'),
+      sha: 'abc',
+      branch: 'develop',
+    })
+  })
+
+  it.each([
+    'period-attachments',
+    'period-attachments/2026',
+    'period-attachments/abcd-efgh/electricity.jpg',
+    'period-attachments/2026-2027/gas.jpg',
+    'period-attachments/2026-2027/electricity.png',
+    'period-attachments/2026-2027/electricity.jpg/x',
+    'period-attachments/2026-2027/../electricity.jpg',
+    'period-attachments//2026-2027/electricity.jpg',
+  ])('refuses the path %j', async (path) => {
+    const fetchStub = stubGithub()
+
+    const read = expectResponse(await handler(getEvent({ path }), CONTEXT))
+    const write = expectResponse(
+      await handler(picturePut(path, jpeg().toString('base64')), CONTEXT),
+    )
+
+    expect([read.statusCode, write.statusCode]).toEqual([403, 403])
+    expect(fetchStub).not.toHaveBeenCalled()
+  })
+
+  it('refuses a put to the picture folder of a period', async () => {
+    const response = expectResponse(
+      await handler(picturePut('period-attachments/2026-2027', jpeg().toString('base64')), CONTEXT),
+    )
+
+    expect(response.statusCode).toBe(403)
+  })
+
+  it('refuses content that is not a JPEG with 415', async () => {
+    const fetchStub = stubGithub()
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('base64')
+
+    for (const content of [png, 'not base64!', '']) {
+      const response = expectResponse(await handler(picturePut(FILE, content), CONTEXT))
+      expect(response.statusCode).toBe(415)
+    }
+    expect(fetchStub).not.toHaveBeenCalled()
+  })
+
+  it('refuses a picture over 2 MB with 413, and accepts one at the cap', async () => {
+    const fetchStub = stubGithub()
+    const cap = 2 * 1024 * 1024
+
+    const tooBig = expectResponse(
+      await handler(picturePut(FILE, jpeg(cap).toString('base64')), CONTEXT),
+    )
+    expect(tooBig.statusCode).toBe(413)
+    expect(fetchStub).not.toHaveBeenCalled()
+
+    await handler(picturePut(FILE, jpeg(cap - 4).toString('base64')), CONTEXT)
+    expect(fetchStub).toHaveBeenCalledOnce()
+  })
+})

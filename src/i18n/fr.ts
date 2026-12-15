@@ -154,6 +154,20 @@ export const fr = {
       landlordMissingLink: 'Le renseigner dans les paramètres de la période',
       datesMissing:
         "La période n'a pas de date de début ou de fin : la ligne « Du / Au » n'est pas imprimée.",
+      photosTitle: 'Relevés',
+      meterLabel: {
+        electricity: 'Électricité',
+        'softened-water': 'Eau adoucie',
+        'non-softened-water': 'Eau non adoucie',
+      },
+      meterInput: {
+        electricity: 'Compteur électrique',
+        'softened-water': "Compteur d'eau adoucie",
+        'non-softened-water': "Compteur d'eau non adoucie",
+      },
+      meterPhotoAlt: (label: string) => `Relevé du compteur : ${label}`,
+      photosOffline: 'Hors connexion : les photos des compteurs ne peuvent pas être envoyées.',
+      photoError: (label: string) => `La photo « ${label} » n'a pas pu être enregistrée.`,
       placeAndDate: 'Le ................................, à ................................',
     },
     upgradeLink: 'Mettre à jour la période',

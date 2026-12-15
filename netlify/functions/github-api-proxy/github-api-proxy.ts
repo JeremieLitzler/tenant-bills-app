@@ -3,7 +3,11 @@
 //   GET ?path=periods                      list the periods folder
 //   GET ?path=periods/2026-2027.json       get one period file (content and SHA)
 //   PUT { path, message, content, sha? }   put one period file (no SHA creates it)
-// Only the repo named by DATA_REPO and paths under `periods/` are accepted, and the branch always
+// and, for the meter pictures (ADR 0014):
+//   GET ?path=period-attachments/2026-2027                      list one period's pictures
+//   GET ?path=period-attachments/2026-2027/electricity.jpg      the picture itself, as binary
+//   PUT { path: 'period-attachments/<period>/<meter>.jpg', ... } a JPEG of at most 2 MB
+// Only the repo named by DATA_REPO and paths under `periods/` or those pictures are accepted, and the branch always
 // comes from DATA_BRANCH (`ref` on reads, `branch` on writes): whatever the client sends is ignored.
 // GitHub's 404 and 409 are passed through; a 401 clears the dead token cookie.
 import type { Handler, HandlerEvent, HandlerResponse } from '@netlify/functions'
@@ -16,6 +20,11 @@ const GITHUB_API_BASE = 'https://api.github.com'
 const GITHUB_ACCEPT_HEADER = 'application/vnd.github+json'
 const USER_AGENT = 'tenant-bills-app/1.0'
 const PERIODS_FOLDER = 'periods'
+// Same names as src/domain/meters.ts (the functions do not import from src).
+const ATTACHMENT_PATH =
+  /^period-attachments\/\d{4}-\d{4}(\/(electricity|softened-water|non-softened-water)\.jpg)?$/
+const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
 interface WritePayload {
   owner?: string
@@ -49,6 +58,10 @@ export const handler: Handler = async (event: HandlerEvent) => {
       return refusal
     }
     const url = `${contentsUrl(target, path as string)}?ref=${encodeURIComponent(target.branch)}`
+    if (isAttachmentFile(path as string)) {
+      const headers = { ...githubHeaders(accessToken), Accept: 'application/vnd.github.raw+json' }
+      return forwardBinary(url, { headers }, isSecureRequest)
+    }
     return forward(url, { headers: githubHeaders(accessToken) }, isSecureRequest)
   }
 
@@ -59,6 +72,12 @@ export const handler: Handler = async (event: HandlerEvent) => {
   const refusal = refuseOutsideDataRepo(target, payload.owner, payload.repo, payload.path, false)
   if (refusal) {
     return refusal
+  }
+  if (isAttachmentFile(payload.path)) {
+    const refused = refuseAttachmentContent(payload.content)
+    if (refused) {
+      return refused
+    }
   }
   const body: Record<string, string> = {
     message: payload.message,
@@ -92,7 +111,7 @@ function refuseOutsideDataRepo(
   if (namesOtherRepo) {
     return jsonResponse(403, { error: 'Repository not allowed' })
   }
-  if (!isPeriodsPath(path, allowFolder)) {
+  if (!isPeriodsPath(path, allowFolder) && !isAttachmentPath(path, allowFolder)) {
     return jsonResponse(403, { error: 'Path not allowed' })
   }
   return null
@@ -112,6 +131,31 @@ function isPeriodsPath(path: string | undefined, allowFolder: boolean): path is 
     return allowFolder
   }
   return rest.every((segment) => segment !== '' && segment !== '.' && segment !== '..')
+}
+
+function isAttachmentPath(path: string | undefined, allowFolder: boolean): path is string {
+  return (
+    typeof path === 'string' &&
+    ATTACHMENT_PATH.test(path) &&
+    (allowFolder || isAttachmentFile(path))
+  )
+}
+
+const isAttachmentFile = (path: string) => path.endsWith('.jpg') && ATTACHMENT_PATH.test(path)
+
+// 415 unless the content is base64 of a JPEG (FF D8 FF), 413 over the cap.
+function refuseAttachmentContent(content: string): HandlerResponse | null {
+  if (!BASE64.test(content)) {
+    return jsonResponse(415, { error: 'Not a JPEG image' })
+  }
+  const bytes = Buffer.from(content, 'base64')
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+    return jsonResponse(415, { error: 'Not a JPEG image' })
+  }
+  if (bytes.length > MAX_ATTACHMENT_BYTES) {
+    return jsonResponse(413, { error: 'Image too large' })
+  }
+  return null
 }
 
 function parseWritePayload(body: string | null): WritePayload | null {
@@ -176,4 +220,32 @@ async function forward(
   }
   const body = await response.json().catch(() => ({}))
   return jsonResponse(response.status, body)
+}
+
+// Raw file content (a picture) goes back as base64, which Netlify decodes into binary.
+async function forwardBinary(
+  url: string,
+  init: RequestInit,
+  isSecureRequest: boolean,
+): Promise<HandlerResponse> {
+  let response: Response
+  try {
+    response = await fetch(url, init)
+  } catch {
+    return jsonResponse(502, { error: 'Unable to reach GitHub' })
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    return response.status === 401
+      ? jsonResponse(401, { error: 'GitHub access token is invalid or expired' }, [
+          buildExpiredCookie(TOKEN_COOKIE_NAME, isSecureRequest),
+        ])
+      : jsonResponse(response.status, error)
+  }
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'image/jpeg' },
+    body: Buffer.from(await response.arrayBuffer()).toString('base64'),
+    isBase64Encoded: true,
+  }
 }
