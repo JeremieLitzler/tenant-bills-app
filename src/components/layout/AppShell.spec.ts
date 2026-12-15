@@ -42,7 +42,7 @@ describe('AppShell, printing', () => {
       expect(element.classList.contains('print:hidden')).toBe(true)
     }
     expect(main.classList.contains('print:p-0')).toBe(true)
-    expect(wrapper.get('[data-testid="sync-badge"]').classes()).toContain('print:hidden')
+    expect(wrapper.get('[data-testid="sync-region"]').classes()).toContain('print:hidden')
   })
 })
 
