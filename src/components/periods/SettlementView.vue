@@ -19,6 +19,7 @@ import {
 import { usePeriod } from '@/composables/usePeriods'
 import { fr } from '@/i18n/fr'
 
+import ProvisionalNote from './ProvisionalNote.vue'
 import { GHOST_COLUMN, ghostMonths, MONTH_COLUMN } from './periodLines'
 import { settlementStatementFigures } from './settlementStatementFigures'
 
@@ -207,14 +208,6 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
         </TableRow>
       </TableBody>
     </Table>
-    <p
-      v-if="statement.provisional"
-      class="text-theme-warning flex items-start gap-2"
-      role="status"
-      data-testid="provisional-note"
-    >
-      <IconTriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-      {{ fr.period.settlement.provisionalWarning }}
-    </p>
+    <ProvisionalNote v-if="statement.provisional" role="status" data-testid="provisional-note" />
   </div>
 </template>

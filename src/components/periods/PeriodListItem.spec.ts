@@ -105,6 +105,40 @@ describe('PeriodListItem', () => {
     expect(message().exists()).toBe(true)
   })
 
+  it('keeps the message open on the click after a hover or focus, closes on a second click, Escape and a click outside', async () => {
+    const w = mount(PeriodListItem, {
+      props: { id: '2026-2027' },
+      global: { plugins: [router] },
+      attachTo: document.body,
+    })
+    Object.assign(own, {
+      status: 'ready',
+      file: { months: [{}] },
+      figures: { months: [], totals: { ...totals, provisional: true } },
+      warnings: [],
+    })
+    await w.vm.$forceUpdate()
+    const icon = w.get('[data-testid="provisional-warning"]')
+    const message = () => w.find('[data-testid="provisional-message"]')
+    await icon.trigger('pointerenter', { pointerType: 'touch' })
+    expect(message().exists()).toBe(false) // a tap fires its own click
+    await icon.trigger('pointerenter', { pointerType: 'mouse' })
+    await icon.trigger('click')
+    expect(message().exists()).toBe(true)
+    await icon.trigger('pointerleave', { pointerType: 'mouse' })
+    await icon.trigger('click')
+    await icon.trigger('click')
+    expect(message().exists()).toBe(false)
+    await icon.trigger('click')
+    await icon.trigger('keydown', { key: 'Escape' })
+    expect(message().exists()).toBe(false)
+    await icon.trigger('click')
+    document.body.click()
+    await w.vm.$nextTick()
+    expect(message().exists()).toBe(false)
+    w.unmount()
+  })
+
   it('keeps the warning button outside the link and clicking it shows the message without navigating', async () => {
     const w = tile({
       file: { months: [{}] },
