@@ -57,14 +57,16 @@ describe('upgradeFromV2ToV3', () => {
 
 describe('upgradeStatus', () => {
   it('offers an open v2 file whose only problem is its version', () => {
-    expect(upgradeStatus({ schemaVersion: 2 }, ['schema-version'])).toBe('upgrade')
+    expect(upgradeStatus({ schemaVersion: 2 }, [{ code: 'schema-version' }])).toBe('upgrade')
   })
   it('blocks an open v2 file with another problem', () => {
-    expect(upgradeStatus({ schemaVersion: 2 }, ['schema-version', 'months'])).toBe('blocked')
+    expect(
+      upgradeStatus({ schemaVersion: 2 }, [{ code: 'schema-version' }, { code: 'months' }]),
+    ).toBe('blocked')
   })
   it('ignores a closed, a v3 or a valid file', () => {
     expect(upgradeStatus({ schemaVersion: 2, closedOn: '2027-09-01' }, [])).toBeUndefined()
     expect(upgradeStatus({ schemaVersion: 3 }, [])).toBeUndefined()
-    expect(upgradeStatus({ schemaVersion: 2 }, ['months'])).toBeUndefined()
+    expect(upgradeStatus({ schemaVersion: 2 }, [{ code: 'months' }])).toBeUndefined()
   })
 })

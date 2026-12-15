@@ -4,8 +4,12 @@ import { validPeriodJson } from '@tests/helpers/periodFile'
 import { validatePeriodFile } from './validatePeriodFile'
 
 const PERIOD_ID = '2026-2027'
-const problemsOf = (raw: unknown) => validatePeriodFile(raw).problems
-const warningsOf = (raw: unknown) => validatePeriodFile(raw).warnings
+const problemsOf = (raw: unknown) => validatePeriodFile(raw).problems.map((p) => p.code)
+const warningsOf = (raw: unknown) => validatePeriodFile(raw).warnings.map((w) => w.code)
+const monthsAtFault = (raw: unknown, code: string) =>
+  [...validatePeriodFile(raw).problems, ...validatePeriodFile(raw).warnings].find(
+    (p) => p.code === code,
+  )?.months
 // The fixture months are empty, so none has a tariff mode or a subscription unit yet.
 const withChoices = (raw: ReturnType<typeof validPeriodJson>) => {
   for (const month of raw.months) {
@@ -54,7 +58,7 @@ describe('validatePeriodFile', () => {
   ])('flags a schemaVersion %s but keeps the file', (_label, schemaVersion) => {
     const result = validatePeriodFile({ ...validPeriodJson(), schemaVersion })
 
-    expect(result.problems).toEqual(['schema-version'])
+    expect(result.problems).toEqual([{ code: 'schema-version' }])
     expect(result.file).toBeDefined()
   })
 
@@ -138,13 +142,59 @@ describe('validatePeriodFile', () => {
     expect(problemsOf(raw)).toEqual(['end-before-start'])
   })
 
-  it('reports end-before-start once, whatever the number of months', () => {
+  it('reports end-before-start once, naming every month at fault', () => {
     const raw = validPeriodJson()
     for (const month of raw.months.slice(0, 2)) {
       Object.assign(month.common, { startDate: '2026-12-12', endDate: '2026-12-11' })
     }
 
     expect(problemsOf(raw)).toEqual(['end-before-start'])
+    expect(monthsAtFault(raw, 'end-before-start')).toEqual([
+      raw.months[0].month,
+      raw.months[1].month,
+    ])
+  })
+
+  it('names the month at fault for each month rule', () => {
+    const raw = validPeriodJson()
+    const [m0, m1, m2, m3] = raw.months
+    delete (m0 as Partial<typeof m0>).internet
+    Object.assign(m1.waterConsumption, { mainMeter: 1.5 })
+    Object.assign(m2.common, { estimatedKeys: 'nope' })
+    m3.month = '2026-13'
+
+    expect(monthsAtFault(raw, 'sections')).toEqual([m0.month])
+    expect(monthsAtFault(raw, 'water-index')).toEqual([m1.month])
+    expect(monthsAtFault(raw, 'estimated-keys')).toEqual([m2.month])
+    expect(monthsAtFault(raw, 'months')).toEqual(['2026-13'])
+  })
+
+  it('names the later month of a duplicate, and the position of an entry without a month', () => {
+    const raw = validPeriodJson()
+    raw.months[1].month = raw.months[0].month
+    delete (raw.months[4] as Partial<(typeof raw.months)[number]>).month
+
+    expect(monthsAtFault(raw, 'months')).toEqual([raw.months[1].month, '#5', raw.months[5].month])
+  })
+
+  it('names no month for a wrong number of months, nor for closed-on and schema-version', () => {
+    const raw = { ...validPeriodJson(), closedOn: 'nope', schemaVersion: 1 }
+    raw.months = []
+
+    expect(validatePeriodFile(raw).problems).toEqual([
+      { code: 'schema-version' },
+      { code: 'months', months: [] },
+      { code: 'closed-on' },
+    ])
+  })
+
+  it('names the months whose tariff mode or subscription unit is wrong', () => {
+    const raw = withChoices(validPeriodJson())
+    Object.assign(raw.months[1].electricity, { tariffMode: 'peak' })
+    Object.assign(raw.months[2].electricity, { subscriptionUnit: 'week' })
+
+    expect(monthsAtFault(raw, 'invalid-tariff-mode')).toEqual([raw.months[1].month])
+    expect(monthsAtFault(raw, 'invalid-subscription-unit')).toEqual([raw.months[2].month])
   })
 
   it.each([

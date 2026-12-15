@@ -72,12 +72,12 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
           <div>
             <p>{{ fr.period.readOnlyNotice }}</p>
             <ul class="list-disc pl-6">
-              <li v-for="problem in period.problems.value" :key="problem">
-                {{ fr.period.problems[problem] }}
+              <li v-for="problem in period.problems.value" :key="problem.code">
+                {{ fr.period.problems[problem.code] }}{{ fr.period.atMonths(problem.months) }}
               </li>
             </ul>
             <RouterLink
-              v-if="period.problems.value.includes('schema-version')"
+              v-if="period.problems.value.some((p) => p.code === 'schema-version')"
               to="/upgrade"
               class="underline"
               data-testid="upgrade-link"
@@ -95,8 +95,8 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
           <div>
             <p>{{ fr.period.warningNotice }}</p>
             <ul class="list-disc pl-6">
-              <li v-for="warning in period.warnings.value" :key="warning">
-                {{ fr.period.warnings[warning] }}
+              <li v-for="warning in period.warnings.value" :key="warning.code">
+                {{ fr.period.warnings[warning.code] }}{{ fr.period.atMonths(warning.months) }}
               </li>
             </ul>
           </div>

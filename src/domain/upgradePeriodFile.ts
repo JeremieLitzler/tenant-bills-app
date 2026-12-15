@@ -10,7 +10,11 @@ export function upgradeStatus(
   file: Pick<PeriodFile, 'schemaVersion' | 'closedOn'>,
   problems: readonly PeriodFileProblem[],
 ): 'upgrade' | 'blocked' | undefined {
-  if (file.schemaVersion !== 2 || file.closedOn || !problems.includes('schema-version'))
+  if (
+    file.schemaVersion !== 2 ||
+    file.closedOn ||
+    !problems.some((p) => p.code === 'schema-version')
+  )
     return undefined
   return problems.length === 1 ? 'upgrade' : 'blocked'
 }

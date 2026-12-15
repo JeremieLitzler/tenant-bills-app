@@ -219,7 +219,7 @@ async function setCell(id: string, month: string | null, field: string, value: u
   }
   if (entry.problems.length) {
     throw new Error(
-      `The period ${id} cannot be edited: it is read-only (${entry.problems.join(', ')})`,
+      `The period ${id} cannot be edited: it is read-only (${entry.problems.map((p) => p.code).join(', ')})`,
     )
   }
   if (entry.file.closedOn) {
@@ -256,7 +256,7 @@ async function upgradePeriods(copiesByPeriod: Record<string, EstimateCopies>): P
     const patch = { period: id, month: null, field: UPGRADE_FIELD, value: copiesByPeriod[id] ?? {} }
     await useSaveQueue().enqueue(patch)
     applyPatch(entry.file!, patch)
-    entry.problems = entry.problems.filter((problem) => problem !== 'schema-version')
+    entry.problems = entry.problems.filter((problem) => problem.code !== 'schema-version')
   }
   await drainQueued()
 }

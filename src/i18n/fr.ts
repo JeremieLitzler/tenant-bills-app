@@ -346,6 +346,11 @@ export const fr = {
       'end-before-start':
         'La date de début du mois ne peut pas être plus avancée que la date de fin de mois.',
     },
+    // Appended to a notice: the months at fault, nothing when the rule names none.
+    atMonths: (months: string[] = []) =>
+      months.length
+        ? ` (${months.length > 1 ? 'mois concernés' : 'mois concerné'} : ${frList.format(months)})`
+        : '',
     warningNotice:
       'Certaines données du fichier sont à compléter. La période reste modifiable : renseignez-les dans le mois concerné.',
     warnings: {

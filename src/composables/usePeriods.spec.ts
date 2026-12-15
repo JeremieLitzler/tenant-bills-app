@@ -272,7 +272,7 @@ describe('usePeriod', () => {
 
     expect(period.status.value).toBe('ready')
     expect(period.isReadOnly.value).toBe(true)
-    expect(period.problems.value).toEqual(['schema-version'])
+    expect(period.problems.value).toEqual([{ code: 'schema-version' }])
     expect(period.file.value).toBeDefined()
   })
 
