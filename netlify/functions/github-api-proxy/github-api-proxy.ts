@@ -145,11 +145,8 @@ const isAttachmentFile = (path: string) => path.endsWith('.jpg') && ATTACHMENT_P
 
 // 415 unless the content is base64 of a JPEG (FF D8 FF), 413 over the cap.
 function refuseAttachmentContent(content: string): HandlerResponse | null {
-  if (!BASE64.test(content)) {
-    return jsonResponse(415, { error: 'Not a JPEG image' })
-  }
   const bytes = Buffer.from(content, 'base64')
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+  if (!BASE64.test(content) || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
     return jsonResponse(415, { error: 'Not a JPEG image' })
   }
   if (bytes.length > MAX_ATTACHMENT_BYTES) {
