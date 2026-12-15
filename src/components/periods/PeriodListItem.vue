@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
@@ -44,6 +44,8 @@ const sections = computed(() =>
     }
   }),
 )
+
+const warningOpen = ref(false)
 
 const balance = computed(() => {
   const t = totals.value
@@ -111,11 +113,23 @@ const balance = computed(() => {
         </template>
       </dl>
       <p class="mt-auto border-t pt-2" data-testid="period-balance">
-        <ProvisionalWarning v-if="totals?.provisional" class="relative z-10 mr-1" />
+        <ProvisionalWarning
+          v-if="totals?.provisional"
+          v-model:open="warningOpen"
+          class="relative z-10 mr-1"
+        />
         <b>{{ balance }}</b>
         <span class="text-muted-foreground text-sm">
           ({{ file.closedOn ? fr.periods.balanceFinal : fr.periods.balanceProvisional }})</span
         >
+      </p>
+      <p
+        v-if="totals?.provisional && warningOpen"
+        class="text-muted-foreground -mt-2 text-sm"
+        role="status"
+        data-testid="provisional-message"
+      >
+        {{ fr.period.settlement.provisionalWarning }}
       </p>
     </template>
   </li>
