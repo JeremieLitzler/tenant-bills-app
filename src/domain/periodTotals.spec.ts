@@ -65,6 +65,16 @@ describe('periodTotals next advance', () => {
     expect(totals.settlementAmount).toBe(0)
   })
 
+  it.each([
+    ['exactly 0.00', 14],
+    ['a balance that rounds to 0.00 (-0.004)', 14.0008],
+  ])('names the tenant as debtor for %s', (_label, share) => {
+    // advances 70, shares 5 x share
+    const totals = periodTotals(entries, [month(share, 0)])
+    expect(totals.settlementAmount).toBe(0)
+    expect(totals.settlementDirection).toBe('tenantToLandlord')
+  })
+
   it('counts an uncomputable share as zero and flags the totals as provisional', () => {
     const totals = periodTotals(entries, [month(20, 0), month(20, undefined)])
     expect(totals.heatPumpMaintenanceTenant).toBe(0)

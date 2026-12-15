@@ -131,6 +131,18 @@ describe('Situation comptable', () => {
     )
   })
 
+  it('says the tenant owes the landlord 0,00 € for a zero balance', async () => {
+    // One month's advance equal to the exact tenant shares cancels them.
+    const { wrapper, totals } = await openSettlement((json) => {
+      json.months[0].common.tenantBillAdvance = computePeriodFigures(json as never).totals
+        .totalTenantShares!
+    })
+    expect(totals.settlementAmount).toBe(0)
+    expect(wrapper.get('[data-testid="settlement-direction"]').text()).toBe(
+      `Le locataire doit au bailleur ${euros(0)}`,
+    )
+  })
+
   it('shows the next advance rounded up to the euro with the exact average', async () => {
     const { wrapper, totals } = await openSettlement()
     const text = wrapper.get('[data-testid="next-advance"]').text()
