@@ -8,7 +8,7 @@ export const SUPPORTED_SCHEMA_VERSION = 3
 export const PREVIOUS_SCHEMA_VERSION = 2
 
 // One code per rule, so the page can word the notice and a test can name the rule.
-export type PeriodFileProblem =
+export type PeriodFileProblemCode =
   | 'schema-version'
   | 'months'
   | 'sections'
@@ -17,9 +17,19 @@ export type PeriodFileProblem =
   | 'closed-on'
   | 'end-before-start'
 
+// `months` names the months at fault ("YYYY-MM", or "#n" for an entry without one); absent for a
+// rule not tied to a month; empty for a wrong number of months.
+export interface PeriodFileProblem {
+  code: PeriodFileProblemCode
+  months?: string[]
+}
+
 // Reported but not blocking: the month shows its fields and typing the value fixes it, so a file
 // with one of these stays writable.
-export type PeriodFileWarning = 'invalid-tariff-mode' | 'invalid-subscription-unit'
+export interface PeriodFileWarning {
+  code: 'invalid-tariff-mode' | 'invalid-subscription-unit'
+  months: string[]
+}
 
 export interface PeriodFileValidation {
   // Undefined when the JSON is not shaped like a period file at all (unreadable).
@@ -59,61 +69,68 @@ function isRealDate(value: unknown): value is string {
   )
 }
 
+// The label of a month entry in a message: its `month`, or its position when that is not a string.
+const monthLabel = (entry: unknown, index: number): string =>
+  isObject(entry) && typeof entry.month === 'string' ? entry.month : `#${index + 1}`
+
+const monthsWhere = (months: unknown[], isAtFault: (entry: unknown, index: number) => boolean) =>
+  months.flatMap((entry, index) => (isAtFault(entry, index) ? [monthLabel(entry, index)] : []))
+
 // One to twelve entries, each `month` a "YYYY-MM", unique and in order (strings of that shape
-// compare like dates).
-function hasValidMonths(months: unknown[]): boolean {
-  return (
-    months.length >= 1 &&
-    months.length <= MAX_MONTHS &&
-    months.every(
-      (entry, index) =>
+// compare like dates). A wrong count names no month.
+function monthsAtFault(months: unknown[]): string[] | undefined {
+  const atFault = monthsWhere(
+    months,
+    (entry, index) =>
+      !(
         isObject(entry) &&
         typeof entry.month === 'string' &&
         MONTH_PATTERN.test(entry.month) &&
-        (index === 0 || (months[index - 1] as JsonObject).month! < entry.month),
-    )
+        (index === 0 || (months[index - 1] as JsonObject).month! < entry.month)
+      ),
   )
+  return months.length < 1 || months.length > MAX_MONTHS || atFault.length ? atFault : undefined
 }
 
-function everyMonthHasSections(months: unknown[]): boolean {
-  return months.every((entry) => isObject(entry) && SECTION_NAMES.every((s) => isObject(entry[s])))
-}
+const sectionsAtFault = (months: unknown[]) =>
+  monthsWhere(
+    months,
+    (entry) => !isObject(entry) || !SECTION_NAMES.every((s) => isObject(entry[s])),
+  )
 
-function everyWaterIndexIsInteger(months: unknown[]): boolean {
-  return months.every((entry) => {
-    if (!isObject(entry) || !isObject(entry.waterConsumption)) return true
+const waterIndexAtFault = (months: unknown[]) =>
+  monthsWhere(months, (entry) => {
+    if (!isObject(entry) || !isObject(entry.waterConsumption)) return false
     const water = entry.waterConsumption
-    return WATER_INDEX_KEYS.every((key) => water[key] === undefined || Number.isInteger(water[key]))
+    return !WATER_INDEX_KEYS.every(
+      (key) => water[key] === undefined || Number.isInteger(water[key]),
+    )
   })
-}
 
 // `estimatedKeys` is optional; when present it is a list of strings (the keys still estimated).
-function everyEstimatedKeysIsAStringList(months: unknown[]): boolean {
-  return months.every((entry) => {
-    if (!isObject(entry) || !isObject(entry.common)) return true
+const estimatedKeysAtFault = (months: unknown[]) =>
+  monthsWhere(months, (entry) => {
+    if (!isObject(entry) || !isObject(entry.common)) return false
     const keys = entry.common.estimatedKeys
-    return keys === undefined || (Array.isArray(keys) && keys.every((k) => typeof k === 'string'))
+    return !(
+      keys === undefined ||
+      (Array.isArray(keys) && keys.every((k) => typeof k === 'string'))
+    )
   })
-}
 
 // A missing or malformed date is "not typed yet", not a problem; ISO dates compare like strings.
-function someMonthEndsBeforeItStarts(months: unknown[]): boolean {
-  return months.some((entry) => {
+const endsBeforeStart = (months: unknown[]) =>
+  monthsWhere(months, (entry) => {
     if (!isObject(entry) || !isObject(entry.common)) return false
     const { startDate, endDate } = entry.common
     return isRealDate(startDate) && isRealDate(endDate) && endDate < startDate
   })
-}
 
 // Without these two inherited choices the electricity figures of the month cannot be computed.
-function everyMonthHasElectricityChoice(
-  months: unknown[],
-  key: string,
-  allowed: readonly string[],
-): boolean {
-  return months.every((entry) => {
-    if (!isObject(entry) || !isObject(entry.electricity)) return true // reported as 'sections'
-    return allowed.includes(entry.electricity[key] as string)
+function electricityChoiceAtFault(months: unknown[], key: string, allowed: readonly string[]) {
+  return monthsWhere(months, (entry) => {
+    if (!isObject(entry) || !isObject(entry.electricity)) return false // reported as 'sections'
+    return !allowed.includes(entry.electricity[key] as string)
   })
 }
 
@@ -132,20 +149,26 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   const isReadable =
     raw.schemaVersion === SUPPORTED_SCHEMA_VERSION ||
     (raw.schemaVersion === PREVIOUS_SCHEMA_VERSION && raw.closedOn !== undefined)
-  if (!isReadable) problems.push('schema-version')
-  if (!hasValidMonths(months)) problems.push('months')
-  if (!everyMonthHasSections(months)) problems.push('sections')
-  if (!everyWaterIndexIsInteger(months)) problems.push('water-index')
-  if (!everyEstimatedKeysIsAStringList(months)) problems.push('estimated-keys')
+  if (!isReadable) problems.push({ code: 'schema-version' })
+  const badMonths = monthsAtFault(months)
+  if (badMonths) problems.push({ code: 'months', months: badMonths })
+  const rules = [
+    ['sections', sectionsAtFault],
+    ['water-index', waterIndexAtFault],
+    ['estimated-keys', estimatedKeysAtFault],
+  ] as const
+  for (const [code, atFault] of rules) {
+    const found = atFault(months)
+    if (found.length) problems.push({ code, months: found })
+  }
   const closedOn: unknown = raw.closedOn
-  if (closedOn !== undefined && !isRealDate(closedOn)) problems.push('closed-on')
-  if (someMonthEndsBeforeItStarts(months)) problems.push('end-before-start')
+  if (closedOn !== undefined && !isRealDate(closedOn)) problems.push({ code: 'closed-on' })
+  const reversed = endsBeforeStart(months)
+  if (reversed.length) problems.push({ code: 'end-before-start', months: reversed })
   const warnings: PeriodFileWarning[] = []
-  if (!everyMonthHasElectricityChoice(months, 'tariffMode', TARIFF_MODES)) {
-    warnings.push('invalid-tariff-mode')
-  }
-  if (!everyMonthHasElectricityChoice(months, 'subscriptionUnit', SUBSCRIPTION_UNITS)) {
-    warnings.push('invalid-subscription-unit')
-  }
+  const badTariff = electricityChoiceAtFault(months, 'tariffMode', TARIFF_MODES)
+  if (badTariff.length) warnings.push({ code: 'invalid-tariff-mode', months: badTariff })
+  const badUnit = electricityChoiceAtFault(months, 'subscriptionUnit', SUBSCRIPTION_UNITS)
+  if (badUnit.length) warnings.push({ code: 'invalid-subscription-unit', months: badUnit })
   return { file: raw, problems, warnings }
 }

@@ -8,7 +8,7 @@ interface Mocked {
   status: string
   file?: unknown
   figures?: unknown
-  warnings: string[]
+  warnings: { code: string; months: string[] }[]
 }
 const own = vi.hoisted<Mocked>(() => ({ status: 'ready', warnings: [] }))
 const usePeriodSpy = vi.hoisted(() => vi.fn())
@@ -172,7 +172,7 @@ describe('PeriodListItem', () => {
     const w = tile({
       file,
       figures: { months: [{ warnings: { a: 'x', b: 'y' } }, { warnings: {} }], totals },
-      warnings: ['invalid-tariff-mode'],
+      warnings: [{ code: 'invalid-tariff-mode', months: ['2027-01'] }],
     })
     expect(w.get('[data-testid="period-warnings"]').text()).toBe('3 avertissements')
     expect(

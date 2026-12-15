@@ -260,6 +260,19 @@ describe('period page', () => {
     expect(wrapper.findAll('[data-testid="period-month"]')).toHaveLength(12)
   })
 
+  it('names the month at fault in the read-only notice', async () => {
+    const json = periodJson()
+    Object.assign(json.months[1].waterConsumption, { mainMeter: 1.5 })
+    getPeriodFile.mockResolvedValue({ json, sha: 's' })
+
+    const { wrapper } = await openPeriodPage()
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="period-read-only"]').text()).toContain(
+      `mois concerné : ${json.months[1].month}`,
+    )
+  })
+
   it('warns about a month without tariff mode or subscription unit, and stays editable', async () => {
     getPeriodFile.mockResolvedValue({ json: periodJson(), sha: 's' })
 
@@ -269,6 +282,7 @@ describe('period page', () => {
     const warnings = wrapper.get('[data-testid="period-warnings"]')
     expect(warnings.text()).toContain('mode tarifaire')
     expect(warnings.text()).toContain("unité d'abonnement")
+    expect(warnings.text()).toMatch(/mois concernés : 2026-\d{2}/)
     expect(wrapper.find('[data-testid="period-read-only"]').exists()).toBe(false)
   })
 
