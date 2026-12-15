@@ -6,10 +6,10 @@ import { validatePeriodFile } from './validatePeriodFile'
 const PERIOD_ID = '2026-2027'
 const problemsOf = (raw: unknown) => validatePeriodFile(raw).problems.map((p) => p.code)
 const warningsOf = (raw: unknown) => validatePeriodFile(raw).warnings.map((w) => w.code)
-const monthsAtFault = (raw: unknown, code: string) =>
-  [...validatePeriodFile(raw).problems, ...validatePeriodFile(raw).warnings].find(
-    (p) => p.code === code,
-  )?.months
+const monthsReportedFor = (raw: unknown, code: string) => {
+  const { problems, warnings } = validatePeriodFile(raw)
+  return [...problems, ...warnings].find((p) => p.code === code)?.months
+}
 // The fixture months are empty, so none has a tariff mode or a subscription unit yet.
 const withChoices = (raw: ReturnType<typeof validPeriodJson>) => {
   for (const month of raw.months) {
@@ -149,7 +149,7 @@ describe('validatePeriodFile', () => {
     }
 
     expect(problemsOf(raw)).toEqual(['end-before-start'])
-    expect(monthsAtFault(raw, 'end-before-start')).toEqual([
+    expect(monthsReportedFor(raw, 'end-before-start')).toEqual([
       raw.months[0].month,
       raw.months[1].month,
     ])
@@ -163,10 +163,10 @@ describe('validatePeriodFile', () => {
     Object.assign(m2.common, { estimatedKeys: 'nope' })
     m3.month = '2026-13'
 
-    expect(monthsAtFault(raw, 'sections')).toEqual([m0.month])
-    expect(monthsAtFault(raw, 'water-index')).toEqual([m1.month])
-    expect(monthsAtFault(raw, 'estimated-keys')).toEqual([m2.month])
-    expect(monthsAtFault(raw, 'months')).toEqual(['2026-13'])
+    expect(monthsReportedFor(raw, 'sections')).toEqual([m0.month])
+    expect(monthsReportedFor(raw, 'water-index')).toEqual([m1.month])
+    expect(monthsReportedFor(raw, 'estimated-keys')).toEqual([m2.month])
+    expect(monthsReportedFor(raw, 'months')).toEqual(['2026-13'])
   })
 
   it('names the later month of a duplicate, and the position of an entry without a month', () => {
@@ -174,7 +174,11 @@ describe('validatePeriodFile', () => {
     raw.months[1].month = raw.months[0].month
     delete (raw.months[4] as Partial<(typeof raw.months)[number]>).month
 
-    expect(monthsAtFault(raw, 'months')).toEqual([raw.months[1].month, '#5', raw.months[5].month])
+    expect(monthsReportedFor(raw, 'months')).toEqual([
+      raw.months[1].month,
+      '#5',
+      raw.months[5].month,
+    ])
   })
 
   it('names no month for a wrong number of months, nor for closed-on and schema-version', () => {
@@ -193,8 +197,8 @@ describe('validatePeriodFile', () => {
     Object.assign(raw.months[1].electricity, { tariffMode: 'peak' })
     Object.assign(raw.months[2].electricity, { subscriptionUnit: 'week' })
 
-    expect(monthsAtFault(raw, 'invalid-tariff-mode')).toEqual([raw.months[1].month])
-    expect(monthsAtFault(raw, 'invalid-subscription-unit')).toEqual([raw.months[2].month])
+    expect(monthsReportedFor(raw, 'invalid-tariff-mode')).toEqual([raw.months[1].month])
+    expect(monthsReportedFor(raw, 'invalid-subscription-unit')).toEqual([raw.months[2].month])
   })
 
   it.each([
