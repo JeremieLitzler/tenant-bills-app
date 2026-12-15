@@ -3,7 +3,7 @@ import IconCircleCheck from '@/components/icons/IconCircleCheck.vue'
 import IconCircleX from '@/components/icons/IconCircleX.vue'
 import IconLoaderCircle from '@/components/icons/IconLoaderCircle.vue'
 import IconWifiOff from '@/components/icons/IconWifiOff.vue'
-import { computed } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 
 import { usePeriods } from '@/composables/usePeriods'
 import type { SyncState } from '@/composables/useSaveQueue'
@@ -24,6 +24,21 @@ const icon = {
   error: IconCircleX,
 }
 
+// Same 5 s as the success toasts: green is good news, not worth the screen space.
+const GREEN_VISIBLE_MS = 5000
+const visible = ref(true)
+let hideTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  syncState,
+  (state) => {
+    clearTimeout(hideTimer)
+    visible.value = true
+    if (state === 'idle') hideTimer = setTimeout(() => (visible.value = false), GREEN_VISIBLE_MS)
+  },
+  { immediate: true },
+)
+onScopeDispose(() => clearTimeout(hideTimer))
+
 const detail = computed(
   () =>
     `${pendingCount.value > 0 ? `${fr.shell.pending(pendingCount.value)}. ` : ''}${fr.shell.syncDetail[syncState.value]}`,
@@ -33,6 +48,7 @@ const detail = computed(
 <template>
   <!-- Sticky full-width banner: the landlord sees what is not saved while scrolling. -->
   <div
+    v-if="visible"
     class="text-background sticky top-0 z-10 -mx-4 -mt-6 mb-4 px-4 py-2"
     :class="tint[syncState]"
     role="status"
