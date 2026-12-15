@@ -174,6 +174,33 @@ describe('period table selection', () => {
     expect(active(w)).toBe(first)
   })
 
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves a modified arrow (%s) to the browser',
+    async (modifier) => {
+      const w = await mountTable()
+      const before = active(w)
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        [modifier]: true,
+        bubbles: true,
+        cancelable: true,
+      })
+      grid(w).element.dispatchEvent(event)
+      await flushPromises()
+      expect(event.defaultPrevented).toBe(false)
+      expect(active(w)).toBe(before)
+      const plain = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      })
+      grid(w).element.dispatchEvent(plain)
+      await flushPromises()
+      expect(plain.defaultPrevented).toBe(true)
+      expect(active(w)).not.toBe(before)
+    },
+  )
+
   it('stops at the bottom-right corner', async () => {
     const w = await mountTable()
     await cellAt(w, LINES.length - 1, 11).trigger('click')

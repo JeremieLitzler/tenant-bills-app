@@ -135,7 +135,8 @@ function openForm(key: string, colIndex: number) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  const arrow = MOVES[event.key]
+  // Alt+Arrow is the browser's back/forward: leave modified arrows alone.
+  const arrow = event.altKey || event.ctrlKey || event.metaKey ? undefined : MOVES[event.key]
   if (arrow) {
     event.preventDefault()
     // On a header row, right opens the section and left closes it.
