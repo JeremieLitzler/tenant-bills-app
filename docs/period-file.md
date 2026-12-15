@@ -187,6 +187,8 @@ The app opens a file read-only, and refuses to write it, when:
 
 A month whose `electricity.tariffMode` is not `"base"` or `"hchp"`, or whose `electricity.subscriptionUnit` is not `"day"` or `"month"`, is only a warning: the file stays writable, the page lists the warning, and typing the value in the month clears it.
 
+The page names the months at fault in each of these messages, except for `schemaVersion`, `closedOn` and a wrong number of months, which concern no month.
+
 ## Writing
 
 Two-space indentation, keys in the order of this document with each `...Previous` key placed right before its current key (as in the example), and a trailing newline, so each commit's diff shows only the edited cells.
