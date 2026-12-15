@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
@@ -46,6 +46,10 @@ const sections = computed(() =>
 )
 
 const warningOpen = ref(false)
+watch(
+  () => totals.value?.provisional,
+  () => (warningOpen.value = false), // a later provisional state must not reopen the message by itself
+)
 
 const balance = computed(() => {
   const t = totals.value
@@ -126,7 +130,6 @@ const balance = computed(() => {
       <p
         v-if="totals?.provisional && warningOpen"
         class="text-muted-foreground -mt-2 text-sm"
-        role="status"
         data-testid="provisional-message"
       >
         {{ fr.period.settlement.provisionalWarning }}

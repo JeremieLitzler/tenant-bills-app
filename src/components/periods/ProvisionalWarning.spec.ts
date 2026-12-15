@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import ProvisionalWarning from './ProvisionalWarning.vue'
 
-const mountOpen = () => {
+const mountControlled = () => {
   const w = mount(ProvisionalWarning, {
     attachTo: document.body,
     props: { open: false, 'onUpdate:open': (v: boolean) => w.setProps({ open: v }) },
@@ -14,7 +14,7 @@ const isOpen = (w: ReturnType<typeof mount>) => (w.props() as { open: boolean })
 
 describe('ProvisionalWarning', () => {
   it('opens on focus, closes on a second click and on a click outside', async () => {
-    const w = mountOpen()
+    const w = mountControlled()
     const icon = w.get('[data-testid="provisional-warning"]')
     expect(icon.element.tagName).toBe('BUTTON')
     await icon.trigger('focus')
@@ -32,7 +32,7 @@ describe('ProvisionalWarning', () => {
   })
 
   it('opens on mouse hover and closes on hover out, ignoring touch pointers', async () => {
-    const w = mountOpen()
+    const w = mountControlled()
     const icon = w.get('[data-testid="provisional-warning"]')
     await icon.trigger('pointerenter', { pointerType: 'touch' })
     expect(isOpen(w)).toBe(false)
