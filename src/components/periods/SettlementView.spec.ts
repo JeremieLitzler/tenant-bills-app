@@ -139,7 +139,7 @@ describe('Situation comptable', () => {
     })
     expect(totals.settlementAmount).toBe(0)
     expect(wrapper.get('[data-testid="settlement-direction"]').text()).toBe(
-      `Le locataire doit au bailleur ${euros(0)}`,
+      'Le locataire doit au bailleur 0,00\u00a0€',
     )
   })
 
