@@ -24,6 +24,9 @@ export interface Toast extends ToastInput {
 
 export const MAX_VISIBLE_TOASTS = 3
 
+// How long a good-news message stays: info and success toasts, and the green sync banner (#272).
+export const AUTO_CLOSE_MS = 5000
+
 // `dataCause` (a wrong repo or branch, #104) adds the line saying which Netlify variable to check.
 export function misconfiguredToastFor(dataCause?: DataCause): ToastInput {
   return {
