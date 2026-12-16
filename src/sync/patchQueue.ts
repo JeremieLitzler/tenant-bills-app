@@ -24,7 +24,7 @@ export async function enqueuePatch(patch: Patch): Promise<void> {
 // Every queued patch, in the order they were typed.
 export async function listPatches(): Promise<Patch[]> {
   const all = await withStore((store) => request<QueuedPatch[]>(store.getAll()))
-  return all.sort((a, b) => a.seq - b.seq).map((queued) => queued.patch)
+  return [...all].sort((a, b) => a.seq - b.seq).map((queued) => queued.patch)
 }
 
 // Removes the sent patches, unless the cell was retyped meanwhile (its value then differs).
