@@ -24,13 +24,12 @@ const statement = computed(() =>
   settlementStatementFigures(period.file.value, period.figures.value),
 )
 // Red text while the period is not closed (text, so it prints without the background graphics).
-const watermark = computed(() =>
-  statement.value.state === 'final'
-    ? undefined
-    : statement.value.state === 'estimated'
-      ? fr.period.print.watermarkEstimated
-      : fr.period.print.watermarkProvisional,
-)
+const watermark = computed(() => {
+  const { state } = statement.value
+  if (state === 'final') return undefined
+  if (state === 'estimated') return fr.period.print.watermarkEstimated
+  return fr.period.print.watermarkProvisional
+})
 const name = computed(() => period.file.value?.periodName)
 
 // The first month's start and the last month's end; a period not yet filled in has none.
