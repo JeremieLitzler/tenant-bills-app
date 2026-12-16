@@ -41,6 +41,7 @@ export default mergeConfig(
           },
         },
       ],
+      // The include and exclude lists are mirrored in sonar-project.properties.
       coverage: {
         provider: 'v8',
         reporter: ['text', 'json-summary', 'html', 'lcov'],

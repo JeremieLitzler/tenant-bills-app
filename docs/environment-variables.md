@@ -50,6 +50,11 @@ Each environment uses its own OAuth app and its own branch of the one data repo.
 - Fork pull requests get no secrets, so they do not deploy. This is a one-developer repository.
 - Local development: `netlify dev` on `http://localhost:8888`, `DATA_BRANCH=develop`, with its own OAuth app.
 
+### How the Sonar scan is wired
+
+- The `verify` job of `.github/workflows/pull-request.yml` scans the branch with SonarCloud and fails when the quality gate fails. The GitHub repository secret `SONAR_TOKEN` (a SonarCloud token) feeds it.
+- Fork pull requests get no secrets, so that step fails for them.
+
 ## Netlify settings
 
 On each Netlify site:
