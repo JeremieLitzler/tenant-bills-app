@@ -10,10 +10,9 @@ export type MeterPhotos = Partial<Record<Meter, Blob>>
 
 const cacheKey = (period: string, meter: Meter) => `${period}/${meter}`
 const savePhotoCopy = (period: string, meter: Meter, blob: Blob) =>
-  withStore(
-    PHOTO_STORE,
-    async (store) => void (await request(store.put({ key: cacheKey(period, meter), blob }))),
-  ).catch(() => undefined)
+  withStore(PHOTO_STORE, async (store) => {
+    await request(store.put({ key: cacheKey(period, meter), blob }))
+  }).catch(() => undefined)
 const readPhotoCopy = (period: string, meter: Meter) =>
   withStore(PHOTO_STORE, (store) =>
     request<{ blob: Blob } | undefined>(store.get(cacheKey(period, meter))),

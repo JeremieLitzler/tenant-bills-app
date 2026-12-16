@@ -11,10 +11,9 @@ export const saveEstimate = (
   month: string,
   indexes: Record<string, number>,
 ): Promise<void> =>
-  withStore(
-    ESTIMATE_STORE,
-    async (store) => void (await request(store.put({ key: keyOf(period, month), indexes }))),
-  ).catch(() => undefined)
+  withStore(ESTIMATE_STORE, async (store) => {
+    await request(store.put({ key: keyOf(period, month), indexes }))
+  }).catch(() => undefined)
 
 export const readEstimate = (
   period: string,
@@ -27,7 +26,6 @@ export const readEstimate = (
     .catch(() => undefined)
 
 export const removeEstimate = (period: string, month: string): Promise<void> =>
-  withStore(
-    ESTIMATE_STORE,
-    async (store) => void (await request(store.delete(keyOf(period, month)))),
-  ).catch(() => undefined)
+  withStore(ESTIMATE_STORE, async (store) => {
+    await request(store.delete(keyOf(period, month)))
+  }).catch(() => undefined)

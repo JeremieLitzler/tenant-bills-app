@@ -10,9 +10,9 @@ export interface PeriodCopy {
 }
 
 export const savePeriodCopy = (copy: PeriodCopy): Promise<void> =>
-  withStore(COPY_STORE, async (store) => void (await request(store.put(copy)))).catch(
-    () => undefined,
-  )
+  withStore(COPY_STORE, async (store) => {
+    await request(store.put(copy))
+  }).catch(() => undefined)
 
 export const readPeriodCopy = (id: string): Promise<PeriodCopy | undefined> =>
   withStore(COPY_STORE, (store) => request<PeriodCopy | undefined>(store.get(id))).catch(
