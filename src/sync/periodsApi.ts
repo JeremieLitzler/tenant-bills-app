@@ -153,7 +153,9 @@ export async function getPeriodFile(id: string): Promise<PeriodFileContent> {
   }
   const answer = (await response.json()) as ContentsFile
   if (typeof answer?.content !== 'string' || typeof answer.sha !== 'string') {
-    throw new MalformedResponseError(`Loading the period ${id} returned something other than a file`)
+    throw new MalformedResponseError(
+      `Loading the period ${id} returned something other than a file`,
+    )
   }
   return { json: JSON.parse(decodeBase64Utf8(answer.content)), sha: answer.sha }
 }
