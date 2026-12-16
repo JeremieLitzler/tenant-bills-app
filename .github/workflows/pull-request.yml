@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Sonar needs the full history to blame new code
 
       # The pnpm version comes from "packageManager" in package.json.
       - uses: pnpm/action-setup@v6
@@ -29,5 +31,9 @@ jobs:
       - name: Coverage table in the job summary
         if: always()
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - name: SonarCloud scan and quality gate
+        uses: SonarSource/sonarqube-scan-action@v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - run: pnpm run build
       - run: pnpm run test:build
