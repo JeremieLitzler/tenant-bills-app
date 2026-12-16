@@ -31,9 +31,10 @@ jobs:
       - name: Coverage table in the job summary
         if: always()
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - run: pnpm run build
+      - run: pnpm run test:build
+      # Last, so a failed gate does not hide the build results.
       - name: SonarCloud scan and quality gate
         uses: SonarSource/sonarqube-scan-action@v7
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - run: pnpm run build
-      - run: pnpm run test:build
