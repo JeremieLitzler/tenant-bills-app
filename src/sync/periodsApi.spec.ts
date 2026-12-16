@@ -4,6 +4,7 @@ import {
   getPeriodFile,
   getPeriodSha,
   listPeriodIds,
+  MalformedResponseError,
   MisconfiguredError,
   NotFoundError,
   PeriodExistsError,
@@ -62,7 +63,7 @@ describe('listPeriodIds', () => {
   it('throws when the answer is not a list', async () => {
     stubProxy(200, { name: '2026-2027.json' })
 
-    await expect(listPeriodIds()).rejects.toThrow()
+    await expect(listPeriodIds()).rejects.toBeInstanceOf(MalformedResponseError)
   })
 })
 
@@ -121,13 +122,13 @@ describe('getPeriodFile', () => {
       content: toBase64('not json'),
     })
 
-    await expect(getPeriodFile('2026-2027')).rejects.toThrow()
+    await expect(getPeriodFile('2026-2027')).rejects.toBeInstanceOf(SyntaxError)
   })
 
   it('throws when the answer has no content or SHA', async () => {
     stubProxy(200, [{ name: '2026-2027.json' }])
 
-    await expect(getPeriodFile('2026-2027')).rejects.toThrow()
+    await expect(getPeriodFile('2026-2027')).rejects.toBeInstanceOf(MalformedResponseError)
   })
 })
 
@@ -166,7 +167,7 @@ describe('getPeriodSha', () => {
   it('throws when the entry carries no SHA', async () => {
     stubProxy(200, [{ name: '2026-2027.json', type: 'file' }])
 
-    await expect(getPeriodSha('2026-2027')).rejects.toThrow()
+    await expect(getPeriodSha('2026-2027')).rejects.toBeInstanceOf(MalformedResponseError)
   })
 })
 
@@ -211,6 +212,14 @@ describe('putPeriodFile, creation', () => {
 
     await expect(putPeriodFile('2026-2027', '{}', undefined, 'x')).rejects.toBeInstanceOf(
       PeriodExistsError,
+    )
+  })
+
+  it('throws MalformedResponseError when the answer carries no SHA', async () => {
+    stubProxy(200, { content: {} })
+
+    await expect(putPeriodFile('2026-2027', '{}', 'old', 'x')).rejects.toBeInstanceOf(
+      MalformedResponseError,
     )
   })
 })
