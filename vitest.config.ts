@@ -43,7 +43,7 @@ export default mergeConfig(
       ],
       coverage: {
         provider: 'v8',
-        reporter: ['text', 'json-summary', 'html'],
+        reporter: ['text', 'json-summary', 'html', 'lcov'],
         include: ['src/**/*.{ts,vue}', 'netlify/**/*.ts'],
         exclude: ['**/*.spec.ts', 'src/main.ts', 'src/components/ui/**'],
       },
