@@ -187,7 +187,7 @@ async function refreshPeriod(id: string, silentUnlessUpdated = false): Promise<v
   }
 }
 
-// Creates the period file in one commit (docs/architecture.md, "Period creation commit"). It needs
+// Creates the period file in one commit (docs/architecture.md, "Data commits"). It needs
 // the network: nothing is queued, so offline it rejects (shortcut: a queued creation is the F9
 // grilling). Rejects with PeriodExistsError when the file is already there. The new period joins the
 // list; its copy is loaded on first opening.

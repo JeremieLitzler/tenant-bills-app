@@ -1,5 +1,5 @@
-// The warnings of a month: implausible values the table highlights, never blocks (docs/architecture.md,
-// "Period table"). Keyed by the id of the line to highlight (`section.key`). Vue-free.
+// The warnings of a month: implausible values the table highlights, never blocks.
+// Keyed by the id of the line to highlight (`section.key`). Vue-free.
 import type { MonthEntry } from './periodFile'
 
 export type WarningKind = 'indexBelowPrevious' | 'endBeforeStart' | 'startNotPreviousEnd'
