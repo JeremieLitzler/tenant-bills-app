@@ -6,9 +6,9 @@ import { LIST_STORE, request, withStore } from '@/sync/localDb'
 const KEY = 'list'
 
 export const savePeriodIds = (ids: string[]): Promise<void> =>
-  withStore(LIST_STORE, async (store) => void (await request(store.put({ key: KEY, ids })))).catch(
-    () => undefined,
-  )
+  withStore(LIST_STORE, async (store) => {
+    await request(store.put({ key: KEY, ids }))
+  }).catch(() => undefined)
 
 export const readPeriodIds = (): Promise<string[] | undefined> =>
   withStore(LIST_STORE, async (store) => {
