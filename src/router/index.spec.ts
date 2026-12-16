@@ -13,12 +13,25 @@ beforeEach(() => {
 })
 
 describe('route guard', () => {
-  it('redirects /periods to the home page, which lists the periods', async () => {
+  it.each([
+    ['redirects /periods to the home page, which lists the periods', '/periods', '/'],
+    ['lets a signed-in visitor through', '/', '/'],
+    [
+      'ignores a redirect that is not a path of this site',
+      '/sign-in?redirect=%2F%2Fevil.example',
+      '/',
+    ],
+    [
+      'keeps showing the sign-in page when it has an error, even if signed in',
+      '/sign-in?error=failed',
+      '/sign-in',
+    ],
+  ])('%s', async (_name, path, expected) => {
     const router = await loadRouter('JeremieLitzler')
 
-    await router.push('/periods')
+    await router.push(path)
 
-    expect(router.currentRoute.value.path).toBe('/')
+    expect(router.currentRoute.value.path).toBe(expected)
   })
 
   it('sends a signed-out visitor to the sign-in page, remembering the asked path', async () => {
@@ -28,14 +41,6 @@ describe('route guard', () => {
 
     expect(router.currentRoute.value.path).toBe('/sign-in')
     expect(router.currentRoute.value.query.redirect).toBe('/')
-  })
-
-  it('lets a signed-in visitor through', async () => {
-    const router = await loadRouter('JeremieLitzler')
-
-    await router.push('/')
-
-    expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('shows the sign-in page to a signed-out visitor', async () => {
@@ -54,22 +59,6 @@ describe('route guard', () => {
 
     await router.push('/sign-in')
     expect(router.currentRoute.value.path).toBe('/')
-  })
-
-  it('ignores a redirect that is not a path of this site', async () => {
-    const router = await loadRouter('JeremieLitzler')
-
-    await router.push('/sign-in?redirect=%2F%2Fevil.example')
-
-    expect(router.currentRoute.value.path).toBe('/')
-  })
-
-  it('keeps showing the sign-in page when it has an error, even if signed in', async () => {
-    const router = await loadRouter('JeremieLitzler')
-
-    await router.push('/sign-in?error=failed')
-
-    expect(router.currentRoute.value.path).toBe('/sign-in')
   })
 })
 
