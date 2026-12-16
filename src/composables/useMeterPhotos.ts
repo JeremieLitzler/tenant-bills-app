@@ -33,8 +33,8 @@ export function useMeterPhotos(periodId: () => string) {
     if (!file) return
     try {
       show(meter, await saveMeterPhoto(periodId(), meter, file))
-    } catch (failure) {
-      expireOnUnauthorized(failure)
+    } catch (error_) {
+      expireOnUnauthorized(error_)
       error.value = meter
     }
     input.value = ''

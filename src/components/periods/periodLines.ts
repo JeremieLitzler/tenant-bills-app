@@ -22,6 +22,8 @@ export type LineKind = 'date' | 'int' | 'money' | 'number' | 'litres' | 'm3' | '
 type FigureSection =
   'waterConsumption' | 'waterTreatment' | 'waterSoftener' | 'electricity' | 'internet'
 
+type CellValue = string | number | undefined
+
 export interface PeriodLine {
   id: string
   section: SectionName
@@ -31,7 +33,7 @@ export interface PeriodLine {
   // The tariff of an electricity line that only applies in one tariff mode (empty in the other).
   tariff?: ElectricityTariff
   // The cell's value: as stored in the month (docs/period-file.md) or from the figures (computed).
-  read: (entry: MonthEntry, figures: MonthFigures) => string | number | undefined
+  read: (entry: MonthEntry, figures: MonthFigures) => CellValue
   // The line's period total: only the advance has one. A section's total is on its header row.
   total?: (totals: PeriodTotals) => Figure
 }
@@ -215,7 +217,7 @@ export const isEditableLine = (line: PeriodLine, entry: MonthEntry) =>
 
 // The text the editor starts with: as shown, but a number has no
 // currency or grouping, so what is typed parses back.
-export function editText(line: PeriodLine, value: string | number | undefined): string {
+export function editText(line: PeriodLine, value: CellValue): string {
   if (value === undefined) return ''
   if (line.kind === 'date' || line.kind === 'int' || line.kind === 'text') {
     return formatValue(line.kind, value)
@@ -247,7 +249,7 @@ export function parseValue(line: PeriodLine, text: string): string | number | nu
 
 // The text a form field starts with. A date keeps the stored "YYYY-MM-DD", which a native date
 // input shows in the user's own format.
-export function fieldText(line: PeriodLine, value: string | number | undefined): string {
+export function fieldText(line: PeriodLine, value: CellValue): string {
   return line.kind === 'date' ? String(value ?? '') : editText(line, value)
 }
 

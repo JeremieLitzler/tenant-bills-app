@@ -127,7 +127,7 @@ interface ContentsFile {
 
 function decodeBase64Utf8(base64: string): string {
   const binary = atob(base64.replace(/\s/g, ''))
-  return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))
+  return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0))
 }
 
 // One period file and its SHA. Throws NotFoundError when the file does not exist (GitHub 404).
@@ -150,7 +150,7 @@ export async function getPeriodFile(id: string): Promise<PeriodFileContent> {
 }
 
 function encodeBase64Utf8(text: string): string {
-  return btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+  return btoa(String.fromCodePoint(...new TextEncoder().encode(text)))
 }
 
 // Writes one period file as one commit and returns the new SHA. `sha` is the SHA being replaced;

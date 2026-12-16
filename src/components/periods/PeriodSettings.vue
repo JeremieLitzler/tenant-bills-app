@@ -34,7 +34,7 @@ watch(
 // Unchanged saves nothing; like at creation, the advance must be above 0.
 function onBlur() {
   const value = Number(text.value.replace(',', '.'))
-  invalid.value = !(value > 0)
+  invalid.value = Number.isNaN(value) || value <= 0
   if (invalid.value || value === file.value?.monthlyTenantBillAdvance) return
   void setCell(null, 'monthlyTenantBillAdvance', value)
 }

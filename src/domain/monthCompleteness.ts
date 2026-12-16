@@ -78,7 +78,7 @@ const hasAll = <T extends object>(inputs: T | undefined, keys: (keyof T)[]) =>
   keys.every((key) => inputs?.[key] !== undefined)
 
 function softenerComplete(inputs: WaterSoftenerInputs | undefined): boolean {
-  if (!inputs || inputs.quantity === undefined || inputs.quantity === 0) return true
+  if (inputs?.quantity === undefined || inputs.quantity === 0) return true
   return hasAll(inputs, ['unitPrice', 'description'])
 }
 
