@@ -14,7 +14,7 @@ Skills, in the dotfiles repo, one pull request each:
 
 This repo:
 
-- `docs/architecture.md` from 295 to 84 lines and `docs/architecture-tests.md` from 46 to 39: only reasons and invariants the code cannot show stay. The Golden record section is untouched.
+- `docs/architecture.md` from 295 to 85 lines and `docs/architecture-tests.md` from 46 to 39: only reasons and invariants the code cannot show stay. The Golden record section is untouched.
 - The commit message format moved from the doc to the header comment of `src/domain/commitMessage.ts`; three comments and one README sentence that named cut sections were fixed.
 - The when-to-write rule is in the intro of `docs/architecture.md` and in step 3 of `implementation-feedback`. On 8 cases, the old instruction matched the expected answer on 6 and the rule on 8 (one run each, a signal not a proof).
 - `AGENTS.md`: a "Shell" line, because 36% of Bash calls were a `cd` into the directory the shell was already in.
@@ -25,10 +25,10 @@ For the next retro: re-run the extraction in "Baseline numbers for the next retr
 
 ## What the last 8 days looked like
 
-- Volume: 36 commits, 27 sessions, 17 `code-review` runs, 8 `implementation-feedback` runs and 8 `open-pr` runs.
-- Review rework: three commits are pure follow-up to review: `e90fa53` (#265), `cce1322` (#274) and `14a5eb1` (#247). In one session you had to ask by hand: "if you committed your work, request code review again".
+- Volume: 36 commits, 27 sessions, 18 `code-review` runs (corrected below), 8 `implementation-feedback` runs and 8 `open-pr` runs.
+- Review rework (first draft, a wrong frame, see "Corrections to the first draft"): three commits are pure follow-up to review: `e90fa53` (#265), `cce1322` (#274) and `14a5eb1` (#247). In one session you had to ask by hand: "if you committed your work, request code review again".
 - What worked from the 2026-12-06 retro: `design-system.md` is now 33 lines and agents read it 18 times. It was touched in 4 commits, all for real new components.
-- Doc upkeep: 5 of the 36 commits edited `architecture.md` or `architecture-tests.md`. Agents read `architecture.md` 33 times and `period-file.md` 65 times. `period-file.md` is the format spec the code cannot show, and it earns its place.
+- Doc upkeep: 5 of the 36 commits edited `architecture.md` or `architecture-tests.md`. Agents read `architecture.md` 28 times (the first draft said 33) and `period-file.md` 65 times. `period-file.md` is the format spec the code cannot show, and it earns its place.
 
 ## Findings, most severe first
 
@@ -102,7 +102,7 @@ I like the idea of switching to his body template. So basically, update my skill
 ### 5. Smaller items
 
 - `AGENTS.md` has no pointer to `architecture.md` or `period-file.md`. Agents find them anyway, so low severity. One "Reference" line saying to read `period-file.md` before touching period data would make it reliable.
-- About 300 of 920 Bash calls start with `cd`, mostly from the `issue-226` worktree and the sibling data repo. Cosmetic, left alone.
+- About 300 of 920 Bash calls started with `cd` in the first count (410 of 945 in the final one), mostly from the `issue-226` worktree and the sibling data repo. Cosmetic, left alone.
 - `grilling-rounds` copy and diff mechanics: one session ran 18 `cp` calls to keep the diff copy in sync. Worth keeping unless batches of 4 make it cheaper.
 
 #### Jeremie answers point 5
@@ -180,8 +180,8 @@ Run a deep research into the sessions to prioritize the improvement items correc
 ### Evidence that holds
 
 - Batch feedback: 6 batched questions in 8 `implementation-feedback` runs. In 3 of them the answer carried free-text pushback inside the multi-select: "(2) I don't understand the `monthsOf`; (4) what do you recommend? detail the callers" (#226), "on step 2, this goes against the reason to add a new entry to design-system" (#272), and "I'd prefer the upgrade banner to look like the sync state" (#267).
-- `cd`: 403 of 937 Bash calls start with `cd`. In sessions whose working directory was already the repo root, it was 47 of 50 calls (`1aca5178`) and 19 of 21 (`ceeaafb2`).
-- Grilling cost: in the three grilling sessions, 161 of 194 Bash calls (83%) were the copy and diff mechanics, for 16 to 37 questions each.
+- `cd`: 410 of 945 Bash calls start with `cd`. In sessions whose working directory was already the repo root, it was 47 of 50 calls (`1aca5178`) and 19 of 21 (`ceeaafb2`).
+- Grilling cost: in the three grilling sessions measured for Bash calls (the Tokens line covers four), 161 of 194 Bash calls (83%) were the copy and diff mechanics, for 16 to 37 questions each.
 
 ### The doc-writing rule, tested
 
@@ -214,7 +214,7 @@ Jeremie answers: let's add that my dotfiles in a per-skill update PR. Use `chezm
 
 ### Still open
 
-- Q1: your comment says "apply the shrinking as suggested", your answer says B (section by section in chat). Nothing in `architecture.md` or `architecture-tests.md` has been cut yet.
+- Q1: your comment says "apply the shrinking as suggested", your answer says B (section by section in chat). The cuts were then made section by section (see "Doc cuts applied").
   - Yes, B answer is the preference. Sorry for the contradiction
 - Q5: depends on the answers above.
   - It seems that it isn't necessary
@@ -250,14 +250,14 @@ Scope: the 27 sessions of 2026-12-09 to 2026-12-16 in `~/.claude/projects/E--Git
 
 ### Answers recorded on 2026-12-16
 
-- Q1: B, the cuts go section by section in chat. Nothing is cut yet.
+- Q1: B, the cuts go section by section in chat (done, see "Doc cuts applied").
 - Q5 (pointer to `period-file.md` and `architecture.md`): not needed.
 - `AGENTS.md` "Shell" line: added.
 - The three skill changes go to the dotfiles repo, one pull request per skill.
 
 ## Doc cuts applied (2026-12-16, section by section, each diff shown before applying)
 
-- `docs/architecture.md`: 295 to 84 lines. `docs/architecture-tests.md`: 46 to 39 lines. The Golden record section is untouched.
+- `docs/architecture.md`: 295 to 85 lines. `docs/architecture-tests.md`: 46 to 39 lines. The Golden record section is untouched.
 - Sections cut: package manager and layout, PWA, routing, State (the three signature blocks went), save queue and local copies, data proxy, theme/session/sign-in, data commits, period table.
 - Stale lines removed on the way: the F3 "pending count is zero until then" and "F3 adds the clearing" lines, the `Table.vue` note about `class` (the component has a `containerClass` prop now), "Until F5 builds the table", and the history bullet of #45.
 - Moved: the commit message format and its five examples, from the doc to the header comment of `src/domain/commitMessage.ts` (the file's line 1 already pointed at the doc, so the pointer would have dangled). Comment-only change.
