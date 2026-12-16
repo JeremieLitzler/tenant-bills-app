@@ -17,9 +17,9 @@ const OAUTH_SCOPE = 'repo'
 const ROUND_TRIP_COOKIE_MAX_AGE_SECONDS = 300
 const CALLBACK_PATH = '/.netlify/functions/github-auth-callback'
 
-export const handler: Handler = async (event: HandlerEvent) => {
+export const handler: Handler = (event: HandlerEvent) => {
   if (event.httpMethod !== 'GET') {
-    return jsonResponse(405, { error: 'Method not allowed' })
+    return Promise.resolve(jsonResponse(405, { error: 'Method not allowed' }))
   }
 
   // Read both so a missing variable is always named in the log; without an allowlist no
@@ -27,12 +27,12 @@ export const handler: Handler = async (event: HandlerEvent) => {
   const credentials = readGithubOAuthCredentials()
   const allowedLogins = readAllowedLogins()
   if (!credentials || !allowedLogins) {
-    return redirectResponse(signInErrorPath('misconfigured'))
+    return Promise.resolve(redirectResponse(signInErrorPath('misconfigured')))
   }
 
   const redirectUri = buildCallbackRedirectUri(event)
   if (!redirectUri) {
-    return redirectResponse(signInErrorPath('misconfigured'))
+    return Promise.resolve(redirectResponse(signInErrorPath('misconfigured')))
   }
 
   const state = randomUUID()
@@ -53,7 +53,7 @@ export const handler: Handler = async (event: HandlerEvent) => {
     )
   }
 
-  return redirectResponse(authorizeUrl, cookies)
+  return Promise.resolve(redirectResponse(authorizeUrl, cookies))
 }
 
 function buildCallbackRedirectUri(event: HandlerEvent): string | null {

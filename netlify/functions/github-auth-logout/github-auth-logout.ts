@@ -10,14 +10,16 @@ import {
 } from '../lib/cookies'
 import { jsonResponse } from '../lib/http-responses'
 
-export const handler: Handler = async (event: HandlerEvent) => {
+export const handler: Handler = (event: HandlerEvent) => {
   if (event.httpMethod !== 'POST') {
-    return jsonResponse(405, { error: 'Method not allowed' })
+    return Promise.resolve(jsonResponse(405, { error: 'Method not allowed' }))
   }
 
   const isSecureRequest = isHttpsRequest(event)
-  return jsonResponse(200, { success: true }, [
-    buildExpiredCookie(TOKEN_COOKIE_NAME, isSecureRequest),
-    buildExpiredCookie(LOGIN_COOKIE_NAME, isSecureRequest),
-  ])
+  return Promise.resolve(
+    jsonResponse(200, { success: true }, [
+      buildExpiredCookie(TOKEN_COOKIE_NAME, isSecureRequest),
+      buildExpiredCookie(LOGIN_COOKIE_NAME, isSecureRequest),
+    ]),
+  )
 }
