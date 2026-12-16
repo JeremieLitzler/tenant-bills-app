@@ -36,4 +36,4 @@ Everything else keeps its real value: unit prices and fees (public tariffs), end
 
 ## Continuous integration
 
-`.github/workflows/pull-request.yml` runs the type check, lint, the tests with coverage, the build and the build test on every pull request. Since `main` only moves through merged pull requests, it guards what Netlify deploys; Netlify's build command only builds. Coverage has no threshold: it is shown as a table in the job summary (`scripts/coverage-summary.mjs`), with no pull request comment.
+`.github/workflows/pull-request.yml` runs the type check, lint, the tests with coverage, the build, the build test and the SonarCloud scan on every pull request. Since `main` only moves through merged pull requests, it guards what Netlify deploys; Netlify's build command only builds. Coverage has no fixed threshold: it is shown as a table in the job summary (`scripts/coverage-summary.mjs`), and the SonarCloud quality gate judges the coverage of the new code.
