@@ -32,14 +32,7 @@ function electricityDelta(month: MonthEntry, meter: string): number | undefined 
   return total
 }
 
-// Case 6: each current index becomes the new month's previous index plus the meter's delta, taken
-// from the previous period's twelfth month, else from this period's eleventh. A meter with no
-// delta, or no previous index to add it to, stays empty.
-export function writeEstimate(
-  next: MonthEntry,
-  eleventh: MonthEntry,
-  previousTwelfth?: MonthEntry,
-) {
+function writeWaterEstimate(next: MonthEntry, eleventh: MonthEntry, previousTwelfth?: MonthEntry) {
   const water = next.waterConsumption as Bag
   for (const meter of WATER_METERS) {
     const delta =
@@ -47,7 +40,13 @@ export function writeEstimate(
     const base = water[`${meter}Previous`]
     if (delta !== undefined && typeof base === 'number') water[meter] = Math.round(base + delta)
   }
+}
 
+function writeElectricityEstimate(
+  next: MonthEntry,
+  eleventh: MonthEntry,
+  previousTwelfth?: MonthEntry,
+) {
   const electricity = next.electricity as Bag
   const hchp = electricity.tariffMode === 'hchp'
   for (const meter of ELECTRICITY_METERS) {
@@ -66,6 +65,18 @@ export function writeEstimate(
       if (typeof base === 'number') electricity[meter + register] = round(base + delta * share, 2)
     }
   }
+}
+
+// Case 6: each current index becomes the new month's previous index plus the meter's delta, taken
+// from the previous period's twelfth month, else from this period's eleventh. A meter with no
+// delta, or no previous index to add it to, stays empty.
+export function writeEstimate(
+  next: MonthEntry,
+  eleventh: MonthEntry,
+  previousTwelfth?: MonthEntry,
+) {
+  writeWaterEstimate(next, eleventh, previousTwelfth)
+  writeElectricityEstimate(next, eleventh, previousTwelfth)
   // The keys still estimated; the landlord confirms or replaces them one by one in the month form.
   next.common.estimatedKeys = everyEstimatedKey(next).filter((key) => {
     const [section, field] = key.split('.')
