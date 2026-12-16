@@ -48,10 +48,10 @@ export const fr = {
       light: 'Thème : clair. Passer au thème sombre.',
       dark: 'Thème : sombre. Passer au thème du système.',
     },
-    pending: (count: number) =>
-      count === 0
-        ? 'Aucune modification en attente'
-        : `${count} modification${count > 1 ? 's' : ''} en attente`,
+    pending: (count: number) => {
+      if (count === 0) return 'Aucune modification en attente'
+      return `${count} modification${count > 1 ? 's' : ''} en attente`
+    },
     syncState: {
       idle: 'Tout est enregistré',
       saving: 'Enregistrement…',
@@ -347,10 +347,11 @@ export const fr = {
         'La date de début du mois ne peut pas être plus avancée que la date de fin de mois.',
     },
     // Appended to a notice: the months at fault, nothing when the rule names none.
-    atMonths: (months: string[] = []) =>
-      months.length
-        ? ` (${months.length > 1 ? 'mois concernés' : 'mois concerné'} : ${frList.format(months)})`
-        : '',
+    atMonths: (months: string[] = []) => {
+      if (!months.length) return ''
+      const label = months.length > 1 ? 'mois concernés' : 'mois concerné'
+      return ` (${label} : ${frList.format(months)})`
+    },
     warningNotice:
       'Certaines données du fichier sont à compléter. La période reste modifiable : renseignez-les dans le mois concerné.',
     warnings: {

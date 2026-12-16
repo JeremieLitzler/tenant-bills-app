@@ -67,8 +67,8 @@ export function drainQueue(): Promise<Map<string, string>> {
       const failed = new Set<string>()
       let firstError: unknown
       // Loops: an edit typed during a drain joins the queue after the patches being sent.
-      for (let queued = await listPatches(); ; queued = await listPatches()) {
-        queued = queued.filter((patch) => !failed.has(patch.period))
+      for (;;) {
+        const queued = (await listPatches()).filter((patch) => !failed.has(patch.period))
         if (!queued.length) break
         for (const id of new Set(queued.map((patch) => patch.period))) {
           try {

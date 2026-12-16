@@ -39,7 +39,7 @@ function stateLabelOf(file: ReadonlyPeriodFile | undefined, state: SettlementSta
 }
 
 function directionOf(totals: PeriodFigures['totals'] | undefined): string {
-  if (!totals || totals.settlementAmount === undefined) return fr.period.table.empty
+  if (totals?.settlementAmount === undefined) return fr.period.table.empty
   const amount = moneyOrEmpty(totals.settlementAmount)
   return totals.settlementDirection === 'landlordToTenant'
     ? fr.period.settlement.landlordOwes(amount)

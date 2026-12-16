@@ -36,8 +36,10 @@ export function checkNewPeriod(
     startDate: raw.startDate,
   }
   if (!values.tenantName) return { invalid: 'tenantName' }
-  if (!(values.monthlyTenantBillAdvance > 0)) return { invalid: 'monthlyTenantBillAdvance' }
-  if (!(values.heatPumpInvoiceEstimate >= 0)) return { invalid: 'heatPumpInvoiceEstimate' }
+  if (Number.isNaN(values.monthlyTenantBillAdvance) || values.monthlyTenantBillAdvance <= 0)
+    return { invalid: 'monthlyTenantBillAdvance' }
+  if (Number.isNaN(values.heatPumpInvoiceEstimate) || values.heatPumpInvoiceEstimate < 0)
+    return { invalid: 'heatPumpInvoiceEstimate' }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.startDate) || Number.isNaN(Date.parse(values.startDate))) {
     return { invalid: 'startDate' }
   }

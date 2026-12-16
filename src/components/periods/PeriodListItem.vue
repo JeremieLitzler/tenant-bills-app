@@ -82,7 +82,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOutside))
 
 const balance = computed(() => {
   const t = totals.value
-  if (!t || t.settlementAmount === undefined) return fr.periods.balanceUnknown
+  if (t?.settlementAmount === undefined) return fr.periods.balanceUnknown
   return t.settlementDirection === 'landlordToTenant'
     ? fr.period.settlement.landlordOwes(money(t.settlementAmount))
     : fr.period.settlement.tenantOwes(money(t.settlementAmount))

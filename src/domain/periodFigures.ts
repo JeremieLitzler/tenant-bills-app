@@ -4,7 +4,7 @@
 import type { MonthEntry, ReadonlyPeriodFile } from './periodFile'
 import { monthWarnings, type MonthWarnings } from './monthWarnings'
 import { electricityFigures, type ElectricityFigures } from './figures/electricityFigures'
-import { occupantRatios, type Figure } from './figures/figureMath'
+import { occupantRatios } from './figures/figureMath'
 import {
   waterConsumptionFigures,
   type WaterConsumptionFigures,
@@ -18,9 +18,9 @@ import {
 } from './figures/heatPumpMaintenanceFigures'
 import { periodTotals, type PeriodTotals } from './periodTotals'
 
+export type { Figure } from './figures/figureMath'
 export type {
   ElectricityFigures,
-  Figure,
   HeatPumpMaintenanceFigures,
   InternetFigures,
   WaterConsumptionFigures,

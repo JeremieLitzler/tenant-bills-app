@@ -3,5 +3,5 @@
 export function splitHeatPumpAnnual(annual: number): number[] {
   const monthly = Math.round((annual * 100) / 12) / 100
   const last = Math.round((annual - monthly * 11) * 100) / 100
-  return [...Array(11).fill(monthly), last]
+  return [...new Array(11).fill(monthly), last]
 }
