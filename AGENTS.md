@@ -22,4 +22,4 @@ No pull request (`/open-pr` or `/mattpocock-skills:pr`) until `/mattpocock-skill
 
 ### Shell
 
-The shell already starts in the working directory (the repo root, or the worktree): run each command as it is. A `cd <that directory> &&` prefix adds nothing and can trigger a permission prompt.
+The shell already starts in the working directory (the repo root, or the worktree): run each command as it is. A `cd <that directory> &&` prefix adds nothing.
