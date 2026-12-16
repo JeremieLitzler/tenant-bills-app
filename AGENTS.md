@@ -19,3 +19,7 @@ UI principles and shared components: read `docs/design-system.md` and `docs/acce
 ### Code review before a pull request
 
 No pull request (`/open-pr` or `/mattpocock-skills:pr`) until `/mattpocock-skills:code-review` ran on the branch and its findings went through `/implementation-feedback`.
+
+### Shell
+
+The shell already starts in the working directory (the repo root, or the worktree): run each command as it is. A `cd <that directory> &&` prefix adds nothing and can trigger a permission prompt.
