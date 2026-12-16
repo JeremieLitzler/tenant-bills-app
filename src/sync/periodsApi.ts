@@ -13,6 +13,15 @@ export class UnauthorizedError extends Error {
   }
 }
 
+// The proxy answered 2xx but the body has the wrong shape. Not a TypeError: fetch throws that one
+// on a network failure, and the two must stay distinguishable.
+export class MalformedResponseError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'MalformedResponseError'
+  }
+}
+
 // The proxy answered 404 for a period file: it does not exist in the data repo.
 export class NotFoundError extends Error {
   constructor() {
@@ -82,7 +91,7 @@ async function readPeriodsFolder(): Promise<FolderEntry[] | undefined> {
   }
   const entries: unknown = await response.json()
   if (!Array.isArray(entries)) {
-    throw new TypeError('Listing the periods returned something other than a list')
+    throw new MalformedResponseError('Listing the periods returned something other than a list')
   }
   return entries as FolderEntry[]
 }
@@ -108,7 +117,7 @@ export async function getPeriodSha(id: string): Promise<string> {
     throw new NotFoundError()
   }
   if (typeof entry.sha !== 'string') {
-    throw new TypeError(`Listing the periods returned no SHA for ${id}`)
+    throw new MalformedResponseError(`Listing the periods returned no SHA for ${id}`)
   }
   return entry.sha
 }
@@ -144,7 +153,7 @@ export async function getPeriodFile(id: string): Promise<PeriodFileContent> {
   }
   const answer = (await response.json()) as ContentsFile
   if (typeof answer?.content !== 'string' || typeof answer.sha !== 'string') {
-    throw new TypeError(`Loading the period ${id} returned something other than a file`)
+    throw new MalformedResponseError(`Loading the period ${id} returned something other than a file`)
   }
   return { json: JSON.parse(decodeBase64Utf8(answer.content)), sha: answer.sha }
 }
@@ -186,7 +195,7 @@ export async function putPeriodFile(
   }
   const answer = (await response.json()) as { content?: { sha?: unknown } }
   if (typeof answer?.content?.sha !== 'string') {
-    throw new TypeError(`Saving the period ${id} returned no SHA`)
+    throw new MalformedResponseError(`Saving the period ${id} returned no SHA`)
   }
   return answer.content.sha
 }
