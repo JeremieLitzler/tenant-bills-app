@@ -1,4 +1,10 @@
-# Grilling summary — Retro of v1 (sessions from 2026-11-08 to 2026-12-05)
+# Retro of tenant-bills-app v1 (2026-10-26 to 2026-12-08)
+
+Issue: https://github.com/JeremieLitzler/tenant-bills-app/issues/287
+
+Research on the rework causes: https://github.com/JeremieLitzler/tenant-bills-app/issues/287#issuecomment-7762108042
+
+Catalog entry: https://github.com/JeremieLitzler/where-do-i-use-matt-pocock-skills/pull/7
 
 ## Shared understanding
 
@@ -24,7 +30,7 @@ flowchart LR
 
 v1 went well because the functional breakdown (#2 > 10 specs > about 55 tracer tickets) held to the end. Prototypes settled UI choices in one pass, and the spreadsheet golden record (#56) worked as a test oracle.
 
-It cost the most where the first period-file model was more complex than the job needed. It copied how the spreadsheet works, and most of that complexity came from the agent's recommendations, accepted to go faster without checking them against the big picture. The rounds held more text than could be read carefully. #106 replaced the model three weeks later ("too complex for no legitimate reason"): six ADRs and about 25 tickets written up front had to be rewritten. The first reading, "backend first, UI late", did not hold up after research (2026-12-08): #106 came from a domain ticket (#57), not a screen, and #75 and #79 were never built. So the `/project-timeline` skill was dropped (dotfiles PR #20 closed), and the answer is H2's: shorter rounds with diagrams, so each recommendation gets read. The read-only period table (#148) is a lesson from using the app: a month form is easier to use than a copy of the spreadsheet. Details and verdicts: [v1-rework-causes.md](v1-rework-causes.md).
+It cost the most where the first period-file model was more complex than the job needed. It copied how the spreadsheet works, and most of that complexity came from the agent's recommendations, accepted to go faster without checking them against the big picture. The rounds held more text than could be read carefully. #106 replaced the model three weeks later ("too complex for no legitimate reason"): six ADRs and about 25 tickets written up front had to be rewritten. The first reading, "backend first, UI late", did not hold up after research (2026-12-08): #106 came from a domain ticket (#57), not a screen, and #75 and #79 were never built. So the `/project-timeline` skill was dropped (dotfiles PR #20 closed), and the answer is H2's: shorter rounds with diagrams, so each recommendation gets read. The read-only period table (#148) is a lesson from using the app: a month form is easier to use than a copy of the spreadsheet. Details and verdicts: the research on the rework causes, linked above.
 
 The decision docs had grown to about 3,000 lines that mostly repeat what the code shows. Only decisions the code cannot show and that matter for how the app works stay, in ADRs, the glossary or the docs. The rest is left to git history, and both skills stop committing summaries in repos.
 
