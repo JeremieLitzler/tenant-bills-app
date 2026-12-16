@@ -8,7 +8,8 @@ export type Figure = number | undefined
 export function roundCents(value: number): number {
   // Under half a cent the result is 0; this also avoids exponent notation (`5e-14e2` parses as NaN).
   if (Math.abs(value) < 0.005) return 0
-  const rounded = Number(`${Math.round(Number(`${Math.abs(value)}e2`))}e-2`)
+  const shiftedCents = Math.round(Number(`${Math.abs(value)}e2`))
+  const rounded = Number(`${shiftedCents}e-2`)
   return value < 0 ? -rounded : rounded
 }
 
