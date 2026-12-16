@@ -1,6 +1,6 @@
 # Accessibility
 
-The accessibility rules every screen follows (decided in #67, #70, #120, #142, #148, #204, #229, #234, #235). Contrast is in [`design-system.md`](design-system.md), "Colours"; the period table's keys are in [`architecture.md`](architecture.md#keyboard-and-mouse).
+The accessibility rules every screen follows (decided in #67, #70, #120, #142, #148, #204, #229, #234, #235). Contrast is in [`design-system.md`](design-system.md), "Colours"; the period table's keys are pinned by [`PeriodTable.spec.ts`](../src/components/periods/PeriodTable.spec.ts).
 
 ## Rules
 
