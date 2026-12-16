@@ -1,4 +1,4 @@
-name: Main scan
+name: sonar-scans-main
 
 # The Sonar scan in pull-request.yml only sees pull requests: this one keeps the analysis of main current.
 on:
