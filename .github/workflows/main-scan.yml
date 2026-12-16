@@ -24,6 +24,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      # No lint or type-check: every commit on main already passed them in its pull request.
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vitest run --coverage
       - run: pnpm run build
