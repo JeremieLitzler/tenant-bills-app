@@ -39,10 +39,10 @@ watch(
 )
 onScopeDispose(() => clearTimeout(hideTimer))
 
-const detail = computed(
-  () =>
-    `${pendingCount.value > 0 ? `${fr.shell.pending(pendingCount.value)}. ` : ''}${fr.shell.syncDetail[syncState.value]}`,
-)
+const detail = computed(() => {
+  const pendingPrefix = pendingCount.value > 0 ? `${fr.shell.pending(pendingCount.value)}. ` : ''
+  return `${pendingPrefix}${fr.shell.syncDetail[syncState.value]}`
+})
 </script>
 
 <template>

@@ -82,7 +82,7 @@ async function readPeriodsFolder(): Promise<FolderEntry[] | undefined> {
   }
   const entries: unknown = await response.json()
   if (!Array.isArray(entries)) {
-    throw new Error('Listing the periods returned something other than a list')
+    throw new TypeError('Listing the periods returned something other than a list')
   }
   return entries as FolderEntry[]
 }
@@ -108,7 +108,7 @@ export async function getPeriodSha(id: string): Promise<string> {
     throw new NotFoundError()
   }
   if (typeof entry.sha !== 'string') {
-    throw new Error(`Listing the periods returned no SHA for ${id}`)
+    throw new TypeError(`Listing the periods returned no SHA for ${id}`)
   }
   return entry.sha
 }
@@ -144,7 +144,7 @@ export async function getPeriodFile(id: string): Promise<PeriodFileContent> {
   }
   const answer = (await response.json()) as ContentsFile
   if (typeof answer?.content !== 'string' || typeof answer.sha !== 'string') {
-    throw new Error(`Loading the period ${id} returned something other than a file`)
+    throw new TypeError(`Loading the period ${id} returned something other than a file`)
   }
   return { json: JSON.parse(decodeBase64Utf8(answer.content)), sha: answer.sha }
 }
@@ -186,7 +186,7 @@ export async function putPeriodFile(
   }
   const answer = (await response.json()) as { content?: { sha?: unknown } }
   if (typeof answer?.content?.sha !== 'string') {
-    throw new Error(`Saving the period ${id} returned no SHA`)
+    throw new TypeError(`Saving the period ${id} returned no SHA`)
   }
   return answer.content.sha
 }
