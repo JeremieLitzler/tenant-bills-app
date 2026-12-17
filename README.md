@@ -29,7 +29,7 @@ The journeys behind each feature are in [`docs/scenarios.md`](docs/scenarios.md)
 
 ## How to use it
 
-The app stores its data as JSON files in a private GitHub repository, read and written through Netlify functions. The structure is in [`docs/architecture.md`](docs/architecture.md) and the file format in [`docs/period-file.md`](docs/period-file.md).
+The app stores its data as JSON files in a private GitHub repository, read and written through Netlify functions. The structure is described in [`docs/architecture.md`](docs/architecture.md) and the file format in [`docs/period-file.md`](docs/period-file.md).
 
 ### Setup
 
