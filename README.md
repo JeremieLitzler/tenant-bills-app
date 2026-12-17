@@ -1,8 +1,8 @@
-[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=JeremieLitzler_tenant-bills-app&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=JeremieLitzler_tenant-bills-app)
-[![Netlify Status (production)](https://api.netlify.com/api/v1/badges/3dd93245-864b-4747-ae9c-e4d20cf9f13c/deploy-status)](https://app.netlify.com/projects/tenant-bills-app/deploys)
-[![Netlify Status (staging)](https://api.netlify.com/api/v1/badges/bad1278a-f987-44d7-ac83-c12a027478c3/deploy-status)](https://app.netlify.com/projects/tenant-bills-app-staging/deploys)
-
 # Landlord to Tenant Utility Bills Sharing Management
+
+- Sonarqube: [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=JeremieLitzler_tenant-bills-app&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=JeremieLitzler_tenant-bills-app)
+- Deploy staging: [![Netlify Status (production)](https://api.netlify.com/api/v1/badges/3dd93245-864b-4747-ae9c-e4d20cf9f13c/deploy-status)](https://app.netlify.com/projects/tenant-bills-app/deploys)
+- Deploy production: [![Netlify Status (staging)](https://api.netlify.com/api/v1/badges/bad1278a-f987-44d7-ac83-c12a027478c3/deploy-status)](https://app.netlify.com/projects/tenant-bills-app-staging/deploys)
 
 ## Goal
 
