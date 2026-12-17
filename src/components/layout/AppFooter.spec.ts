@@ -46,7 +46,14 @@ describe('AppFooter', () => {
     expect(wrapper.text()).toContain('Netlify')
   })
 
-  it('shows only the credits when GitHub answers without a version', async () => {
+  it('shows only the credits when GitHub answers 200 without a tag_name', async () => {
+    const wrapper = await mountFooter(async () => Response.json({}))
+
+    expect(wrapper.find('[data-testid="app-version"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Netlify')
+  })
+
+  it('shows only the credits when GitHub answers with an error status', async () => {
     const wrapper = await mountFooter(async () => new Response('{}', { status: 404 }))
 
     expect(wrapper.find('[data-testid="app-version"]').exists()).toBe(false)
