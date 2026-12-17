@@ -35,7 +35,8 @@ export default mergeConfig(
           test: {
             name: 'dom',
             environment: 'happy-dom',
-            setupFiles: ['fake-indexeddb/auto', './tests/stub-release-fetch.ts'], // the period state reads the local store
+            // fake-indexeddb: the period state reads the local store; stub-release-fetch: the footer's release request
+            setupFiles: ['fake-indexeddb/auto', './tests/stub-release-fetch.ts'],
             include: ['src/**/*.spec.ts'],
             exclude: vueFreeFolders.map((folder) => `${folder}/**`),
           },
