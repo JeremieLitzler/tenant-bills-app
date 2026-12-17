@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 async function mountShell(path: string) {
   vi.resetModules()
@@ -11,6 +11,14 @@ async function mountShell(path: string) {
   const wrapper = mount(AppShell, { global: { plugins: [router] } })
   return { wrapper, router, session: useSession() }
 }
+
+// The footer fetches the latest release version on mount: keep the specs off the network.
+beforeEach(() =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({})),
+  ),
+)
 
 afterEach(() => {
   localStorage.clear()
