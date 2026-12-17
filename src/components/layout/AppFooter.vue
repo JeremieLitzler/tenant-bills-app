@@ -32,6 +32,7 @@ onMounted(async () => {
     <span v-if="version" data-testid="app-version" aria-live="polite" :aria-busy="loading">{{
       fr.shell.footer.version(version)
     }}</span>
+    <span v-if="version" aria-hidden="true" data-testid="app-footer-separator">-</span>
     <span>
       {{ fr.shell.footer.poweredBy }}
       <a href="https://netlify.com/" class="underline">Netlify</a>

@@ -33,6 +33,9 @@ describe('AppFooter', () => {
     const version = wrapper.get('[data-testid="app-version"]')
     expect(version.text()).toContain('v1.1.0')
     expect(version.attributes('aria-busy')).toBe('false')
+    expect(wrapper.get('[data-testid="app-footer-separator"]').attributes('aria-hidden')).toBe(
+      'true',
+    )
     expect(wrapper.get('a[href="https://netlify.com/"]').text()).toBe('Netlify')
     expect(wrapper.get('a[href="https://github.com/"]').text()).toBe('GitHub')
   })
@@ -43,6 +46,7 @@ describe('AppFooter', () => {
     })
 
     expect(wrapper.find('[data-testid="app-version"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="app-footer-separator"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Netlify')
   })
 
