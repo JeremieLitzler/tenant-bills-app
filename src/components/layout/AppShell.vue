@@ -9,6 +9,7 @@ import IconMonitor from '@/components/icons/IconMonitor.vue'
 import IconMoon from '@/components/icons/IconMoon.vue'
 import IconSun from '@/components/icons/IconSun.vue'
 import ToastStack from '@/components/ToastStack.vue'
+import AppFooter from '@/components/layout/AppFooter.vue'
 import SyncBadge from '@/components/layout/SyncBadge.vue'
 import InstallPrompt from '@/components/layout/InstallPrompt.vue'
 import UpdatePrompt from '@/components/layout/UpdatePrompt.vue'
@@ -78,5 +79,6 @@ watch(session.isSignedIn, (signedIn) => {
       <slot />
     </main>
     <div class="print:hidden"><ToastStack /></div>
+    <AppFooter />
   </div>
 </template>
