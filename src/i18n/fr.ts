@@ -43,9 +43,12 @@ export const fr = {
   shell: {
     appName: 'Factures Locataire Simplifiées',
     signOut: 'Se déconnecter',
-    version: (tag: string) => `Version ${tag}`,
-    poweredBy: 'Propulsé par',
-    and: 'et',
+    footer: {
+      version: (tag: string) => `Version ${tag}`,
+      latest: 'latest',
+      poweredBy: 'Propulsé par',
+      and: 'et',
+    },
     themeMode: {
       system: 'Thème : suivre le système. Passer au thème clair.',
       light: 'Thème : clair. Passer au thème sombre.',

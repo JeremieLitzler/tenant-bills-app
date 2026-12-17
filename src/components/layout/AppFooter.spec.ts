@@ -13,10 +13,26 @@ async function mountFooter(fetchStub: () => Promise<Response>) {
 }
 
 describe('AppFooter', () => {
+  it('shows "latest" as a busy live region while the version is being fetched', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    )
+    const wrapper = mount(AppFooter)
+    await flushPromises()
+
+    const version = wrapper.get('[data-testid="app-version"]')
+    expect(version.text()).toContain('latest')
+    expect(version.attributes('aria-live')).toBe('polite')
+    expect(version.attributes('aria-busy')).toBe('true')
+  })
+
   it('shows the latest release version and the credits', async () => {
     const wrapper = await mountFooter(async () => Response.json({ tag_name: 'v1.1.0' }))
 
-    expect(wrapper.get('[data-testid="app-version"]').text()).toContain('v1.1.0')
+    const version = wrapper.get('[data-testid="app-version"]')
+    expect(version.text()).toContain('v1.1.0')
+    expect(version.attributes('aria-busy')).toBe('false')
     expect(wrapper.get('a[href="https://netlify.com/"]').text()).toBe('Netlify')
     expect(wrapper.get('a[href="https://github.com/"]').text()).toBe('GitHub')
   })
