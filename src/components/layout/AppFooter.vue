@@ -7,14 +7,19 @@ import { fr } from '@/i18n/fr'
 const LATEST_RELEASE_URL =
   'https://api.github.com/repos/JeremieLitzler/tenant-bills-app/releases/latest'
 
-const version = ref('')
+// "latest" stands in while the request is pending; a failed request removes the version.
+const version = ref<string>(fr.shell.footer.latest)
+const loading = ref(true)
 
 onMounted(async () => {
   try {
     const response = await fetch(LATEST_RELEASE_URL)
-    if (response.ok) version.value = (await response.json()).tag_name ?? ''
+    version.value = response.ok ? ((await response.json()).tag_name ?? '') : ''
   } catch {
     // Offline or rate limited: the footer simply shows no version.
+    version.value = ''
+  } finally {
+    loading.value = false
   }
 })
 </script>
@@ -24,11 +29,13 @@ onMounted(async () => {
     data-testid="app-footer"
     class="text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 border-t px-4 py-3 text-sm print:hidden"
   >
-    <span v-if="version" data-testid="app-version">{{ fr.shell.version(version) }}</span>
+    <span v-if="version" data-testid="app-version" aria-live="polite" :aria-busy="loading">{{
+      fr.shell.footer.version(version)
+    }}</span>
     <span>
-      {{ fr.shell.poweredBy }}
+      {{ fr.shell.footer.poweredBy }}
       <a href="https://netlify.com/" class="underline">Netlify</a>
-      {{ fr.shell.and }}
+      {{ fr.shell.footer.and }}
       <a href="https://github.com/" class="underline">GitHub</a>.
     </span>
   </footer>
