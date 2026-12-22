@@ -39,6 +39,9 @@ An open period whose twelfth month is initialized, whether or not the next perio
 The open period containing today.
 _Avoid_: Current year
 
+**Previous period** (_Période précédente_):
+The period just before another one in the studio's chain, whoever the tenant was. The first period has none.
+
 **Month** (_Mois_):
 One column of a period, holding the readings and prices for that month. A month is named after the calendar month in which its consumption window starts: the "September" month runs from its mid-September start date to its mid-October end date.
 

@@ -10,6 +10,10 @@ In #197, closed periods keep their version; the later issue that drops schema v2
 
 A step may change data, not only `schemaVersion`. From schema v2 to v3, an estimated month gets `common.estimatedKeys`, filled from the device's IndexedDB copy of the estimates (the indexes still equal to it, plus the heat pump `billedAmount`), or with every value the initialization estimates when the device has no copy, and loses `common.estimated`.
 
+## Schema 3 to 4 (#280, ADR 0015)
+
+The step `UpgradePeriodFileFromV3ToV4` is an exception to the rules above. It renames each period file (and moves its meter pictures), which a cell patch cannot do, so it is not queued: it writes directly through the proxy (a new narrow DELETE for the old `YYYY-YYYY` names), works online only, and refuses to run while a patch is pending. It also upgrades the closed periods, outside the closed-period guard and without the "edited after close" marker. Its commits in the data repo are `chore(schema-upgrade): add new v4 file` and `chore(schema-upgrade): discontinue v3 file`; the moved meter pictures have their own messages.
+
 ## Considered options
 
 - **Upgrade every file silently when the app loads it**: rejected. The goal of #197 is to practise an upgrade users opt in to whenever they decide.
