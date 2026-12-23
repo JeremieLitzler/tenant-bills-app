@@ -35,10 +35,11 @@ const OLD_PICTURE = 'chore(schema-upgrade): discontinue moved meter picture'
 
 // The step stopped on `periodId` and deleted nothing of it. `bad-file`: the file cannot be relied on,
 // nothing at all was written. `mismatch`: the old period and its new copy differ.
+// `clash`: two old files would get the same new name, nothing was written.
 export class UpgradeRefusedError extends Error {
   constructor(
     readonly periodId: string,
-    readonly reason: 'bad-file' | 'mismatch' = 'bad-file',
+    readonly reason: 'bad-file' | 'mismatch' | 'clash' = 'bad-file',
   ) {
     super('The upgrade stopped')
     this.name = 'UpgradeRefusedError'
@@ -113,7 +114,7 @@ export async function upgradeToV4(
     .sort((a, b) => a.newId.localeCompare(b.newId))
   // Two old files with one new name would lose one of them.
   const clash = renames.find((r, i) => r.newId === renames[i - 1]?.newId)
-  if (clash) throw new UpgradeRefusedError(clash.id)
+  if (clash) throw new UpgradeRefusedError(clash.id, 'clash')
 
   const chain = [...new Set([...done.map((p) => p.id), ...renames.map((r) => r.newId)])].sort()
   for (const { id, sha, file, newId, copy } of renames) {

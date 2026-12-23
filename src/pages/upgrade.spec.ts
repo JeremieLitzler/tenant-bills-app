@@ -465,6 +465,16 @@ describe('/upgrade, schema 3 to 4', () => {
     expect(commits).toEqual([])
   })
 
+  it('does not start when two old files would get the same new name, and says so', async () => {
+    seed(OLD_1, periodFile(OLD_1, '2025-09-14'))
+    seed(OLD_2, periodFile(OLD_2, '2025-09-14'))
+    const { wrapper } = await openStep()
+    await run(wrapper)
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(fr.upgrade.v4.clash(OLD_2)))
+    expect(commits).toEqual([])
+  })
+
   it('does not start while a patch is pending', async () => {
     seedTwoPeriods()
     const { wrapper } = await openStep()

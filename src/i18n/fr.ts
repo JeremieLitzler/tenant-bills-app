@@ -410,6 +410,8 @@ export const fr = {
         "Des modifications attendent d'être enregistrées sur cet appareil. Réessayez une fois qu'elles sont enregistrées.",
       badFile: (id: string) =>
         `La mise à jour n'a pas démarré : la période ${periodLabel(id)} ne peut pas être lue, a une erreur ou n'a pas de date de début.`,
+      clash: (id: string) =>
+        `La mise à jour n'a pas démarré : la période ${periodLabel(id)} a les mêmes dates qu'une autre. Corrigez-la dans le dépôt de données.`,
       mismatch: (id: string) =>
         `La mise à jour s'est arrêtée : l'ancienne et la nouvelle version de la période ${periodLabel(id)} diffèrent. Rien n'a été supprimé pour elle ; corrigez-la dans le dépôt de données puis cliquez à nouveau.`,
       failed: "La mise à jour s'est interrompue. Cliquez à nouveau pour la terminer.",
