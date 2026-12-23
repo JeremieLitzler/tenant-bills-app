@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 2,
-  "periodName": "2025-2026",
+  "schemaVersion": 4,
+  "periodName": "2025-09-14_2026-09-12",
   "monthlyTenantBillAdvance": 50,
   "heatPumpInvoiceEstimate": 169,
   "closedOn": "2026-09-12",

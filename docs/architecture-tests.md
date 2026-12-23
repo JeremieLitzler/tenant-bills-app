@@ -21,8 +21,8 @@ The repo is public and the spreadsheet holds private consumption data (`*.xlsx` 
 1. `uv run scripts/randomize-golden.py` copies the workbook and writes randomized inputs into the copy, leaving the formulas untouched and forcing recalculation on open. The randomization is seeded, so a rerun gives the same values.
 2. Open the copy in Excel and save it, so Excel recalculates every formula.
 3. `uv run scripts/extract-golden.py --randomized` reads the inputs and the cached results from the copy and writes:
-   - `tests/fixtures/golden-period.json`: the randomized period file, valid in the shape of `docs/period-file.md` (ADR 0010), water indexes in litres as integers;
-   - `tests/fixtures/golden-expected.json`: every computed cell listed above, keyed by month and section, plus the period totals, the balance and the settlement.
+   - `tests/fixtures/golden-period.json`: the randomized period file, a closed schema 4 file, valid in the shape of `docs/period-file.md` (ADR 0010), water indexes in litres as integers;
+   - `tests/fixtures/golden-expected.json`: every computed cell listed above, keyed by month and section, plus the period totals, the balance and the settlement. It carries no schema version.
 
 The scripts are Python with `openpyxl`, declared in a PEP 723 header so `uv run` needs no virtual environment. Both scripts and both fixtures are committed; the workbook copy stays gitignored.
 
