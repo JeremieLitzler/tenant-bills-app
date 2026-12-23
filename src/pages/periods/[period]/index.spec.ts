@@ -483,7 +483,9 @@ describe('period page', () => {
       )
 
       const startDate = wrapper.get('[data-testid="field-common.startDate"]')
-      expect(startDate.attributes('disabled')).toBeDefined()
+      expect(startDate.attributes('readonly')).toBeDefined()
+      // Not disabled: the field stays focusable from the table (Enter, double click).
+      expect(startDate.attributes('disabled')).toBeUndefined()
       const why = wrapper.get(`#${startDate.attributes('aria-describedby')!.replace('.', '\\.')}`)
       expect(why.text()).toBe(fr.period.month.firstStartDateLocked)
       expect(
@@ -493,9 +495,22 @@ describe('period page', () => {
       await wrapper.get('[data-testid="month-picker"]').setValue('2026-10')
       await vi.waitFor(() =>
         expect(
-          wrapper.get('[data-testid="field-common.startDate"]').attributes('disabled'),
+          wrapper.get('[data-testid="field-common.startDate"]').attributes('readonly'),
         ).toBeUndefined(),
       )
+      expect(wrapper.text()).not.toContain(fr.period.month.firstStartDateLocked)
+    })
+
+    it('gives no lock reason on a closed period, where nothing is editable', async () => {
+      const { wrapper, cells } = await openTable({ ...tableJson(), closedOn: '2027-09-30' })
+      await cells('common.startDate')[0].trigger('dblclick')
+      await vi.waitFor(() =>
+        expect(wrapper.find('[data-testid="field-common.startDate"]').exists()).toBe(true),
+      )
+
+      expect(
+        wrapper.get('[data-testid="field-common.startDate"]').attributes('disabled'),
+      ).toBeDefined()
       expect(wrapper.text()).not.toContain(fr.period.month.firstStartDateLocked)
     })
 
