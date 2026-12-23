@@ -570,6 +570,19 @@ describe('usePeriod, setCell', () => {
   })
 })
 
+describe("usePeriod, the first month's start date", () => {
+  it('refuses to edit it, and queues nothing', async () => {
+    getPeriodFile.mockResolvedValue({ json: validPeriodJson(), sha: 's' })
+    const { usePeriod } = await loadPeriods()
+    const period = await openPeriod(usePeriod)
+
+    await expect(period.setCell('2026-09', 'common.startDate', '2026-09-20')).rejects.toThrow(
+      'locked',
+    )
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+})
+
 describe('usePeriods, createPeriod', () => {
   const values = {
     tenantName: 'Jane Smith',

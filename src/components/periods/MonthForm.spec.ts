@@ -117,10 +117,11 @@ describe('Saisie du mois', () => {
   })
 
   it('warns about an end date before the start date and still queues it', async () => {
-    const { wrapper, fill } = await openForm()
+    // The second month: the first one's start date is locked.
+    const { wrapper, fill } = await openForm(undefined, '2026-10')
     expect(wrapper.find('[data-testid="warning-common.endDate"]').exists()).toBe(false)
-    await fill('common.startDate', '2026-09-12')
-    await fill('common.endDate', '2026-09-01')
+    await fill('common.startDate', '2026-10-12')
+    await fill('common.endDate', '2026-10-01')
     expect(enqueuePatch).toHaveBeenCalledTimes(2)
     expect(wrapper.get('[data-testid="warning-common.endDate"]').text()).toContain('précède')
   })

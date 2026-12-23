@@ -109,6 +109,10 @@ export type ReadonlyPeriodFile = Omit<PeriodFile, 'months'> & {
   readonly months: readonly MonthEntry[]
 }
 
+// The first month's start date is part of the period's name, and the file is never renamed (ADR 0015).
+export const isLockedCell = (file: ReadonlyPeriodFile, month: string | null, field: string) =>
+  field === 'common.startDate' && month === file.months[0]?.month
+
 // "inherited": copied into the next month when it is initialized (ADR 0007). "not-inherited": starts
 // empty. A `...Previous` key is "not-inherited" here, but initialization sets it to the previous
 // month's current index.

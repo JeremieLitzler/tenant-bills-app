@@ -101,7 +101,7 @@ A section is complete when every key listed under it is present, `0` counting as
 
 ### `common`
 
-- `startDate` (not-inherited): the date "Du", the previous month's `endDate`.
+- `startDate` (not-inherited): the date "Du", the previous month's `endDate`. The first month's `startDate` is typed when the period is created and locked afterwards: the app never edits it.
 - `endDate` (not-inherited): the date "Au", the day the meters are read. It closes the month's window for every section.
 - `landlordOccupants`, `tenantOccupants` (inherited): occupant counts.
 - `tenantBillAdvance` (not-inherited, starts at `0`): the amount the tenant actually transferred that month.

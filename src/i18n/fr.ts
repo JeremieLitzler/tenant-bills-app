@@ -225,6 +225,8 @@ export const fr = {
       notFound: 'Ce mois ne fait pas partie de la période.',
       backToPeriod: 'Retour à la période',
       invalid: 'Valeur invalide, elle ne sera pas enregistrée.',
+      firstStartDateLocked:
+        'La date de début du premier mois ne peut pas être modifiée : elle fait partie du nom de la période.',
       sectionComplete: 'Section complète',
       sectionWarning: 'Section avec un avertissement',
       estimatedNotice:

@@ -16,7 +16,7 @@ import { applyOffer, type Offer } from '@/domain/applyOffer'
 import { estimatedKeysOf, isEstimatedMonth } from '@/domain/estimatedKeys'
 import { monthCompleteness } from '@/domain/monthCompleteness'
 import { usePeriod } from '@/composables/usePeriods'
-import type { SectionName } from '@/domain/periodFile'
+import { isLockedCell, type SectionName } from '@/domain/periodFile'
 import { fr } from '@/i18n/fr'
 
 import ApplyDialog from './ApplyDialog.vue'
@@ -57,6 +57,7 @@ const estimatedKeys = computed(() =>
 )
 
 const isEstimatedLine = (line: PeriodLine) => estimatedKeys.value.includes(line.id)
+const isLockedLine = (line: PeriodLine) => isLockedCell(file.value!, props.month, line.id)
 
 // The icon of a section (none on a closed or read-only period): a warning wins over the hourglass,
 // which replaces the check.
@@ -283,9 +284,15 @@ function answer(yes: boolean) {
               :type="line.kind === 'date' ? 'date' : 'text'"
               :inputmode="inputMode(line.kind)"
               :value="fieldText(line, valueOf(line))"
-              :disabled="!canEdit || !isEditableLine(line, entry)"
+              :disabled="!canEdit || !isEditableLine(line, entry) || isLockedLine(line)"
               :aria-invalid="invalid.has(line.id)"
-              :aria-describedby="isEstimatedLine(line) ? `estimated-${line.id}` : undefined"
+              :aria-describedby="
+                isLockedLine(line)
+                  ? `locked-${line.id}`
+                  : isEstimatedLine(line)
+                    ? `estimated-${line.id}`
+                    : undefined
+              "
               @blur="onBlur(line, $event)"
             />
           </label>
@@ -304,6 +311,9 @@ function answer(yes: boolean) {
               )
             }}
           </Button>
+          <p v-if="isLockedLine(line)" :id="`locked-${line.id}`" class="text-theme-warning text-sm">
+            {{ fr.period.month.firstStartDateLocked }}
+          </p>
           <p
             v-if="isEstimatedLine(line)"
             class="text-theme-warning text-sm"
