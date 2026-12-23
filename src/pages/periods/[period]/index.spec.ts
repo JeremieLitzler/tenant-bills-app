@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { formatValue, isInactiveTariffLine, LINES } from '@/components/periods/periodLines'
 import { computePeriodFigures } from '@/domain/periodFigures'
+import { fr } from '@/i18n/fr'
 
 import { completeMonth, validPeriodJson } from '@tests/helpers/periodFile'
 
@@ -473,6 +474,30 @@ describe('period page', () => {
         wrapper.findAll(`[data-testid="line-${line}"] td:not([data-testid="total"])`)
       return { wrapper, cells }
     }
+
+    it("locks the first month's start date, and says why, but not the other fields", async () => {
+      const { wrapper, cells } = await openTable()
+      await cells('common.startDate')[0].trigger('dblclick')
+      await vi.waitFor(() =>
+        expect(wrapper.find('[data-testid="field-common.startDate"]').exists()).toBe(true),
+      )
+
+      const startDate = wrapper.get('[data-testid="field-common.startDate"]')
+      expect(startDate.attributes('disabled')).toBeDefined()
+      const why = wrapper.get(`#${startDate.attributes('aria-describedby')!.replace('.', '\\.')}`)
+      expect(why.text()).toBe(fr.period.month.firstStartDateLocked)
+      expect(
+        wrapper.get('[data-testid="field-common.endDate"]').attributes('disabled'),
+      ).toBeUndefined()
+
+      await wrapper.get('[data-testid="month-picker"]').setValue('2026-10')
+      await vi.waitFor(() =>
+        expect(
+          wrapper.get('[data-testid="field-common.startDate"]').attributes('disabled'),
+        ).toBeUndefined(),
+      )
+      expect(wrapper.text()).not.toContain(fr.period.month.firstStartDateLocked)
+    })
 
     it('shows a header row per section and the French labels of the lines', async () => {
       const { wrapper } = await openTable()

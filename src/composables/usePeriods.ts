@@ -25,7 +25,12 @@ import { initializeMonth } from '@/domain/initializeMonth'
 import { MAX_MONTHS } from '@/domain/monthConstants'
 import { monthCompleteness } from '@/domain/monthCompleteness'
 import { computePeriodFigures, type PeriodFigures } from '@/domain/periodFigures'
-import type { MonthEntry, PeriodFile, SectionName } from '@/domain/periodFile'
+import {
+  isLockedCell,
+  type MonthEntry,
+  type PeriodFile,
+  type SectionName,
+} from '@/domain/periodFile'
 import { type PeriodFileProblem, validatePeriodFile } from '@/domain/validatePeriodFile'
 import {
   type DataCause,
@@ -224,6 +229,9 @@ async function setCell(id: string, month: string | null, field: string, value: u
   }
   if (entry.file.closedOn) {
     throw new Error(`The period ${id} cannot be edited: it is closed (${entry.file.closedOn})`)
+  }
+  if (isLockedCell(entry.file, month, field)) {
+    throw new Error(`The period ${id} cannot be edited: the first month's start date is locked`)
   }
   const patch = { period: id, month, field, value }
   await useSaveQueue().enqueue(patch)
