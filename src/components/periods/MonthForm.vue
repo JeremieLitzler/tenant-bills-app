@@ -282,7 +282,7 @@ function answer(yes: boolean) {
             </select>
             <input
               v-else
-              class="disabled:bg-muted disabled:text-muted-foreground read-only:bg-muted read-only:text-muted-foreground rounded border px-2 py-1 read-only:cursor-not-allowed disabled:cursor-not-allowed"
+              class="read-only:bg-muted read-only:text-muted-foreground rounded border px-2 py-1 read-only:cursor-not-allowed"
               :class="{
                 'ring-destructive ring-2': invalid.has(line.id),
                 'border-theme-warning': isEstimatedLine(line),
