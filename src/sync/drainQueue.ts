@@ -5,7 +5,7 @@
 import { applyPatch, type Patch, isUpgradePatch, patchKey } from '@/domain/applyPatch'
 import { commitMessage } from '@/domain/commitMessage'
 import { serializePeriodFile } from '@/domain/serializePeriodFile'
-import { validatePeriodFile } from '@/domain/validatePeriodFile'
+import { sendableProblems, validatePeriodFile } from '@/domain/validatePeriodFile'
 import { listPatches, removePatches } from '@/sync/patchQueue'
 import { savePeriodCopy } from '@/sync/periodCopies'
 import { ConflictError, getPeriodFile, putPeriodFile, UnauthorizedError } from '@/sync/periodsApi'
@@ -32,10 +32,13 @@ export const setEditedAfterCloseListener = (listener: typeof onEditedAfterClose)
 async function attempt(id: string, patches: Patch[]) {
   const { json, sha } = await getPeriodFile(id)
   const { file, problems } = validatePeriodFile(json)
-  // An open schema v2 file is read-only, except for its own upgrade (ADR 0013).
+  // An open schema v2 file is read-only, except for its own upgrade (ADR 0013); an open v3 one
+  // still takes what was queued before it became read-only.
   const upgrading = patches.some(isUpgradePatch)
-  const blocking = upgrading && file?.schemaVersion === 2 ? [] : problems
-  if (!file || blocking.length) {
+  if (
+    !file ||
+    (!(upgrading && file.schemaVersion === 2) && sendableProblems(file, problems).length)
+  ) {
     throw new Error(`The period ${id} is read-only, its edits were not saved`)
   }
   for (const patch of patches) applyPatch(file, patch)

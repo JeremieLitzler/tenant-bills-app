@@ -3,7 +3,11 @@
 // applied, so a reload shows unsaved edits. Vue-free.
 import { applyPatch } from '@/domain/applyPatch'
 import type { PeriodFile } from '@/domain/periodFile'
-import { type PeriodFileProblem, validatePeriodFile } from '@/domain/validatePeriodFile'
+import {
+  type PeriodFileProblem,
+  sendableProblems,
+  validatePeriodFile,
+} from '@/domain/validatePeriodFile'
 import { throwWhenDataLocationIsWrong } from '@/sync/dataLocationCheck'
 import { listPatches } from '@/sync/patchQueue'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
@@ -45,8 +49,8 @@ export async function loadPeriodWithCopy(id: string): Promise<LoadedPeriod> {
     fromCopy = true
   }
   const { file, problems } = validatePeriodFile(content.json)
-  // A file breaking a rule is read-only, so it has no edits to show.
-  if (file && !problems.length) {
+  // A file the drain refuses has no edits to show.
+  if (file && !sendableProblems(file, problems).length) {
     for (const patch of await listPatches()) if (patch.period === id) applyPatch(file, patch)
   }
   return { file, problems, sha: content.sha, fromCopy }

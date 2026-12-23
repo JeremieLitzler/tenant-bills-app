@@ -34,6 +34,7 @@ import {
 import { isPeriodId } from '@/domain/periodId'
 import {
   type PeriodFileProblem,
+  SCHEMA_VERSION_3,
   SUPPORTED_SCHEMA_VERSION,
   validatePeriodFile,
 } from '@/domain/validatePeriodFile'
@@ -47,8 +48,10 @@ import {
 } from '@/sync/periodsApi'
 import { loadPeriodWithCopy } from '@/sync/loadPeriod'
 import { loadPeriodIdsWithCopy } from '@/sync/loadPeriodList'
-import { addPeriodId } from '@/sync/periodListCopy'
+import { addPeriodId, savePeriodIds } from '@/sync/periodListCopy'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
+import { forgetGonePeriods } from '@/sync/forgetPeriods'
+import { hasPendingPatches, upgradeToV4 } from '@/sync/upgradeToV4'
 
 // "Se déconnecter" confirms with the real count of queued edits.
 useSession().setPendingCountSource(() => pendingCount.value)
@@ -269,9 +272,68 @@ async function upgradePeriods(copiesByPeriod: Record<string, EstimateCopies>): P
     const patch = { period: id, month: null, field: UPGRADE_FIELD, value: copiesByPeriod[id] ?? {} }
     await useSaveQueue().enqueue(patch)
     applyPatch(entry.file!, patch)
-    entry.problems = entry.problems.filter((problem) => problem.code !== 'schema-version')
+    // Now schema v3: read-only until the next step.
+    entry.problems = validatePeriodFile(entry.file).problems
   }
   await drainQueued()
+}
+
+const entriesWhere = (matches: (file: PeriodFile) => boolean) =>
+  Object.entries(periodEntries.value)
+    .filter(([, entry]) => entry.file && matches(entry.file))
+    .map(([id]) => id)
+    .sort()
+// The v3 > v4 step, open and closed periods, among those loaded so far (/upgrade loads them all).
+const periodsToRename = computed(() =>
+  entriesWhere((file) => file.schemaVersion === SCHEMA_VERSION_3),
+)
+// Closed schema v2 periods: no step upgrades them, and the v3 > v4 step waits for them.
+const closedV2Periods = computed(() =>
+  entriesWhere((file) => file.schemaVersion < SCHEMA_VERSION_3 && !!file.closedOn),
+)
+const isBelowV3 = computed(
+  () => entriesWhere((file) => file.schemaVersion < SCHEMA_VERSION_3).length > 0,
+)
+
+// /upgrade reads the list and every period file from the data repo, whatever was loaded before, and
+// drops what the device keeps about the old ids gone from it. False when something could not be read.
+async function loadAllPeriods(): Promise<boolean> {
+  await loadPeriodIds()
+  if (listStatus.value !== 'ready' || listFromCopy.value) return false
+  const ids = periodIds.value
+  // An empty list could be a wrong folder: nothing is removed on that basis.
+  if (ids.length) {
+    for (const id of Object.keys(periodEntries.value)) {
+      if (!ids.includes(id)) delete periodEntries.value[id]
+    }
+    await forgetGonePeriods(ids)
+  }
+  await Promise.all(ids.map((id) => loadPeriod(id, true)))
+  return ids.every((id) => periodEntries.value[id]?.status === 'ready')
+}
+
+// True while the v3 > v4 step runs: the page keeps it mounted as the old periods leave the list.
+const renaming = ref(false)
+
+// "pending": edits wait on this device, nothing was started. Throws UpgradeRefusedError when a file
+// stops the step before any write; any other failure leaves a state the next run finishes.
+async function renamePeriods(): Promise<'done' | 'pending'> {
+  renaming.value = true
+  try {
+    if (await hasPendingPatches()) return 'pending'
+    await upgradeToV4(async (oldId, ids) => {
+      periodIds.value = ids
+      delete periodEntries.value[oldId]
+      await savePeriodIds(ids)
+      await forgetGonePeriods(ids)
+    })
+    return 'done'
+  } catch (error) {
+    expireOnUnauthorized(error)
+    throw error
+  } finally {
+    renaming.value = false
+  }
 }
 
 // The fallback for a file without `previousPeriodId` (schema v3): the same form one year earlier,
@@ -546,6 +608,12 @@ export function usePeriods() {
     periodsToUpgrade,
     periodsNotUpgradable,
     upgradePeriods,
+    periodsToRename,
+    closedV2Periods,
+    isBelowV3,
+    loadAllPeriods,
+    renaming: readonly(renaming),
+    renamePeriods,
     // Reads the queue in IndexedDB into the counts; App.vue runs it on load, before any drain ends.
     loadPendingCounts: () => useSaveQueue().syncPendingCounts(),
     pendingCount: readonly(pendingCount),

@@ -1,7 +1,7 @@
 // Client side of the meter pictures in the data proxy (ADR 0014): `period-attachments/<period>/<meter>.jpg`.
 // Vue-free; reached through src/sync/meterPhotos.ts.
 import type { Meter } from '@/domain/meters'
-import { UnauthorizedError } from '@/sync/periodsApi'
+import { deleteFile, UnauthorizedError } from '@/sync/periodsApi'
 
 const PROXY_PATH = '/.netlify/functions/github-api-proxy'
 const FOLDER = 'period-attachments'
@@ -19,14 +19,22 @@ export async function getAttachment(period: string, meter: Meter): Promise<Blob 
   return response.blob()
 }
 
+// The pictures of one period with their SHAs; none when the folder does not exist.
+export async function listAttachments(period: string): Promise<{ name: string; sha: string }[]> {
+  const response = await fetch(`${PROXY_PATH}?path=${FOLDER}/${period}`)
+  if (response.status === 404) return []
+  throwWhenNotOk(response, `Listing the pictures of ${period}`)
+  return (await response.json()) as { name: string; sha: string }[]
+}
+
 // The SHA of the picture to replace, or undefined when the meter has none yet.
 async function getAttachmentSha(period: string, meter: Meter): Promise<string | undefined> {
-  const response = await fetch(`${PROXY_PATH}?path=${FOLDER}/${period}`)
-  if (response.status === 404) return undefined
-  throwWhenNotOk(response, `Listing the pictures of ${period}`)
-  const entries = (await response.json()) as { name: string; sha: string }[]
-  return entries.find((entry) => entry.name === `${meter}.jpg`)?.sha
+  return (await listAttachments(period)).find((entry) => entry.name === `${meter}.jpg`)?.sha
 }
+
+// Old `YYYY-YYYY` folders only (the proxy refuses the others).
+export const deleteAttachment = (period: string, meter: Meter, sha: string, message: string) =>
+  deleteFile(`${FOLDER}/${period}/${meter}.jpg`, sha, message)
 
 async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer())

@@ -91,6 +91,7 @@ describe('/upgrade page', () => {
   })
 
   it('says everything is up to date, with a link home, when no period needs the upgrade', async () => {
+    listPeriodIds.mockResolvedValue([])
     const { wrapper } = await openApp('/upgrade')
     await flushPromises()
 
@@ -124,7 +125,7 @@ describe('upgrade banner', () => {
     const { wrapper } = await openApp('/')
     await flushPromises()
 
-    expect(wrapper.get(banner).text()).toContain('2 périodes ouvertes doivent')
+    expect(wrapper.get(banner).text()).toContain('2 périodes doivent')
   })
 
   it('shows after an open v2 period page loads', async () => {
@@ -147,7 +148,7 @@ describe('upgrade banner', () => {
     expect(wrapper.find(banner).exists()).toBe(false)
   })
 
-  it('is gone once the upgrade is queued', async () => {
+  it('stays once the v2 upgrade is queued: the period still needs the next step', async () => {
     listPeriodIds.mockResolvedValue(['2025-2026'])
     getPeriodFile.mockImplementation(v2)
     const { wrapper, router } = await openApp('/')
@@ -159,7 +160,7 @@ describe('upgrade banner', () => {
 
     expect(enqueuePatch).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.path).toBe('/')
-    expect(wrapper.find(banner).exists()).toBe(false)
+    expect(wrapper.find(banner).exists()).toBe(true)
   })
 
   it('stays hidden on a deep link to a v3 period until the home page lists an open v2 period', async () => {

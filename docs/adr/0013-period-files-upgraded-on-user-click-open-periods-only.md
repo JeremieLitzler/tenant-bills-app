@@ -14,6 +14,8 @@ A step may change data, not only `schemaVersion`. From schema v2 to v3, an estim
 
 The step `UpgradePeriodFileFromV3ToV4` is an exception to the rules above. It renames each period file (and moves its meter pictures), which a cell patch cannot do, so it is not queued: it writes directly through the proxy (a new narrow DELETE for the old `YYYY-YYYY` names), works online only, and refuses to run while a patch is pending. It also upgrades the closed periods, outside the closed-period guard and without the "edited after close" marker. Its commits in the data repo are `chore(schema-upgrade): add new v4 file` and `chore(schema-upgrade): discontinue v3 file`; the moved meter pictures have their own messages.
 
+It is offered once no period is below schema v3, after the landlord confirms that the other devices have nothing left to save. `/upgrade` reads the list and every period file itself, and the banner also shows for any schema v3 period. An open schema v3 period is read-only, but patches queued for it before that are still sent, otherwise they would block the step forever. Every run replays the whole step, so a second click finishes an interrupted one; the device then drops what it kept under the old ids.
+
 ## Considered options
 
 - **Upgrade every file silently when the app loads it**: rejected. The goal of #197 is to practise an upgrade users opt in to whenever they decide.
