@@ -26,7 +26,9 @@ async function upgrade() {
           ? fr.upgrade.v4.pending
           : outcome.refused === 'mismatch'
             ? fr.upgrade.v4.mismatch(outcome.id)
-            : fr.upgrade.v4.badFile(outcome.id)
+            : outcome.refused === 'clash'
+              ? fr.upgrade.v4.clash(outcome.id)
+              : fr.upgrade.v4.badFile(outcome.id)
       notify({ level: 'warning', message })
       return
     }
