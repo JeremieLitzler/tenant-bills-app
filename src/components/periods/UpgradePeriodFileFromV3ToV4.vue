@@ -17,18 +17,18 @@ const router = useRouter()
 const { notify } = useToasts()
 const confirmed = ref(false)
 
+const refusals = {
+  'bad-file': fr.upgrade.v4.badFile,
+  clash: fr.upgrade.v4.clash,
+  mismatch: fr.upgrade.v4.mismatch,
+}
+
 async function upgrade() {
   try {
     const outcome = await renamePeriods()
     if (outcome !== 'done') {
       const message =
-        outcome === 'pending'
-          ? fr.upgrade.v4.pending
-          : outcome.refused === 'mismatch'
-            ? fr.upgrade.v4.mismatch(outcome.id)
-            : outcome.refused === 'clash'
-              ? fr.upgrade.v4.clash(outcome.id)
-              : fr.upgrade.v4.badFile(outcome.id)
+        outcome === 'pending' ? fr.upgrade.v4.pending : refusals[outcome.refused](outcome.id)
       notify({ level: 'warning', message })
       return
     }

@@ -116,7 +116,9 @@ export async function upgradeToV4(
   const clash = renames.find((r, i) => r.newId === renames[i - 1]?.newId)
   if (clash) throw new UpgradeRefusedError(clash.id, 'clash')
 
-  const chain = [...new Set([...done.map((p) => p.id), ...renames.map((r) => r.newId)])].sort()
+  const chain = [...new Set([...done.map((p) => p.id), ...renames.map((r) => r.newId)])].sort(
+    (a, b) => a.localeCompare(b),
+  )
   for (const { id, sha, file, newId, copy } of renames) {
     const upgraded = serializePeriodFile({
       ...file,
@@ -132,7 +134,9 @@ export async function upgradeToV4(
     }
     await movePictures(id, newId)
     await deletePeriodFile(id, sha, OLD_FILE)
-    ids = [...new Set([...ids.filter((other) => other !== id), newId])].sort()
+    ids = [...new Set([...ids.filter((other) => other !== id), newId])].sort((a, b) =>
+      a.localeCompare(b),
+    )
     await onRenamed(id, ids)
   }
 }

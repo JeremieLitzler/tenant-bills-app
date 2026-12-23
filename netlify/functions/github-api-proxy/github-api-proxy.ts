@@ -32,7 +32,7 @@ const ATTACHMENT_PATH = new RegExp(
 )
 // What the upgrade step may remove: the old names, never a current one.
 const DELETABLE_PATH = new RegExp(
-  `^(periods/${OLD_PERIOD}\\.json|period-attachments/${OLD_PERIOD}/${PICTURE})$`,
+  String.raw`^(periods/${OLD_PERIOD}\.json|period-attachments/${OLD_PERIOD}/${PICTURE})$`,
 )
 const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
@@ -63,41 +63,12 @@ export const handler: Handler = async (event: HandlerEvent) => {
 
   const isSecureRequest = isHttpsRequest(event)
   if (event.httpMethod === 'GET') {
-    const { owner, repo, path } = event.queryStringParameters ?? {}
-    const refusal = refuseOutsideDataRepo(target, owner, repo, path, true)
-    if (refusal) {
-      return refusal
-    }
-    const url = `${contentsUrl(target, path as string)}?ref=${encodeURIComponent(target.branch)}`
-    if (isAttachmentFile(path as string)) {
-      const headers = { ...githubHeaders(accessToken), Accept: 'application/vnd.github.raw+json' }
-      return forwardBinary(url, { headers }, isSecureRequest)
-    }
-    return forward(url, { headers: githubHeaders(accessToken) }, isSecureRequest)
+    return read(event, target, accessToken, isSecureRequest)
   }
 
   const payload = parseWritePayload(event.body)
   if (event.httpMethod === 'DELETE') {
-    if (!payload?.sha) {
-      return jsonResponse(400, { error: 'Missing path, message or sha' })
-    }
-    const refusal =
-      refuseOutsideDataRepo(target, payload.owner, payload.repo, payload.path, false) ??
-      (DELETABLE_PATH.test(payload.path) ? null : jsonResponse(403, { error: 'Path not allowed' }))
-    return (
-      refusal ??
-      forwardWrite(
-        target,
-        accessToken,
-        'DELETE',
-        payload.path,
-        {
-          message: payload.message,
-          sha: payload.sha,
-        },
-        isSecureRequest,
-      )
-    )
+    return remove(payload, target, accessToken, isSecureRequest)
   }
   if (payload?.content === undefined) {
     return jsonResponse(400, { error: 'Missing path, message or content' })
@@ -117,6 +88,45 @@ export const handler: Handler = async (event: HandlerEvent) => {
     body.sha = payload.sha
   }
   return forwardWrite(target, accessToken, 'PUT', payload.path, body, isSecureRequest)
+}
+
+function read(
+  event: HandlerEvent,
+  target: DataTarget,
+  accessToken: string,
+  isSecureRequest: boolean,
+): HandlerResponse | Promise<HandlerResponse> {
+  const { owner, repo, path } = event.queryStringParameters ?? {}
+  const refusal = refuseOutsideDataRepo(target, owner, repo, path, true)
+  if (refusal) {
+    return refusal
+  }
+  const url = `${contentsUrl(target, path as string)}?ref=${encodeURIComponent(target.branch)}`
+  if (isAttachmentFile(path as string)) {
+    const headers = { ...githubHeaders(accessToken), Accept: 'application/vnd.github.raw+json' }
+    return forwardBinary(url, { headers }, isSecureRequest)
+  }
+  return forward(url, { headers: githubHeaders(accessToken) }, isSecureRequest)
+}
+
+function remove(
+  payload: WritePayload | null,
+  target: DataTarget,
+  accessToken: string,
+  isSecureRequest: boolean,
+): HandlerResponse | Promise<HandlerResponse> {
+  if (!payload?.sha) {
+    return jsonResponse(400, { error: 'Missing path, message or sha' })
+  }
+  const { owner, repo, path, message, sha } = payload
+  const refusal = refuseOutsideDataRepo(target, owner, repo, path, false)
+  if (refusal) {
+    return refusal
+  }
+  if (!DELETABLE_PATH.test(path)) {
+    return jsonResponse(403, { error: 'Path not allowed' })
+  }
+  return forwardWrite(target, accessToken, 'DELETE', path, { message, sha }, isSecureRequest)
 }
 
 function forwardWrite(
