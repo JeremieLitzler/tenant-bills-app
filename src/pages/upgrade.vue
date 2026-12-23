@@ -43,9 +43,9 @@ watch(
       <p>{{ fr.upgrade.closedV2(closedV2Periods) }}</p>
     </WarningBox>
     <UpgradePeriodFileFromV3ToV4 v-if="renaming || (periodsToRename.length && !isBelowV3)" />
-    <output v-if="loaded === false" class="block" data-testid="upgrade-incomplete">
+    <p v-if="loaded === false" role="status" data-testid="upgrade-incomplete">
       {{ fr.upgrade.incomplete }}
-    </output>
+    </p>
     <p
       v-else-if="
         loaded &&
