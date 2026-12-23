@@ -8,7 +8,7 @@ export const SUPPORTED_SCHEMA_VERSION = 4
 // Still read: an open one is read-only until the landlord upgrades it, a closed one is read as it is.
 export const SCHEMA_VERSION_3 = 3
 // Still read: an open one is read-only until the landlord upgrades it (ADR 0013), a closed one is read as it is.
-export const PREVIOUS_SCHEMA_VERSION = 2
+export const SCHEMA_VERSION_2 = 2
 
 // One code per rule, so the page can word the notice and a test can name the rule.
 export type PeriodFileProblemCode =
@@ -163,7 +163,7 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   const problems: PeriodFileProblem[] = []
   const isReadable =
     raw.schemaVersion === SUPPORTED_SCHEMA_VERSION ||
-    ((raw.schemaVersion === SCHEMA_VERSION_3 || raw.schemaVersion === PREVIOUS_SCHEMA_VERSION) &&
+    ((raw.schemaVersion === SCHEMA_VERSION_3 || raw.schemaVersion === SCHEMA_VERSION_2) &&
       raw.closedOn !== undefined)
   if (!isReadable) problems.push({ code: 'schema-version' })
   const badMonths = monthsAtFault(months)

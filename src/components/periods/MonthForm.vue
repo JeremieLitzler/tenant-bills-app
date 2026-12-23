@@ -17,6 +17,7 @@ import { estimatedKeysOf, isEstimatedMonth } from '@/domain/estimatedKeys'
 import { monthCompleteness } from '@/domain/monthCompleteness'
 import { usePeriod } from '@/composables/usePeriods'
 import { isLockedCell, type SectionName } from '@/domain/periodFile'
+import { SCHEMA_VERSION_2 } from '@/domain/validatePeriodFile'
 import { fr } from '@/i18n/fr'
 
 import ApplyDialog from './ApplyDialog.vue'
@@ -51,7 +52,7 @@ const { isOpen, setOpen, openQuery } = useOpenSections()
 // The estimated values the form marks: none on a closed or read-only period.
 const estimatedKeys = computed(() =>
   // A read-only schema v2 month still shows its estimated inputs (ADR 0013).
-  (canEdit.value || file.value?.schemaVersion === 2) && entry.value
+  (canEdit.value || file.value?.schemaVersion === SCHEMA_VERSION_2) && entry.value
     ? estimatedKeysOf(entry.value)
     : [],
 )

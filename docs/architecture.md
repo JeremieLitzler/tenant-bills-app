@@ -74,7 +74,7 @@ Settled in issue #8.
 - Settled in issue #11. No ADR: the format only affects future commits in the data repo.
 - Each GitHub Contents API `PUT` writes one period file, so it is one commit in `JeremieLitzler/tenant-bills-data`: a drain with patches for two periods makes one commit per file. Author and committer are the signed-in GitHub user; only the message is set by the app.
 - The message formats are documented at the top of `src/domain/commitMessage.ts` and pinned by its spec.
-- The schema v3 to v4 upgrade (`src/sync/upgradeToV4.ts`) writes and deletes outside the queue, one commit per file or picture: `chore(schema-upgrade): add new v4 file`, `chore(schema-upgrade): discontinue v3 file`, `chore(schema-upgrade): add moved meter picture` and `chore(schema-upgrade): discontinue moved meter picture`.
+- The schema v3 to v4 upgrade (`src/sync/upgradeToV4.ts`) writes and deletes outside the queue, one commit per file or picture.
 - The values typed in the "Nouvelle période" form are part of the creation commit and are not counted as edits.
 
 ## Period table

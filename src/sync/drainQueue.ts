@@ -5,7 +5,7 @@
 import { applyPatch, type Patch, isUpgradePatch, patchKey } from '@/domain/applyPatch'
 import { commitMessage } from '@/domain/commitMessage'
 import { serializePeriodFile } from '@/domain/serializePeriodFile'
-import { sendableProblems, validatePeriodFile } from '@/domain/validatePeriodFile'
+import { SCHEMA_VERSION_2, sendableProblems, validatePeriodFile } from '@/domain/validatePeriodFile'
 import { listPatches, removePatches } from '@/sync/patchQueue'
 import { savePeriodCopy } from '@/sync/periodCopies'
 import { ConflictError, getPeriodFile, putPeriodFile, UnauthorizedError } from '@/sync/periodsApi'
@@ -37,7 +37,8 @@ async function attempt(id: string, patches: Patch[]) {
   const upgrading = patches.some(isUpgradePatch)
   if (
     !file ||
-    (!(upgrading && file.schemaVersion === 2) && sendableProblems(file, problems).length)
+    (!(upgrading && file.schemaVersion === SCHEMA_VERSION_2) &&
+      sendableProblems(file, problems).length)
   ) {
     throw new Error(`The period ${id} is read-only, its edits were not saved`)
   }

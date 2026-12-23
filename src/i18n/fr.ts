@@ -352,6 +352,7 @@ export const fr = {
         'heatPumpMaintenance.billedAmount': 'Montant du mois (locataire)',
       },
     },
+    needsUpgrade: 'Ce fichier est à un ancien format : mettez-le à niveau pour le modifier.',
     problems: {
       'schema-version':
         'La version du format du fichier est inconnue, plus récente ou trop ancienne.',
@@ -409,6 +410,8 @@ export const fr = {
         "Des modifications attendent d'être enregistrées sur cet appareil. Réessayez une fois qu'elles sont enregistrées.",
       badFile: (id: string) =>
         `La mise à jour n'a pas démarré : la période ${periodLabel(id)} ne peut pas être lue, a une erreur ou n'a pas de date de début.`,
+      mismatch: (id: string) =>
+        `La mise à jour s'est arrêtée : l'ancienne et la nouvelle version de la période ${periodLabel(id)} diffèrent. Rien n'a été supprimé pour elle ; corrigez-la dans le dépôt de données puis cliquez à nouveau.`,
       failed: "La mise à jour s'est interrompue. Cliquez à nouveau pour la terminer.",
     },
   },

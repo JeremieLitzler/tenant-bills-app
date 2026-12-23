@@ -6,7 +6,6 @@ import { isPeriodId } from '@/domain/periodId'
 const PROXY_PATH = '/.netlify/functions/github-api-proxy'
 const PERIODS_FOLDER = 'periods'
 // The stem of a JSON file; `isPeriodId` then keeps the period files.
-// The stem of a JSON file; `isPeriodId` then keeps the period files.
 const PERIOD_FILE_PATTERN = /^(.+)\.json$/
 
 // The proxy answered 401: no token cookie, or GitHub rejected it.

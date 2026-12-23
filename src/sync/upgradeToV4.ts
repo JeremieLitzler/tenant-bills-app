@@ -33,10 +33,14 @@ const OLD_FILE = 'chore(schema-upgrade): discontinue v3 file'
 const NEW_PICTURE = 'chore(schema-upgrade): add moved meter picture'
 const OLD_PICTURE = 'chore(schema-upgrade): discontinue moved meter picture'
 
-// The step did not start: nothing was written. `periodId` names the file at fault, if one is.
+// The step stopped on `periodId` and deleted nothing of it. `bad-file`: the file cannot be relied on,
+// nothing at all was written. `mismatch`: the old period and its new copy differ.
 export class UpgradeRefusedError extends Error {
-  constructor(readonly periodId?: string) {
-    super('The upgrade did not start')
+  constructor(
+    readonly periodId: string,
+    readonly reason: 'bad-file' | 'mismatch' = 'bad-file',
+  ) {
+    super('The upgrade stopped')
     this.name = 'UpgradeRefusedError'
   }
 }
@@ -69,11 +73,15 @@ async function readPeriod(id: string): Promise<Period> {
 
 async function movePictures(from: string, to: string): Promise<void> {
   const old = await listAttachments(from)
-  const copied = new Set((await listAttachments(to)).map((entry) => entry.name))
+  const copied = new Map((await listAttachments(to)).map((entry) => [entry.name, entry.sha]))
   const found = METERS.flatMap((meter) => {
     const entry = old.find((candidate) => candidate.name === `${meter}.jpg`)
     return entry ? [{ meter, ...entry }] : []
   })
+  // Same content, same git SHA: a copy that differs stops the step before anything is deleted.
+  if (found.some(({ name, sha }) => copied.has(name) && copied.get(name) !== sha)) {
+    throw new UpgradeRefusedError(from, 'mismatch')
+  }
   for (const { meter, name } of found) {
     if (copied.has(name)) continue
     const picture = await getAttachment(from, meter)
@@ -99,7 +107,8 @@ export async function upgradeToV4(
       const start = period.file.months[0].common.startDate!
       // A new file left by an earlier run wins, whatever end date this run would find.
       const existing = done.find((p) => p.id.startsWith(`${start}_`))?.id
-      return { ...period, newId: existing ?? upgradedPeriodId(period.file), exists: !!existing }
+      const copy = done.find((p) => p.id === existing)
+      return { ...period, newId: existing ?? upgradedPeriodId(period.file), copy }
     })
     .sort((a, b) => a.newId.localeCompare(b.newId))
   // Two old files with one new name would lose one of them.
@@ -107,16 +116,18 @@ export async function upgradeToV4(
   if (clash) throw new UpgradeRefusedError(clash.id)
 
   const chain = [...new Set([...done.map((p) => p.id), ...renames.map((r) => r.newId)])].sort()
-  for (const { id, sha, file, newId, exists } of renames) {
-    if (!exists) {
-      // No SHA: the proxy creates the file and never overwrites one.
-      const upgraded = {
-        ...file,
-        schemaVersion: SUPPORTED_SCHEMA_VERSION,
-        periodName: newId,
-        previousPeriodId: chain[chain.indexOf(newId) - 1],
-      }
-      await putPeriodFile(newId, serializePeriodFile(upgraded), undefined, NEW_FILE)
+  for (const { id, sha, file, newId, copy } of renames) {
+    const upgraded = serializePeriodFile({
+      ...file,
+      schemaVersion: SUPPORTED_SCHEMA_VERSION,
+      periodName: newId,
+      previousPeriodId: chain[chain.indexOf(newId) - 1],
+    })
+    // No SHA: the proxy creates the file and never overwrites one.
+    if (!copy) await putPeriodFile(newId, upgraded, undefined, NEW_FILE)
+    // Either file may have been edited since an earlier run made the copy.
+    else if (serializePeriodFile(copy.file) !== upgraded) {
+      throw new UpgradeRefusedError(id, 'mismatch')
     }
     await movePictures(id, newId)
     await deletePeriodFile(id, sha, OLD_FILE)

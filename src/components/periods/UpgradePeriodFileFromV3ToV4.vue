@@ -4,13 +4,12 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import { Button } from '@/components/ui/button'
 import { useOnline } from '@/composables/useOnline'
 import { usePeriods } from '@/composables/usePeriods'
 import { useToasts } from '@/composables/useToasts'
+import WarningBox from '@/components/WarningBox.vue'
 import { fr } from '@/i18n/fr'
-import { UpgradeRefusedError } from '@/sync/upgradeToV4'
 
 const { periodsToRename, renaming, renamePeriods } = usePeriods()
 const { online } = useOnline()
@@ -20,16 +19,19 @@ const confirmed = ref(false)
 
 async function upgrade() {
   try {
-    if ((await renamePeriods()) === 'pending') {
-      notify({ level: 'warning', message: fr.upgrade.v4.pending })
+    const outcome = await renamePeriods()
+    if (outcome !== 'done') {
+      const message =
+        outcome === 'pending'
+          ? fr.upgrade.v4.pending
+          : outcome.refused === 'mismatch'
+            ? fr.upgrade.v4.mismatch(outcome.id)
+            : fr.upgrade.v4.badFile(outcome.id)
+      notify({ level: 'warning', message })
       return
     }
-  } catch (error) {
-    notify(
-      error instanceof UpgradeRefusedError && error.periodId
-        ? { level: 'warning', message: fr.upgrade.v4.badFile(error.periodId) }
-        : { level: 'error', message: fr.upgrade.v4.failed },
-    )
+  } catch {
+    notify({ level: 'error', message: fr.upgrade.v4.failed })
     return
   }
   notify({ level: 'success', message: fr.upgrade.done })
@@ -40,14 +42,9 @@ async function upgrade() {
 <template>
   <div class="flex flex-col items-start gap-4">
     <p data-testid="upgrade-v4-list">{{ fr.upgrade.v4.list(periodsToRename) }}</p>
-    <div
-      v-if="!online"
-      role="status"
-      class="border-theme-warning bg-theme-warning/10 text-foreground flex items-start gap-3 rounded-lg border p-3"
-    >
-      <IconTriangleAlert class="text-theme-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
+    <WarningBox v-if="!online" role="status">
       <p>{{ fr.upgrade.v4.offline }}</p>
-    </div>
+    </WarningBox>
     <label class="flex items-start gap-2">
       <input
         v-model="confirmed"

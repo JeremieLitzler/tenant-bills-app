@@ -28,6 +28,6 @@ UI decisions made once, so they are not asked again. Each rule names the compone
   - one look per category
   - `info` and `success` close after 5 s, and the green sync banner (`SyncBadge.vue`) follows the same timer
   - `warning` and `error` stay until dismissed.
-- Page banners: one bordered box per category, the icon on the left (first used in `SettlementView.vue`).
+- Page banners: one bordered box per category, the icon on the left (first used in `SettlementView.vue`). The warning one is `WarningBox.vue`.
 - Status badges: a rounded pill, the status always written, the colour from its category.
 - Icons: ask the user for the Iconify name, then save it as `src/components/icons/Icon<Name>.vue` like its siblings; never pick one yourself.

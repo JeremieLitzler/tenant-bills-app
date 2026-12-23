@@ -128,6 +128,23 @@ describe('period page', () => {
     expect(wrapper.get('[data-testid="upgrade-link"]').attributes('href')).toBe('/upgrade')
   })
 
+  it.each([
+    [2, true],
+    [3, true],
+    [1, false],
+    [5, false],
+  ])('words the version notice of an open schema %i file', async (schemaVersion, upgradable) => {
+    getPeriodFile.mockResolvedValue({ json: periodJson({ schemaVersion }), sha: 's' })
+    const { wrapper } = await openPeriodPage()
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="period-read-only"]').text()).toContain(
+      upgradable
+        ? 'Ce fichier est à un ancien format : mettez-le à niveau pour le modifier.'
+        : 'La version du format du fichier est inconnue',
+    )
+  })
+
   it('reads a closed schema v2 period as it is, without a notice', async () => {
     getPeriodFile.mockResolvedValue({
       json: periodJson({ schemaVersion: 2, closedOn: '2027-09-01' }),
