@@ -1,9 +1,13 @@
 // Client side of the GitHub data proxy (netlify/functions/github-api-proxy). Vue-free: it is
 // reached only through the period state (src/composables/usePeriods.ts). The browser never sees
 // the token and never names a repo, a branch or a folder other than `periods`.
+import { isPeriodId } from '@/domain/periodId'
+
 const PROXY_PATH = '/.netlify/functions/github-api-proxy'
 const PERIODS_FOLDER = 'periods'
-const PERIOD_FILE_PATTERN = /^(\d{4}-\d{4})\.json$/
+// The stem of a JSON file; `isPeriodId` then keeps the period files.
+// The stem of a JSON file; `isPeriodId` then keeps the period files.
+const PERIOD_FILE_PATTERN = /^(.+)\.json$/
 
 // The proxy answered 401: no token cookie, or GitHub rejected it.
 export class UnauthorizedError extends Error {
@@ -104,7 +108,7 @@ export async function listPeriodIds(): Promise<string[]> {
   return entries
     .filter((entry) => entry.type === 'file')
     .map((entry) => PERIOD_FILE_PATTERN.exec(entry.name)?.[1])
-    .filter((id): id is string => id !== undefined)
+    .filter(isPeriodId)
     .sort()
 }
 

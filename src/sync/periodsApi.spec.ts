@@ -37,9 +37,11 @@ describe('listPeriodIds', () => {
       { name: 'README.md', type: 'file' },
       { name: '2025-2026.json', type: 'file' },
       { name: '2024-2025.json', type: 'dir' },
+      { name: '2027-09-14_2028-09-12.json', type: 'file' },
+      { name: '2027-09-14.json', type: 'file' },
     ])
 
-    expect(await listPeriodIds()).toEqual(['2025-2026', '2026-2027'])
+    expect(await listPeriodIds()).toEqual(['2025-2026', '2026-2027', '2027-09-14_2028-09-12'])
   })
 
   it('returns an empty list when the periods folder does not exist', async () => {

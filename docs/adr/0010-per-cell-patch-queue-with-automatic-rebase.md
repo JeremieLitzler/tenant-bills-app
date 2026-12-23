@@ -6,4 +6,4 @@ Each blur stores a patch `{ period, month, field, value }` in an IndexedDB queue
 
 This deliberately differs from `french-gas-stations-scraper`, which sends whole-file writes and asks for a manual pull on conflict: here edits are typed on two devices (phone for readings, computer for the table) and are small and independent, so replaying them is safe, while a manual pull would discard a meter reading typed offline.
 
-A period is one file, `periods/YYYY-YYYY.json`, rather than one file per section, because the Contents API writes one file per `PUT`: a drain must stay one commit with one SHA to check.
+A period is one file, `periods/YYYY-MM-DD_YYYY-MM-DD.json` (`periods/YYYY-YYYY.json` before schema v4, ADR 0015), rather than one file per section, because the Contents API writes one file per `PUT`: a drain must stay one commit with one SHA to check.

@@ -807,3 +807,27 @@ describe('period page with a misconfigured proxy', () => {
     expect(notice.text()).not.toMatch(/DATA_/)
   })
 })
+
+describe('period page, a date-span period', () => {
+  const ID = '2026-09-14_2027-09-12'
+
+  it('titles the page with the readable label', async () => {
+    getPeriodFile.mockResolvedValue({
+      json: { ...validPeriodJson(ID), schemaVersion: 4 },
+      sha: 's',
+    })
+    const { wrapper } = await openPeriodPage(`/periods/${ID}`)
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toBe('14/09/2026 - 12/09/2027')
+  })
+
+  it('names a missing period by its label', async () => {
+    const { NotFoundError } = await import('@/sync/periodsApi')
+    getPeriodFile.mockRejectedValue(new NotFoundError())
+    const { wrapper } = await openPeriodPage(`/periods/${ID}`)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('La période 14/09/2026 - 12/09/2027 est introuvable.')
+  })
+})

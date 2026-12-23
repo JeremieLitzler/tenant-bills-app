@@ -1,13 +1,14 @@
 # The period file
 
-Each period is one JSON file in the data repo `JeremieLitzler/tenant-bills-data`, at `periods/YYYY-YYYY.json` (ADR 0010 for the one file per period, ADR 0007 for the months). It stores inputs only; every delta, share, bill and balance is computed (ADR 0008). Example: [`docs/examples/2026-2027.json`](examples/2026-2027.json). The formulas that consume these inputs are in [`docs/reference/sheet-formulas.md`](reference/sheet-formulas.md), the user journeys in [`docs/scenarios.md`](scenarios.md).
+Each period is one JSON file in the data repo `JeremieLitzler/tenant-bills-data`, at `periods/YYYY-MM-DD_YYYY-MM-DD.json`, or `periods/YYYY-YYYY.json` for a file from before schema v4 (ADR 0015; ADR 0010 for the one file per period, ADR 0007 for the months). It stores inputs only; every delta, share, bill and balance is computed (ADR 0008). Example: [`docs/examples/2026-2027.json`](examples/2026-2027.json). The formulas that consume these inputs are in [`docs/reference/sheet-formulas.md`](reference/sheet-formulas.md), the user journeys in [`docs/scenarios.md`](scenarios.md).
 
 ## Top level
 
 ```json
 {
-  "schemaVersion": 3,
-  "periodName": "2026-2027",
+  "schemaVersion": 4,
+  "periodName": "2026-09-14_2027-09-12",
+  "previousPeriodId": "2025-09-14_2026-09-12",
   "tenantName": "Jane Smith",
   "landlordName": "John and Mary Smith",
   "monthlyTenantBillAdvance": 70,
@@ -17,8 +18,8 @@ Each period is one JSON file in the data repo `JeremieLitzler/tenant-bills-data`
 }
 ```
 
-- `schemaVersion`: integer, currently `3`, bumped on any breaking change. Schema v3 drops `common.estimated` for `common.estimatedKeys`. An open schema v2 file is read-only until the landlord upgrades it from the `/upgrade` page (ADR 0013, `UpgradePeriodFileFromV2ToV3`); a closed schema v2 file is read as it is. An open schema v2 file that breaks another rule too is not upgraded: the `/upgrade` page names it and queues nothing for it. The upgrade is one patch per period (`upgradeFromV2ToV3`) that sets `schemaVersion: 3` and, on an estimated month, writes `estimatedKeys` and removes `estimated`: the indexes still equal to this device's IndexedDB copy plus the heat pump `billedAmount`, or every value the initialization estimates when the device has no copy.
-- `periodName`: from schema v4 (#280, ADR 0015), `"YYYY-MM-DD_YYYY-MM-DD"`, the same as the file name (`periods/2026-09-14_2027-09-13.json`): the first month's `startDate` and the end date of the twelfth month, found at creation by applying the month end-date rule twelve times (for an existing period, the real `endDate` of its twelfth month when it exists). The name is never changed afterwards, even if the real dates differ, and the first month's `startDate` is locked. Before v4 it was `"YYYY-YYYY"`, the start year and the next one. A period starts in any month, following the tenant's entrance.
+- `schemaVersion`: integer, currently `4`, bumped on any breaking change. Schema v4 names the period after its date span and adds `previousPeriodId`. Schema v3 files are read and written as before, and saved as v3; until #328, "Nouvelle période" still writes one. Schema v3 drops `common.estimated` for `common.estimatedKeys`. An open schema v2 file is read-only until the landlord upgrades it from the `/upgrade` page (ADR 0013, `UpgradePeriodFileFromV2ToV3`); a closed schema v2 file is read as it is. An open schema v2 file that breaks another rule too is not upgraded: the `/upgrade` page names it and queues nothing for it. The upgrade is one patch per period (`upgradeFromV2ToV3`) that sets `schemaVersion: 3` and, on an estimated month, writes `estimatedKeys` and removes `estimated`: the indexes still equal to this device's IndexedDB copy plus the heat pump `billedAmount`, or every value the initialization estimates when the device has no copy.
+- `periodName`: from schema v4 (#280, ADR 0015), `"YYYY-MM-DD_YYYY-MM-DD"`, the same as the file name (`periods/2026-09-14_2027-09-12.json`): the first month's `startDate` and the end date of the twelfth month, found at creation by applying the month end-date rule twelve times (for an existing period, the real `endDate` of its twelfth month when it exists). The name is never changed afterwards, even if the real dates differ, and the first month's `startDate` is locked. Before v4 it was `"YYYY-YYYY"`, the start year and the next one; both forms open until schema v3 is discontinued. The screens, the printed statement and the messages show a date-span name as `14/09/2026 - 12/09/2027`, and an old name as it is. A period starts in any month, following the tenant's entrance.
 - `previousPeriodId`: from schema v4, the id (the `periodName`) of the previous period of the studio, whoever the tenant is. Omitted in the first period. When present it matches the id pattern and differs from the period's own id; the other file is not checked.
 - `tenantName`: a label shown in the period header and on the settlement page, never used in a calculation.
 - `landlordName`: free text, may name two people, shown on the Settlement statement, never used in a calculation. Asked when the period is created (may stay empty, the print page then warns), copied to the next period by "Nouvelle période" (editable there), and edited in the period settings while the period is open. The value may be empty (`""`): a file written by this version always carries the key, `""` when no name is known (also when the field is cleared in the period settings, the key is never deleted). A file written before the key existed still loads, is never rejected for lacking it, and stays untouched until it is saved. Adding an optional property is not a breaking change, so `schemaVersion` does not change for it.
@@ -157,7 +158,8 @@ When a key is typed, the form validates (an error, not a file problem): a `quant
 - "Clôturer la période" is enabled when the twelve months exist, every month is complete and none is estimated. The confirmation lists the months whose `tenantBillAdvance` is `0`, without blocking, and requires ticking that the period's water bills were received and typed (ADR 0011).
 - A closed period is read-only and cannot be reopened. A patch queued before the close reached the file still applies, and the app flags it.
 - "Nouvelle période" is refused while the previous period's file exists and its twelfth month is neither estimated nor read. Without a previous file, it is allowed.
-- The previous period is the one whose id is one year earlier (`2026-2027` > `2025-2026`, `2026-2026` > `2025-2025`), never the latest period in the list: with a missing year, the list would give a two-year-old period. Any other id has no previous period.
+- For the twelfth month's estimate, the previous period is the one named by the file's `previousPeriodId`. A file without the key (schema v3) falls back to the id one year earlier (`2026-2027` > `2025-2026`, `2026-2026` > `2025-2025`); any other id has no previous period. A missing previous file is not an error.
+- The refusal above still finds the previous period by the year subtraction, from the id of the period being created (#328 changes it).
 
 ## The estimated twelfth month
 
@@ -178,17 +180,18 @@ A patch (ADR 0010) is `{ period, month, field, value }`:
 
 The app opens a file read-only, and refuses to write it, when:
 
-- `schemaVersion` is unknown, newer than `3`, older than `2`, or `2` on an open period (a closed schema v2 file is valid);
+- `schemaVersion` is unknown, newer than `4`, older than `2`, or `2` on an open period (a closed schema v2 file is valid);
 - `months` is empty, holds more than twelve entries, or its `month` values are not a `"YYYY-MM"`, not unique or not in order;
 - a month lacks one of the seven sections;
 - a water index is not an integer;
 - a month's `common.estimatedKeys` is present and not a list of strings;
 - `closedOn` is present and not a `"YYYY-MM-DD"` date;
+- `previousPeriodId` is present and is not a period id (`YYYY-MM-DD_YYYY-MM-DD` or `YYYY-YYYY`), or is the file's own `periodName`;
 - a month's `endDate` is before its `startDate` (when both are valid dates).
 
 A month whose `electricity.tariffMode` is not `"base"` or `"hchp"`, or whose `electricity.subscriptionUnit` is not `"day"` or `"month"`, is only a warning: the file stays writable, the page lists the warning, and typing the value in the month clears it.
 
-The page names the months at fault in each of these messages, except for `schemaVersion`, `closedOn` and a wrong number of months, which concern no month.
+The page names the months at fault in each of these messages, except for `schemaVersion`, `closedOn`, `previousPeriodId` and a wrong number of months, which concern no month.
 
 ## Writing
 

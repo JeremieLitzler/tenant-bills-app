@@ -9,6 +9,7 @@ type Bag = Record<string, unknown>
 const TOP_LEVEL_ORDER = [
   'schemaVersion',
   'periodName',
+  'previousPeriodId',
   'tenantName',
   'landlordName',
   'monthlyTenantBillAdvance',

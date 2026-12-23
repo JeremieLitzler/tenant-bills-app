@@ -82,6 +82,14 @@ describe('Bilan de consommation et charges', () => {
     )
   })
 
+  it('shows a date-span name as a label, with a document title usable as a file name', async () => {
+    const { wrapper } = await openPrint((json) => (json.periodName = '2026-09-14_2027-09-12'))
+    expect(wrapper.get('[data-testid="letter-title"]').text()).toContain(
+      'Bilan de consommation et charges 14/09/2026 - 12/09/2027',
+    )
+    expect(document.title).toBe('Bilan de consommation et charges - 14-09-2026 - 12-09-2027')
+  })
+
   it('says Régularisation estimée, then the closing date once closed', async () => {
     const estimated = await openPrint((json) => {
       ;(json.months[11].common as { estimatedKeys?: string[] }).estimatedKeys = [

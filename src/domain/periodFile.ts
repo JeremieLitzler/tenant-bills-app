@@ -95,6 +95,8 @@ export type MonthEntry = { month: string } & SectionInputs
 export interface PeriodFile {
   schemaVersion: number
   periodName: string
+  // From schema v4: the id of the studio's previous period, absent on the first one.
+  previousPeriodId?: string
   tenantName?: string
   landlordName?: string
   monthlyTenantBillAdvance: number

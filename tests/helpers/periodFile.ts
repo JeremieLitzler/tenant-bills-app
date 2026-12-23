@@ -1,8 +1,9 @@
 // A valid period file as plain JSON (docs/period-file.md), twelve empty months from September of
-// the first year to August of the second. A fresh object on every call, so a test can break one
+// the first year to August of the second, from either id form (the two years of the id). A fresh object on every call, so a test can break one
 // rule without touching the next test.
 export function validPeriodJson(periodId = '2026-2027') {
-  const [firstYear, secondYear] = periodId.split('-').map(Number)
+  // Either `YYYY-YYYY` or `YYYY-MM-DD_YYYY-MM-DD`: the two four-digit groups are the years.
+  const [firstYear, secondYear] = periodId.match(/\d{4}/g)!.map(Number)
   const months = Array.from({ length: 12 }, (_, offset) => {
     const calendarMonth = ((8 + offset) % 12) + 1
     const year = calendarMonth >= 9 ? firstYear : secondYear

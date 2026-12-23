@@ -49,6 +49,15 @@ describe('serializePeriodFile landlord name', () => {
   })
 })
 
+describe('serializePeriodFile previousPeriodId', () => {
+  it('writes it with the other top-level keys, before months', () => {
+    const file = { ...validPeriodJson(), schemaVersion: 4, previousPeriodId: '2025-2026' }
+    const keys = Object.keys(JSON.parse(serializePeriodFile(file as never)))
+    expect(keys.slice(0, 3)).toEqual(['schemaVersion', 'periodName', 'previousPeriodId'])
+    expect(keys.at(-1)).toBe('months')
+  })
+})
+
 describe('serializePeriodFile, landlordName always present', () => {
   it('writes "" for a file that has none, and keeps "" and a name as they are', () => {
     const json = validPeriodJson() as unknown as Record<string, unknown>

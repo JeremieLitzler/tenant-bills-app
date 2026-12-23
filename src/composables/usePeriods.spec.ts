@@ -717,3 +717,110 @@ describe('usePeriod, initializeNextMonth', () => {
     expect((await open({ ...elevenMonths(), schemaVersion: 1 })).nextMonth.value).toBe('none')
   })
 })
+
+describe('usePeriod, a schema 4 period (ADR 0015)', () => {
+  const ID = '2026-09-14_2027-09-12'
+  const PREVIOUS = '2025-09-14_2026-09-12'
+
+  const schema4 = (id = ID, rest: Record<string, unknown> = {}) => ({
+    ...validPeriodJson(id),
+    schemaVersion: 4,
+    ...rest,
+  })
+
+  function elevenMonths(id: string, rest: Record<string, unknown> = {}) {
+    const json = schema4(id, rest)
+    const months = json.months.slice(0, 11).map((m) => completeMonth(m.month))
+    months[10].common.endDate = '2027-08-15'
+    return Object.assign(json, { months })
+  }
+
+  async function open(id: string, json: unknown) {
+    getPeriodFile.mockImplementation(async (requested) => {
+      if (requested === id) return { json, sha: 'sha-1' }
+      throw new NotFoundError()
+    })
+    const { usePeriod } = await loadPeriods()
+    return openPeriod(usePeriod, id)
+  }
+
+  it('opens under its date-span id and is edited, saved as schema 4', async () => {
+    const period = await open(ID, schema4())
+
+    await period.setCell('2026-09', 'internet.billedAmount', 21)
+
+    expect(period.status.value).toBe('ready')
+    expect(period.isReadOnly.value).toBe(false)
+    expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ period: ID }))
+    expect(period.file.value?.schemaVersion).toBe(4)
+  })
+
+  it('keeps an open schema 3 file writable', async () => {
+    const period = await open('2026-2027', validPeriodJson())
+
+    expect(period.isReadOnly.value).toBe(false)
+    expect(period.file.value?.schemaVersion).toBe(3)
+  })
+
+  it.each(['2026-09-14_2027', '2026-09-14', '2026-2027_2027-09-12'])(
+    'finds no period for the malformed id %s, without calling the proxy',
+    async (id) => {
+      const { usePeriod } = await loadPeriods()
+
+      const period = await openPeriod(usePeriod, id)
+
+      expect(period.status.value).toBe('not-found')
+      expect(getPeriodFile).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    ['malformed', '2025'],
+    ['empty', ''],
+    ['null', null],
+    ['its own id', ID],
+  ])('is read-only when previousPeriodId is %s', async (_label, previousPeriodId) => {
+    const period = await open(ID, schema4(ID, { previousPeriodId }))
+
+    expect(period.status.value).toBe('ready')
+    expect(period.problems.value).toEqual([{ code: 'previous-period-id' }])
+    expect(getPeriodFile).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([PREVIOUS, '2025-2026'])('accepts previousPeriodId %s', async (previousPeriodId) => {
+    const period = await open(ID, schema4(ID, { previousPeriodId }))
+
+    expect(period.isReadOnly.value).toBe(false)
+  })
+
+  it.each([
+    ['the one named by previousPeriodId', ID, { previousPeriodId: PREVIOUS }, [PREVIOUS]],
+    ['the year before for a file without the key', '2026-2027', {}, ['2025-2026']],
+    ['none for a date-span file without the key', ID, {}, []],
+  ])('reads as previous period %s', async (_label, id, rest, previous) => {
+    const period = await open(id as string, elevenMonths(id as string, rest))
+
+    await period.initializeNextMonth()
+
+    expect(getPeriodFile.mock.calls.map(([requested]) => requested)).toEqual([id, ...previous])
+    // The previous file is missing: the month is still added.
+    expect(enqueue).toHaveBeenCalled()
+  })
+
+  it('takes the estimate from the previous period it names', async () => {
+    const previous = schema4(PREVIOUS)
+    previous.months = previous.months.map((m) => completeMonth(m.month))
+    Object.assign(previous.months[11].waterConsumption, { mainMeter: 500 })
+    getPeriodFile.mockImplementation(async (requested) => ({
+      json: requested === ID ? elevenMonths(ID, { previousPeriodId: PREVIOUS }) : previous,
+      sha: 's',
+    }))
+    const { usePeriod } = await loadPeriods()
+    const period = await openPeriod(usePeriod, ID)
+
+    await period.initializeNextMonth()
+
+    // Eleventh month's index (1) plus the previous twelfth month's delta (500 - 0).
+    expect(period.file.value?.months[11].waterConsumption.mainMeter).toBe(501)
+  })
+})
