@@ -20,6 +20,10 @@ UI principles and shared components: read `docs/design-system.md` and `docs/acce
 
 No pull request (`/open-pr` or `/mattpocock-skills:pr`) until `/mattpocock-skills:code-review` ran on the branch and its findings went through `/implementation-feedback`.
 
+### Sonar exceptions
+
+Before fixing a Sonar issue, check that its rule is not a no-issue here. See `docs/agents/sonar-exceptions.md`.
+
 ### Shell
 
 The shell already starts in the working directory (the repo root, or the worktree): run each command as it is. A `cd <that directory> &&` prefix adds nothing.
