@@ -505,7 +505,7 @@ describe('MonthForm collapsible sections', () => {
       const inputs = wrapper.findAll('input')
       expect(inputs.length).toBeGreaterThan(0)
       expect(inputs.every((input) => input.attributes('disabled') !== undefined)).toBe(true)
-      expect(inputs.every((input) => input.classes('disabled:bg-muted'))).toBe(true)
+      expect(inputs.every((input) => input.classes('read-only:bg-muted'))).toBe(true)
     })
 
     it('disables the tariff mode and subscription unit switches in a closed period', async () => {
