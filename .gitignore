@@ -154,6 +154,7 @@ vite.config.ts.timestamp-*
 
 # Private 2025-2026 period file extracted from the sheet (scripts/extract-golden.py)
 /2025-2026.json
+/2025-09-14_2026-09-12.json
 
 # Local Netlify folder
 .netlify

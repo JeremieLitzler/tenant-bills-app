@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import golden from '@tests/fixtures/golden-period.json'
 import { validPeriodJson } from '@tests/helpers/periodFile'
 import { validatePeriodFile } from './validatePeriodFile'
 
@@ -25,6 +26,18 @@ describe('validatePeriodFile', () => {
     expect(result.problems).toEqual([])
     expect(result.file?.periodName).toBe(PERIOD_ID)
     expect(result.file?.months).toHaveLength(12)
+  })
+
+  it('accepts the golden period fixture, a closed schema 4 first period', () => {
+    const { file, problems } = validatePeriodFile(golden)
+
+    expect(problems).toEqual([])
+    expect(file).toMatchObject({
+      schemaVersion: 4,
+      periodName: '2025-09-14_2026-09-12',
+      closedOn: '2026-09-12',
+    })
+    expect(file).not.toHaveProperty('previousPeriodId')
   })
 
   it('accepts the optional common.estimatedKeys, empty or not, and a schema v2 estimated flag', () => {

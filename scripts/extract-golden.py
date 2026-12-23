@@ -5,9 +5,9 @@
 """Extraction of period files and golden values from the sheet.
 
 Real mode (#18): reads the sheet `Période-092025-092026` of the workbook at the repo
-root and writes `2025-2026.json` (gitignored: the repo is public, the readings are
-private) in the shape of docs/period-file.md. The landlord then uploads it by
-hand to JeremieLitzler/tenant-bills-data, at periods/2025-2026.json.
+root and writes `2025-09-14_2026-09-12.json` (gitignored: the repo is public, the
+readings are private) in the shape of docs/period-file.md. The landlord then uploads it by
+hand to JeremieLitzler/tenant-bills-data, at periods/2025-09-14_2026-09-12.json.
 
 Randomized mode (#56): reads the randomized copy made by scripts/randomize-golden.py
 and saved by Excel (so every formula is recalculated), and writes the committed
@@ -142,8 +142,9 @@ def build_period(values, formulas) -> dict:
         })
 
     return {
-        "schemaVersion": 2,
-        "periodName": "2025-2026",
+        "schemaVersion": 4,
+        # The real dates of the first and twelfth months (ADR 0015).
+        "periodName": f"{months[0]['common']['startDate']}_{months[-1]['common']['endDate']}",
         "monthlyTenantBillAdvance": num(8, 0),
         "heatPumpInvoiceEstimate": sum(num(92, i) or 0 for i in range(MONTHS)),
         "closedOn": CLOSED_ON,
@@ -203,7 +204,7 @@ def build_expected(values) -> dict:
 
 def write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {path}")
 
 
@@ -217,10 +218,11 @@ def main() -> None:
         expected_output = Path(args[2]) if len(args) > 2 else ROOT / "tests" / "fixtures" / "golden-expected.json"
     else:
         workbook = Path(args[0]) if len(args) > 0 else ROOT / "Suivi des charges de location (v2).xlsx"
-        period_output = Path(args[1]) if len(args) > 1 else ROOT / "2025-2026.json"
+        period_output = Path(args[1]) if len(args) > 1 else None
     values = openpyxl.load_workbook(workbook, data_only=True)[SHEET]
     formulas = openpyxl.load_workbook(workbook)[SHEET]
-    write_json(period_output, build_period(values, formulas))
+    period = build_period(values, formulas)
+    write_json(period_output or ROOT / f"{period['periodName']}.json", period)
     if randomized:
         write_json(expected_output, build_expected(values))
 
