@@ -282,7 +282,7 @@ const entriesWhere = (matches: (file: PeriodFile) => boolean) =>
   Object.entries(periodEntries.value)
     .filter(([, entry]) => entry.file && matches(entry.file))
     .map(([id]) => id)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
 // The v3 > v4 step, open and closed periods, among those loaded so far (/upgrade loads them all).
 const periodsToRename = computed(() =>
   entriesWhere((file) => file.schemaVersion === SCHEMA_VERSION_3),

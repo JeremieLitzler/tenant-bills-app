@@ -11,7 +11,7 @@ export async function forgetGonePeriods(remoteIds: readonly string[]): Promise<v
   for (const name of [COPY_STORE, PHOTO_STORE, ESTIMATE_STORE]) {
     await withStore(name, async (store) => {
       for (const key of await request(store.getAllKeys())) {
-        const id = String(key).split(ID_END)[0]
+        const id = typeof key === 'string' ? key.split(ID_END)[0]! : ''
         if (YEAR_SPAN.test(id) && !remoteIds.includes(id)) await request(store.delete(key))
       }
     }).catch(() => undefined)
