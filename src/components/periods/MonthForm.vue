@@ -57,7 +57,14 @@ const estimatedKeys = computed(() =>
 )
 
 const isEstimatedLine = (line: PeriodLine) => estimatedKeys.value.includes(line.id)
-const isLockedLine = (line: PeriodLine) => isLockedCell(file.value!, props.month, line.id)
+// Only where the month can be edited: elsewhere the whole form is disabled.
+const isLockedLine = (line: PeriodLine) =>
+  canEdit.value && isLockedCell(file.value!, props.month, line.id)
+// The id of the message that describes the field, if any.
+function describedBy(line: PeriodLine) {
+  if (isLockedLine(line)) return `locked-${line.id}`
+  return isEstimatedLine(line) ? `estimated-${line.id}` : undefined
+}
 
 // The icon of a section (none on a closed or read-only period): a warning wins over the hourglass,
 // which replaces the check.
@@ -275,7 +282,7 @@ function answer(yes: boolean) {
             </select>
             <input
               v-else
-              class="disabled:bg-muted disabled:text-muted-foreground rounded border px-2 py-1 disabled:cursor-not-allowed"
+              class="disabled:bg-muted disabled:text-muted-foreground read-only:bg-muted read-only:text-muted-foreground rounded border px-2 py-1 read-only:cursor-not-allowed disabled:cursor-not-allowed"
               :class="{
                 'ring-destructive ring-2': invalid.has(line.id),
                 'border-theme-warning': isEstimatedLine(line),
@@ -284,15 +291,10 @@ function answer(yes: boolean) {
               :type="line.kind === 'date' ? 'date' : 'text'"
               :inputmode="inputMode(line.kind)"
               :value="fieldText(line, valueOf(line))"
-              :disabled="!canEdit || !isEditableLine(line, entry) || isLockedLine(line)"
+              :disabled="!canEdit || !isEditableLine(line, entry)"
+              :readonly="isLockedLine(line)"
               :aria-invalid="invalid.has(line.id)"
-              :aria-describedby="
-                isLockedLine(line)
-                  ? `locked-${line.id}`
-                  : isEstimatedLine(line)
-                    ? `estimated-${line.id}`
-                    : undefined
-              "
+              :aria-describedby="describedBy(line)"
               @blur="onBlur(line, $event)"
             />
           </label>
