@@ -384,8 +384,8 @@ export const fr = {
     title: 'Mise à jour des périodes',
     banner: (count: number) =>
       count > 1
-        ? `${count} périodes ouvertes doivent être mises à jour vers le nouveau format de fichier.`
-        : 'Une période ouverte doit être mise à jour vers le nouveau format de fichier.',
+        ? `${count} périodes doivent être mises à jour vers le nouveau format de fichier.`
+        : 'Une période doit être mise à jour vers le nouveau format de fichier.',
     bannerLink: 'Mettre à jour',
     list: (ids: string[]) =>
       `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids.map(periodLabel))} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
@@ -395,6 +395,22 @@ export const fr = {
     upToDate: 'Toutes les périodes sont à jour',
     backHome: 'Retour à la liste des périodes',
     done: 'Les périodes sont mises à jour.',
+    closedV2: (ids: string[]) =>
+      `${ids.length > 1 ? 'Les périodes clôturées' : 'La période clôturée'} ${frList.format(ids.map(periodLabel))} ${ids.length > 1 ? 'sont' : 'est'} encore au format 2 : le changement de nom des périodes attend sa mise au format 3.`,
+    incomplete:
+      "Toutes les périodes n'ont pas pu être lues. Rouvrez cette page une fois le réseau revenu.",
+    v4: {
+      list: (ids: string[]) =>
+        `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids.map(periodLabel))} ${ids.length > 1 ? 'vont' : 'va'} être renommée${ids.length > 1 ? 's' : ''} d'après ses dates, avec les photos des compteurs.`,
+      confirm: "Mes autres appareils n'ont plus aucune modification à enregistrer.",
+      offline: 'Hors ligne : la mise à jour des noms de période a besoin du réseau.',
+      running: 'Mise à jour en cours…',
+      pending:
+        "Des modifications attendent d'être enregistrées sur cet appareil. Réessayez une fois qu'elles sont enregistrées.",
+      badFile: (id: string) =>
+        `La mise à jour n'a pas démarré : la période ${periodLabel(id)} ne peut pas être lue, a une erreur ou n'a pas de date de début.`,
+      failed: "La mise à jour s'est interrompue. Cliquez à nouveau pour la terminer.",
+    },
   },
   session: {
     confirmSignOut(pendingCount: number): string {

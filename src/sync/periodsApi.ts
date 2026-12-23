@@ -168,6 +168,23 @@ function encodeBase64Utf8(text: string): string {
   return btoa(String.fromCodePoint(...new TextEncoder().encode(text)))
 }
 
+// Deletes one period file as one commit; the proxy accepts old `YYYY-YYYY` names only. A file
+// already gone counts as deleted.
+export async function deletePeriodFile(id: string, sha: string, message: string): Promise<void> {
+  await deleteFile(`${PERIODS_FOLDER}/${id}.json`, sha, message)
+}
+
+export async function deleteFile(path: string, sha: string, message: string): Promise<void> {
+  const response = await fetch(PROXY_PATH, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, message, sha }),
+  })
+  if (response.status === 401) throw new UnauthorizedError()
+  if (response.status === 409) throw new ConflictError()
+  if (!response.ok && response.status !== 404) await throwHttpError(response, `Deleting ${path}`)
+}
+
 // Writes one period file as one commit and returns the new SHA. `sha` is the SHA being replaced;
 // a 409 (ConflictError) means the file changed meanwhile (the drain rebases, ADR 0004). Without `sha` the file is
 // created, and GitHub's 422 for a file already there becomes a PeriodExistsError.

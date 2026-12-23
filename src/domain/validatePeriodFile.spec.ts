@@ -75,12 +75,13 @@ describe('validatePeriodFile', () => {
     expect(result.file).toBeDefined()
   })
 
-  it('flags an open schemaVersion 2 file, not a closed one, and accepts 3 and 4', () => {
+  it('flags an open schemaVersion 2 or 3 file, not a closed one, and accepts 4', () => {
     const v2 = { ...validPeriodJson(), schemaVersion: 2 }
 
     expect(problemsOf(v2)).toEqual(['schema-version'])
     expect(problemsOf({ ...v2, closedOn: '2027-09-10' })).toEqual([])
-    expect(problemsOf({ ...v2, schemaVersion: 3 })).toEqual([])
+    expect(problemsOf({ ...v2, schemaVersion: 3 })).toEqual(['schema-version'])
+    expect(problemsOf({ ...v2, schemaVersion: 3, closedOn: '2027-09-10' })).toEqual([])
     expect(problemsOf({ ...v2, schemaVersion: 4 })).toEqual([])
   })
 

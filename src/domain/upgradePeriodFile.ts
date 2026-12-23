@@ -1,7 +1,9 @@
 // The schema upgrade steps, one per version, run in order (ADR 0013). Vue-free.
 import { everyEstimatedKey, HEAT_PUMP_KEY } from './estimatedKeys'
+import { MAX_MONTHS } from './monthConstants'
+import { newPeriodId } from './newPeriod'
 import type { PeriodFile } from './periodFile'
-import type { PeriodFileProblem } from './validatePeriodFile'
+import { isRealDate, type PeriodFileProblem } from './validatePeriodFile'
 
 // What the /upgrade page does with a loaded period: `upgrade` for an open schema v2 file whose only
 // problem is its version, `blocked` when it breaks another rule too (the upgrade would not make it
@@ -46,4 +48,12 @@ export function upgradeFromV2ToV3(file: PeriodFile, copies: EstimateCopies = {})
       : everyEstimatedKey(month)
     delete month.common.estimated
   }
+}
+
+// The v3 > v4 name of an existing period (ADR 0015): its first month's start date and the real end
+// date of its twelfth month, the month end-date rule when there is no valid one.
+export function upgradedPeriodId(file: PeriodFile): string {
+  const start = file.months[0].common.startDate!
+  const end = file.months[MAX_MONTHS - 1]?.common.endDate
+  return isRealDate(end) ? `${start}_${end}` : newPeriodId(start)
 }

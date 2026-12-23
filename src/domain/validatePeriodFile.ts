@@ -5,7 +5,7 @@ import type { PeriodFile } from './periodFile'
 import { isPeriodId } from './periodId'
 
 export const SUPPORTED_SCHEMA_VERSION = 4
-// Still written: nothing upgrades an open one yet (#330), and a new period starts with it until #328.
+// Still read: an open one is read-only until the landlord upgrades it, a closed one is read as it is.
 export const SCHEMA_VERSION_3 = 3
 // Still read: an open one is read-only until the landlord upgrades it (ADR 0013), a closed one is read as it is.
 export const PREVIOUS_SCHEMA_VERSION = 2
@@ -62,7 +62,7 @@ function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isRealDate(value: unknown): value is string {
+export function isRealDate(value: unknown): value is string {
   if (typeof value !== 'string') return false
   const match = DATE_PATTERN.exec(value)
   if (!match) return false
@@ -122,6 +122,17 @@ const estimatedKeysAtFault = (months: unknown[]) =>
     )
   })
 
+// The only problem an open schema v3 file may have and still take the edits queued for it before it
+// became read-only: unsent, they would block its upgrade forever.
+export function sendableProblems(
+  file: Pick<PeriodFile, 'schemaVersion'>,
+  problems: PeriodFileProblem[],
+): PeriodFileProblem[] {
+  return file.schemaVersion === SCHEMA_VERSION_3
+    ? problems.filter((problem) => problem.code !== 'schema-version')
+    : problems
+}
+
 // A missing or malformed date is "not typed yet", not a problem; ISO dates compare like strings.
 const endsBeforeStart = (months: unknown[]) =>
   monthsWhere(months, (entry) => {
@@ -152,8 +163,8 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   const problems: PeriodFileProblem[] = []
   const isReadable =
     raw.schemaVersion === SUPPORTED_SCHEMA_VERSION ||
-    raw.schemaVersion === SCHEMA_VERSION_3 ||
-    (raw.schemaVersion === PREVIOUS_SCHEMA_VERSION && raw.closedOn !== undefined)
+    ((raw.schemaVersion === SCHEMA_VERSION_3 || raw.schemaVersion === PREVIOUS_SCHEMA_VERSION) &&
+      raw.closedOn !== undefined)
   if (!isReadable) problems.push({ code: 'schema-version' })
   const badMonths = monthsAtFault(months)
   if (badMonths) problems.push({ code: 'months', months: badMonths })

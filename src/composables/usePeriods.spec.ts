@@ -833,10 +833,10 @@ describe('usePeriod, a schema 4 period (ADR 0015)', () => {
     expect(period.file.value?.schemaVersion).toBe(4)
   })
 
-  it('keeps an open schema 3 file writable', async () => {
-    const period = await open('2026-2027', validPeriodJson())
+  it('opens a schema 3 file read-only until it is upgraded', async () => {
+    const period = await open('2026-2027', { ...validPeriodJson(), schemaVersion: 3 })
 
-    expect(period.isReadOnly.value).toBe(false)
+    expect(period.problems.value).toEqual([{ code: 'schema-version' }])
     expect(period.file.value?.schemaVersion).toBe(3)
   })
 
