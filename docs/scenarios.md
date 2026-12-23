@@ -76,11 +76,13 @@ The estimate follows [`period-file.md`](period-file.md#the-estimated-twelfth-mon
 
 ## Case 5 - User creates the first period
 
+A later period is created the same way; the refusals are in [`period-file.md`](period-file.md#closing-a-period).
+
 ```mermaid
 flowchart TD
     A["App asks the user for:<br/>heatPumpInvoiceEstimate (can be 0),<br/>monthlyTenantBillAdvance (greater than 0),<br/>startDate (can be in the past, must be a date),<br/>tenantName (non-empty)"] --> B[User submits the form]
-    B --> C["App computes the period name from the startDate:<br/>start year and next year, for example 15/09/2025 gives 2025-2026,<br/>and a start in April 2026 gives 2026-2027"]
-    C --> D["App creates the period file with its first month:<br/>startDate as provided, endDate pre-computed,<br/>tenantBillAdvance 0,<br/>heat pump billedAmount from heatPumpInvoiceEstimate when greater than 0"]
+    B --> C["App computes the period name from the startDate:<br/>startDate and the month end-date rule applied twelve times,<br/>for example 14/09/2026 gives 2026-09-14_2027-09-12"]
+    C --> D["App creates the period file with its first month:<br/>startDate as provided, endDate pre-computed,<br/>tenantBillAdvance 0,<br/>heat pump billedAmount from heatPumpInvoiceEstimate when greater than 0,<br/>previousPeriodId of the last period of the list (none for the first period)"]
     D --> E["User types the missing inputs of the first month, previous indexes included"]
     E --> F[[Case 2 - User loads an existing period]]
 ```

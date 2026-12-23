@@ -32,7 +32,11 @@ import {
   type SectionName,
 } from '@/domain/periodFile'
 import { isPeriodId } from '@/domain/periodId'
-import { type PeriodFileProblem, validatePeriodFile } from '@/domain/validatePeriodFile'
+import {
+  type PeriodFileProblem,
+  SUPPORTED_SCHEMA_VERSION,
+  validatePeriodFile,
+} from '@/domain/validatePeriodFile'
 import {
   type DataCause,
   getPeriodFile,
@@ -201,7 +205,7 @@ async function createPeriod(id: string, values: NewPeriodValues): Promise<void> 
   try {
     await putPeriodFile(
       id,
-      serializePeriodFile(newPeriodFile(id, values)),
+      serializePeriodFile(newPeriodFile(id, values, periodIds.value.at(-1))),
       undefined,
       `data(${id}): create period`,
     )
@@ -461,18 +465,36 @@ export function usePeriod(id: MaybeRefOrGetter<string>, { checkRemote = false } 
   }
 }
 
-// The year-before period of a new period id (#81, after #110): true when it exists and has no twelfth month yet, so the new period is refused.
-async function previousBlocksNew(id: string): Promise<boolean> {
-  const previous = yearBeforeId(id)
-  if (!previous) return false
-  try {
-    const file = validatePeriodFile((await getPeriodFile(previous)).json).file
-    return !!file && !canCreateNewPeriod(file)
-  } catch (error) {
-    if (error instanceof NotFoundError) return false
-    expireOnUnauthorized(error)
-    throw error
-  }
+export type NewPeriodRefusal = 'exists' | 'upgrade' | 'twelfth' | 'overlap'
+
+// Why "Nouvelle période" cannot create `id`, read from fresh files (docs/period-file.md, "Closing a
+// period"). A listed file that is gone is skipped; any other read failure throws.
+async function newPeriodRefusal(
+  id: string,
+  startDate: string,
+): Promise<NewPeriodRefusal | undefined> {
+  const ids = periodIds.value
+  if (ids.includes(id)) return 'exists'
+  const contents = await Promise.all(
+    ids.map(async (listed) => {
+      try {
+        return (await getPeriodFile(listed)).json
+      } catch (error) {
+        if (error instanceof NotFoundError) return undefined
+        expireOnUnauthorized(error)
+        throw error
+      }
+    }),
+  )
+  // The upgrade renames the older files, so a link to one of them would point to nothing.
+  const belowCurrent = (json: unknown) =>
+    (json as PeriodFile).schemaVersion < SUPPORTED_SCHEMA_VERSION
+  if (contents.some((json) => json && belowCurrent(json))) return 'upgrade'
+  const last = validatePeriodFile(contents.at(-1)).file
+  if (!last) return undefined
+  if (!canCreateNewPeriod(last)) return 'twelfth'
+  const end = last.months[MAX_MONTHS - 1].common.endDate
+  return end && startDate < end ? 'overlap' : undefined
 }
 
 // "Nouvelle période" (docs/period-file.md, "Closing a period"): the latest period is the previous
@@ -519,7 +541,7 @@ export function usePeriods() {
     listFromCopy: readonly(listFromCopy),
     loadPeriodIds,
     createPeriod,
-    previousBlocksNew,
+    newPeriodRefusal,
     drainQueued,
     periodsToUpgrade,
     periodsNotUpgradable,

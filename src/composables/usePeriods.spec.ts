@@ -592,6 +592,22 @@ describe('usePeriods, createPeriod', () => {
     startDate: '2027-09-12',
   }
 
+  const NEW = '2027-09-12_2028-09-10'
+
+  it('omits previousPeriodId for the first period', async () => {
+    putPeriodFile.mockReset()
+    putPeriodFile.mockResolvedValue('sha')
+    listPeriodIds.mockResolvedValue([])
+    const { periods } = await loadPeriods()
+    await periods.loadPeriodIds()
+
+    await periods.createPeriod(NEW, values)
+
+    expect(JSON.parse(putPeriodFile.mock.calls[0][1] as string)).not.toHaveProperty(
+      'previousPeriodId',
+    )
+  })
+
   it('creates the file without SHA, with the creation message, and lists the period', async () => {
     putPeriodFile.mockReset()
     putPeriodFile.mockResolvedValue('sha')
@@ -599,15 +615,17 @@ describe('usePeriods, createPeriod', () => {
     const { periods } = await loadPeriods()
     await periods.loadPeriodIds()
 
-    await periods.createPeriod('2027-2028', values)
+    await periods.createPeriod(NEW, values)
 
     const [id, text, sha, message] = putPeriodFile.mock.calls[0]
-    expect([id, sha, message]).toEqual(['2027-2028', undefined, 'data(2027-2028): create period'])
+    expect([id, sha, message]).toEqual([NEW, undefined, `data(${NEW}): create period`])
     expect(JSON.parse(text as string)).toMatchObject({
-      periodName: '2027-2028',
+      schemaVersion: 4,
+      periodName: NEW,
+      previousPeriodId: '2026-2027',
       months: [{ month: '2027-09', heatPumpMaintenance: { billedAmount: 12.83 } }],
     })
-    expect(periods.periodIds.value).toEqual(['2026-2027', '2027-2028'])
+    expect(periods.periodIds.value).toEqual(['2026-2027', NEW])
   })
 
   it('refuses an existing period and leaves the list unchanged', async () => {
@@ -621,6 +639,66 @@ describe('usePeriods, createPeriod', () => {
       PeriodExistsError,
     )
     expect(periods.periodIds.value).toEqual(['2026-2027'])
+  })
+})
+
+describe('usePeriods, newPeriodRefusal', () => {
+  const OLDER = '2025-09-14_2026-09-12'
+  const LAST = '2026-09-14_2027-09-12'
+  const NEW = '2027-09-12_2028-09-10'
+
+  const period = (id: string, { schemaVersion = 4, months = 12 } = {}) => {
+    const json = validPeriodJson(id)
+    const entries = json.months.slice(0, months).map((m) => completeMonth(m.month))
+    if (entries[11]) entries[11].common.endDate = '2027-09-12'
+    return { ...json, schemaVersion, months: entries }
+  }
+
+  async function refusal(files: Record<string, unknown>, id = NEW, startDate = '2027-09-12') {
+    listPeriodIds.mockResolvedValue(Object.keys(files))
+    getPeriodFile.mockImplementation(async (requested) => ({
+      json: files[requested],
+      sha: 's',
+    }))
+    const { periods } = await loadPeriods()
+    await periods.loadPeriodIds()
+    return periods.newPeriodRefusal(id, startDate)
+  }
+
+  it('allows the first period', async () => {
+    expect(await refusal({})).toBeUndefined()
+  })
+
+  it('accepts a start on the day the last period ends', async () => {
+    expect(await refusal({ [LAST]: period(LAST) })).toBeUndefined()
+  })
+
+  it('refuses a start before the end of the last period', async () => {
+    expect(await refusal({ [LAST]: period(LAST) }, NEW, '2027-09-11')).toBe('overlap')
+  })
+
+  it('refuses while the last period has no twelfth month', async () => {
+    expect(await refusal({ [OLDER]: period(OLDER), [LAST]: period(LAST, { months: 11 }) })).toBe(
+      'twelfth',
+    )
+  })
+
+  it('refuses while any period is below schema 4', async () => {
+    const files = { [OLDER]: period(OLDER, { schemaVersion: 3 }), [LAST]: period(LAST) }
+    expect(await refusal(files)).toBe('upgrade')
+  })
+
+  it('refuses a name already listed, before any other reason', async () => {
+    expect(await refusal({ [LAST]: period(LAST, { schemaVersion: 3 }) }, LAST)).toBe('exists')
+  })
+
+  it('throws when a period cannot be read', async () => {
+    listPeriodIds.mockResolvedValue([LAST])
+    getPeriodFile.mockRejectedValue(new Error('500'))
+    const { periods } = await loadPeriods()
+    await periods.loadPeriodIds()
+
+    await expect(periods.newPeriodRefusal(NEW, '2027-09-12')).rejects.toThrow('500')
   })
 })
 
