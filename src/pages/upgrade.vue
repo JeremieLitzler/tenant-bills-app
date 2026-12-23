@@ -38,7 +38,7 @@ watch(
     <p v-if="periodsNotUpgradable.length" data-testid="upgrade-blocked">
       {{ fr.upgrade.notUpgradable(periodsNotUpgradable.map((p) => p.id)) }}
     </p>
-    <p v-if="closedV2Periods.length" data-testid="upgrade-v2-closed">
+    <p v-if="closedV2Periods.length" role="status" data-testid="upgrade-v2-closed">
       {{ fr.upgrade.closedV2(closedV2Periods) }}
     </p>
     <UpgradePeriodFileFromV3ToV4 v-if="renaming || (periodsToRename.length && !isBelowV3)" />

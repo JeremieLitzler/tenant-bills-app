@@ -310,6 +310,9 @@ describe('/upgrade, schema 3 to 4', () => {
     await vi.waitFor(() =>
       expect(wrapper.get('[data-testid="upgrade-v2-closed"]').text()).toContain('2024-2025'),
     )
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="upgrade-v2-closed"]').attributes('role')).toBe('status'),
+    )
     expect(wrapper.find(button).exists()).toBe(false)
   })
 

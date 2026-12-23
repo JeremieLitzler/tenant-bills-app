@@ -49,7 +49,7 @@ Settled in issue #8.
 
 - The queue, the drain, the pending-count mirror and the last error live in `useSaveQueue.ts`, apart from the loaded periods, because they change for their own reasons (sync status, sign-in drain, 409). It never touches the loaded periods.
 - Consumers never orchestrate the queue themselves. The one exception is `App.vue`, which loads the pending counts (the badge, and the gate of the SHA check) and drains on app load and when the browser comes back online, only when signed in. A 401 ends the session.
-- Queued patches are applied on top of whatever file is loaded, remote or local copy, so a reload shows unsaved edits. A file breaking a validation rule is read-only and gets no patches.
+- Queued patches are applied on top of whatever file is loaded, remote or local copy, so a reload shows unsaved edits. A file breaking a validation rule is read-only and gets no patches, except that patches already queued for an open schema 3 file are still sent (`sendableProblems`).
 - IndexedDB keeps the last remote file of each period with its SHA, and the list of period identifiers, as a cache whose failures are ignored. When a read fails for any reason except 401, 404 and a misconfigured proxy (offline, a 5xx), the app shows that copy with an info toast. 401, 404 and a misconfigured proxy never fall back to it.
 
 ### Data proxy and data location check
