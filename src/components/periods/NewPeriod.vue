@@ -8,7 +8,7 @@ import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import { Button } from '@/components/ui/button'
 import { useNewPeriod, usePeriods } from '@/composables/usePeriods'
 import { useToasts } from '@/composables/useToasts'
-import { checkNewPeriod, periodIdFromStart } from '@/domain/newPeriod'
+import { checkNewPeriod, newPeriodId } from '@/domain/newPeriod'
 import { fr } from '@/i18n/fr'
 import { PeriodExistsError } from '@/sync/periodsApi'
 
@@ -41,11 +41,18 @@ async function submit() {
     notify({ level: 'error', message: t.invalid[checked.invalid] })
     return
   }
-  const id = periodIdFromStart(checked.values.startDate)
+  const id = newPeriodId(checked.values.startDate)
   busy.value = true
   try {
-    if (await periods.previousBlocksNew(id)) {
-      notify({ level: 'warning', message: t.refused })
+    const refusal = await periods.newPeriodRefusal(id, checked.values.startDate)
+    if (refusal) {
+      const messages = {
+        exists: t.exists(id),
+        upgrade: t.upgrade,
+        twelfth: t.refused,
+        overlap: t.overlap,
+      }
+      notify({ level: refusal === 'exists' ? 'error' : 'warning', message: messages[refusal] })
       return
     }
     await periods.createPeriod(id, checked.values)

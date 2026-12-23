@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkNewPeriod, newPeriodFile } from './newPeriod'
+import { checkNewPeriod, newPeriodFile, newPeriodId } from './newPeriod'
 
 const valid = {
   tenantName: ' Jane ',
@@ -32,6 +32,18 @@ describe('checkNewPeriod', () => {
     ['startDate', '2026-13-45'],
   ])('names %s when it is %j', (field, value) => {
     expect(checkNewPeriod({ ...valid, [field]: value })).toEqual({ invalid: field })
+  })
+})
+
+// Expected ends worked out by hand on a calendar: the month end-date rule applied twelve times.
+describe('newPeriodId', () => {
+  it.each([
+    ['2026-09-14', '2026-09-14_2027-09-12'],
+    ['2027-01-01', '2027-01-01_2028-01-15'],
+    ['2027-04-01', '2027-04-01_2028-04-15'],
+    ['2028-02-29', '2028-02-29_2029-02-15'],
+  ])('names a period starting %s after its span', (startDate, name) => {
+    expect(newPeriodId(startDate)).toBe(name)
   })
 })
 
@@ -77,6 +89,18 @@ describe('newPeriodFile landlord name', () => {
       startDate: '2026-09-15',
     })
     expect(file.landlordName).toBe('John and Mary')
-    expect(file.schemaVersion).toBe(3)
+    expect(file.schemaVersion).toBe(4)
+    expect(file).not.toHaveProperty('previousPeriodId')
+  })
+})
+
+describe('newPeriodFile chain', () => {
+  it('links to the previous period', () => {
+    const file = newPeriodFile(
+      '2027-09-12_2028-09-10',
+      { ...valid, monthlyTenantBillAdvance: 80, heatPumpInvoiceEstimate: 0 },
+      '2026-09-14_2027-09-12',
+    )
+    expect(file.previousPeriodId).toBe('2026-09-14_2027-09-12')
   })
 })

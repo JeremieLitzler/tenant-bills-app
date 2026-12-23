@@ -93,6 +93,10 @@ export const fr = {
         "La période précédente n'a pas encore de douzième mois (estimé ou relevé) : impossible de créer la suivante.",
       unknown:
         'La période précédente est introuvable : impossible de vérifier si une nouvelle période peut être créée.',
+      overlap:
+        'La date de début précède la fin de la période précédente : les deux périodes se chevaucheraient.',
+      upgrade:
+        "Des périodes sont dans un ancien format : mettez-les à jour depuis la page /upgrade avant d'en créer une nouvelle.",
       tenantName: 'Nom du locataire',
       landlordName: 'Nom du bailleur',
       monthlyTenantBillAdvance: 'Acompte mensuel de la facture du locataire (€)',

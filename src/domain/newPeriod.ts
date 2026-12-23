@@ -2,9 +2,10 @@
 // first month only. Vue-free.
 import { splitHeatPumpAnnual } from './heatPumpSplit'
 import { suggestedEndDate } from './initializeMonth'
+import { MAX_MONTHS } from './monthConstants'
 import { FIELD_CATALOGUE } from './periodFile'
 import type { MonthEntry, PeriodFile } from './periodFile'
-import { SCHEMA_VERSION_3 } from './validatePeriodFile'
+import { SUPPORTED_SCHEMA_VERSION } from './validatePeriodFile'
 
 export interface NewPeriodValues {
   tenantName: string
@@ -15,10 +16,12 @@ export interface NewPeriodValues {
   startDate: string
 }
 
-// The period name: the start year and the next one (2025-09-15 gives 2025-2026).
-export function periodIdFromStart(startDate: string): string {
-  const year = Number(startDate.slice(0, 4))
-  return `${year}-${year + 1}`
+// The period name (ADR 0015): the start date and the predicted end of the twelfth month, the month
+// end-date rule applied twelve times.
+export function newPeriodId(startDate: string): string {
+  let end = startDate
+  for (let month = 0; month < MAX_MONTHS; month++) end = suggestedEndDate(end)
+  return `${startDate}_${end}`
 }
 
 export type NewPeriodField = Exclude<keyof NewPeriodValues, 'landlordName'>
@@ -46,7 +49,12 @@ export function checkNewPeriod(
   return { values }
 }
 
-export function newPeriodFile(id: string, values: NewPeriodValues): PeriodFile {
+// `previousPeriodId` is undefined for the first period of the studio: the key is then left out.
+export function newPeriodFile(
+  id: string,
+  values: NewPeriodValues,
+  previousPeriodId?: string,
+): PeriodFile {
   const first = { month: values.startDate.slice(0, 7) } as Record<string, unknown>
   for (const section of Object.keys(FIELD_CATALOGUE)) first[section] = {}
   const month = first as unknown as MonthEntry
@@ -59,8 +67,9 @@ export function newPeriodFile(id: string, values: NewPeriodValues): PeriodFile {
     month.heatPumpMaintenance.billedAmount = splitHeatPumpAnnual(values.heatPumpInvoiceEstimate)[0]
   }
   return {
-    schemaVersion: SCHEMA_VERSION_3,
+    schemaVersion: SUPPORTED_SCHEMA_VERSION,
     periodName: id,
+    ...(previousPeriodId && { previousPeriodId }),
     tenantName: values.tenantName,
     landlordName: values.landlordName,
     monthlyTenantBillAdvance: values.monthlyTenantBillAdvance,

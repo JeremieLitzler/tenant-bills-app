@@ -9,6 +9,7 @@ const closedOn = new Set<string>()
 const getPeriodFile = vi.fn(async (id: string) => ({
   json: {
     ...validPeriodJson(id),
+    schemaVersion,
     landlordName: 'John and Mary',
     ...(closedOn.has(id) ? { closedOn: '2026-09-12' } : {}),
     months: validPeriodJson(id).months.slice(0, elevenMonths.has(id) ? 11 : monthCount),
@@ -18,6 +19,7 @@ const getPeriodFile = vi.fn(async (id: string) => ({
 
 const putPeriodFile = vi.fn(async () => 'sha')
 let monthCount = 12
+let schemaVersion = 4
 const elevenMonths = new Set<string>()
 
 vi.mock('@/sync/dataLocationCheck', () => ({ throwWhenDataLocationIsWrong: async () => {} }))
@@ -50,6 +52,7 @@ async function mountApp() {
 beforeEach(() => {
   vi.resetModules()
   monthCount = 12
+  schemaVersion = 4
   elevenMonths.clear()
   putPeriodFile.mockClear()
   listPeriodIds.mockReset()
@@ -183,14 +186,20 @@ describe('PeriodList, "Nouvelle période"', () => {
     await wrapper.get('input[name="tenantName"]').setValue('Jane Smith')
     await wrapper.get('input[name="landlordName"]').setValue('John and Mary')
     await wrapper.get('input[name="monthlyTenantBillAdvance"]').setValue('80')
-    await wrapper.get('input[name="startDate"]').setValue('2027-09-15')
+    await wrapper.get('input[name="startDate"]').setValue('2027-09-14')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
     const [id, content, sha, message] = putPeriodFile.mock.calls[0] as unknown as string[]
-    expect([id, sha, message]).toEqual(['2027-2028', undefined, 'data(2027-2028): create period'])
-    expect(JSON.parse(content).landlordName).toBe('John and Mary')
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/periods/2027-2028'))
+    const name = '2027-09-14_2028-09-15'
+    expect([id, sha, message]).toEqual([name, undefined, `data(${name}): create period`])
+    expect(JSON.parse(content)).toMatchObject({
+      schemaVersion: 4,
+      periodName: name,
+      previousPeriodId: '2026-2027',
+      landlordName: 'John and Mary',
+    })
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/periods/${name}`))
   })
 
   it('starts the form with the landlord name of the previous period (#243)', async () => {
@@ -242,13 +251,13 @@ describe('PeriodList, "Nouvelle période"', () => {
     expect(putPeriodFile).not.toHaveBeenCalled()
   })
 
-  it('refuses when the period of the year before has no twelfth month', async () => {
-    elevenMonths.add('2025-2026')
-    listPeriodIds.mockResolvedValue(['2024-2025'])
+  it('points to /upgrade while a period is below schema 4', async () => {
+    schemaVersion = 3
+    listPeriodIds.mockResolvedValue(['2026-2027'])
     const { wrapper } = await mountApp()
     await vi.waitFor(() => expect(button(wrapper).attributes('disabled')).toBeUndefined())
-    await fillAndSubmit(wrapper, '2026-09-15')
-    expect(wrapper.get('[data-testid="toast"]').text()).toContain('douzième mois')
+    await fillAndSubmit(wrapper, '2027-09-14')
+    expect(wrapper.get('[data-testid="toast"]').text()).toContain('/upgrade')
     expect(putPeriodFile).not.toHaveBeenCalled()
   })
 
