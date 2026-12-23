@@ -12,7 +12,11 @@ import PeriodSettings from '@/components/periods/PeriodSettings.vue'
 import PeriodTable from '@/components/periods/PeriodTable.vue'
 import { Button } from '@/components/ui/button'
 import { usePeriod } from '@/composables/usePeriods'
-import { periodLabel } from '@/domain/periodId'
+import {
+  type PeriodFileProblem,
+  SCHEMA_VERSION_2,
+  SCHEMA_VERSION_3,
+} from '@/domain/validatePeriodFile'
 import { fr } from '@/i18n/fr'
 
 const route = useRoute('/periods/[period]/')
@@ -26,6 +30,16 @@ if (import.meta.env.DEV) {
 }
 // The settlement link sits beside the closing button; without that column it stands alone.
 const showsClosing = computed(() => !!period.closeChecks.value && !period.file.value?.closedOn)
+
+// An open v2 or v3 file whose only problem is its version: the upgrade makes it writable.
+function problemText({ code }: PeriodFileProblem) {
+  const version = period.file.value?.schemaVersion
+  return code === 'schema-version' &&
+    period.problems.value.length === 1 &&
+    (version === SCHEMA_VERSION_2 || version === SCHEMA_VERSION_3)
+    ? fr.period.needsUpgrade
+    : fr.period.problems[code]
+}
 </script>
 
 <template>
@@ -50,7 +64,7 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
             ><span aria-hidden="true">&lt;</span> {{ fr.period.back }}</Button
           >
           <h1 class="text-2xl font-semibold">
-            {{ periodLabel(period.file.value?.periodName ?? '') }}
+            {{ period.label.value }}
           </h1>
           <Button
             variant="outline"
@@ -76,7 +90,7 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
             <p>{{ fr.period.readOnlyNotice }}</p>
             <ul class="list-disc pl-6">
               <li v-for="problem in period.problems.value" :key="problem.code">
-                {{ fr.period.problems[problem.code] }}{{ fr.period.atMonths(problem.months) }}
+                {{ problemText(problem) }}{{ fr.period.atMonths(problem.months) }}
               </li>
             </ul>
             <RouterLink

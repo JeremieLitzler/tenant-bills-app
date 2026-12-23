@@ -31,7 +31,7 @@ import {
   type PeriodFile,
   type SectionName,
 } from '@/domain/periodFile'
-import { isPeriodId } from '@/domain/periodId'
+import { isPeriodId, periodLabel, YEAR_SPAN } from '@/domain/periodId'
 import {
   type PeriodFileProblem,
   SCHEMA_VERSION_3,
@@ -51,7 +51,7 @@ import { loadPeriodIdsWithCopy } from '@/sync/loadPeriodList'
 import { addPeriodId, savePeriodIds } from '@/sync/periodListCopy'
 import { readPeriodCopy, savePeriodCopy } from '@/sync/periodCopies'
 import { forgetGonePeriods } from '@/sync/forgetPeriods'
-import { hasPendingPatches, upgradeToV4 } from '@/sync/upgradeToV4'
+import { hasPendingPatches, UpgradeRefusedError, upgradeToV4 } from '@/sync/upgradeToV4'
 
 // "Se déconnecter" confirms with the real count of queued edits.
 useSession().setPendingCountSource(() => pendingCount.value)
@@ -315,9 +315,12 @@ async function loadAllPeriods(): Promise<boolean> {
 // True while the v3 > v4 step runs: the page keeps it mounted as the old periods leave the list.
 const renaming = ref(false)
 
-// "pending": edits wait on this device, nothing was started. Throws UpgradeRefusedError when a file
-// stops the step before any write; any other failure leaves a state the next run finishes.
-async function renamePeriods(): Promise<'done' | 'pending'> {
+// "pending": edits wait on this device, nothing was started. `refused`: the period `id` stopped the
+// step (UpgradeRefusedError). Any other failure throws and leaves a state the next run finishes.
+export type RenameOutcome =
+  'done' | 'pending' | { refused: UpgradeRefusedError['reason']; id: string }
+
+async function renamePeriods(): Promise<RenameOutcome> {
   renaming.value = true
   try {
     if (await hasPendingPatches()) return 'pending'
@@ -329,6 +332,7 @@ async function renamePeriods(): Promise<'done' | 'pending'> {
     })
     return 'done'
   } catch (error) {
+    if (error instanceof UpgradeRefusedError) return { refused: error.reason, id: error.periodId }
     expireOnUnauthorized(error)
     throw error
   } finally {
@@ -340,7 +344,7 @@ async function renamePeriods(): Promise<'done' | 'pending'> {
 // for an id running from one year to the next (2026-2027) or within one year (2026-2026). Any other
 // id has none, so the lookup never reads the period itself. Goes with schema v3.
 function yearBeforeId(id: string): string | undefined {
-  const match = /^(\d{4})-(\d{4})$/.exec(id)
+  const match = YEAR_SPAN.exec(id)
   if (!match) return undefined
   const [from, to] = [Number(match[1]), Number(match[2])]
   return to === from || to === from + 1 ? `${from - 1}-${to - 1}` : undefined
@@ -437,6 +441,8 @@ export function usePeriod(id: MaybeRefOrGetter<string>, { checkRemote = false } 
       return file ? readonly(file) : undefined
     }),
     sha: computed(() => periodEntry.value?.sha),
+    // The readable dates of the loaded period, empty until there is one.
+    label: computed(() => periodLabel(periodEntry.value?.file?.periodName ?? '')),
     // Computed once from the file, read by the views. Undefined without a file, and for a read-only
     // file with malformed month entries (shortcut: any throw means malformed, so no table).
     figures: computed<PeriodFigures | undefined>(() => {

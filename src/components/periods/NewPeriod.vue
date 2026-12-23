@@ -52,6 +52,7 @@ async function submit() {
         twelfth: t.refused,
         overlap: t.overlap,
       }
+      // 'exists' as an error is a deliberate exception to the design system's "a refusal is a warning".
       notify({ level: refusal === 'exists' ? 'error' : 'warning', message: messages[refusal] })
       return
     }
