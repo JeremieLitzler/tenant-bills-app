@@ -31,6 +31,14 @@ function putEvent(payload: Record<string, unknown>) {
   })
 }
 
+function deleteEvent(payload: Record<string, unknown>) {
+  return buildEvent({
+    httpMethod: 'DELETE',
+    headers: { cookie: `gh_token=${ACCESS_TOKEN}` },
+    body: JSON.stringify(payload),
+  })
+}
+
 function sentRequest(fetchStub: ReturnType<typeof stubGithub>) {
   const [url, init] = fetchStub.mock.calls[0] as unknown as [string, RequestInit | undefined]
   return { url, init, body: init?.body ? JSON.parse(String(init.body)) : undefined }
@@ -79,8 +87,8 @@ describe('github-api-proxy, authentication', () => {
     expect(JSON.stringify(response)).not.toContain(ACCESS_TOKEN)
   })
 
-  it('refuses any method but GET and PUT', async () => {
-    const response = expectResponse(await handler(buildEvent({ httpMethod: 'DELETE' }), CONTEXT))
+  it('refuses any method but GET, PUT and DELETE', async () => {
+    const response = expectResponse(await handler(buildEvent({ httpMethod: 'PATCH' }), CONTEXT))
 
     expect(response.statusCode).toBe(405)
   })
@@ -418,4 +426,121 @@ describe('github-api-proxy, meter pictures', () => {
     await handler(picturePut(FILE, jpeg(cap - 4).toString('base64')), CONTEXT)
     expect(fetchStub).toHaveBeenCalledOnce()
   })
+})
+
+describe('github-api-proxy, period names', () => {
+  const jpegContent = Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString('base64')
+
+  it.each(['2026-09-01_2027-08-31', '2026-2027'])(
+    'gets and puts the period file and the picture of %s',
+    async (period) => {
+      for (const path of [
+        `periods/${period}.json`,
+        `period-attachments/${period}/electricity.jpg`,
+      ]) {
+        const fetchStub = stubGithub(200, {})
+
+        const read = expectResponse(await handler(getEvent({ path }), CONTEXT))
+        const write = expectResponse(
+          await handler(putEvent({ path, message: 'm', content: jpegContent }), CONTEXT),
+        )
+
+        expect([read.statusCode, write.statusCode], path).toEqual([200, 200])
+        expect(fetchStub).toHaveBeenCalledTimes(2)
+      }
+
+      const list = stubGithub()
+      await handler(getEvent({ path: `period-attachments/${period}` }), CONTEXT)
+      expect(sentRequest(list).url).toBe(`${BASE}/period-attachments/${period}?ref=develop`)
+    },
+  )
+
+  it.each([
+    'period-attachments/2026-09-01',
+    'period-attachments/2026-09-01-2027-08-31/electricity.jpg',
+    'period-attachments/2026-9-1_2027-8-31/electricity.jpg',
+    'period-attachments/2026-09-01_2027/electricity.jpg',
+    'period-attachments/2026-09-01_2027-08-31/gas.jpg',
+  ])('refuses the malformed name %j', async (path) => {
+    const fetchStub = stubGithub()
+
+    const response = expectResponse(await handler(getEvent({ path }), CONTEXT))
+
+    expect(response.statusCode).toBe(403)
+    expect(fetchStub).not.toHaveBeenCalled()
+  })
+})
+
+describe('github-api-proxy, delete', () => {
+  const removal = (path: string) => deleteEvent({ path, message: 'data: remove', sha: 'abc' })
+
+  it.each(['periods/2026-2027.json', 'period-attachments/2026-2027/electricity.jpg'])(
+    'forwards the delete of the old-form %j with its sha, on the configured branch',
+    async (path) => {
+      const fetchStub = stubGithub(200, {})
+
+      const response = expectResponse(await handler(removal(path), CONTEXT))
+
+      expect(response.statusCode).toBe(200)
+      const { url, init, body } = sentRequest(fetchStub)
+      expect(url).toBe(`${BASE}/${path}`)
+      expect(init?.method).toBe('DELETE')
+      expect(body).toEqual({ message: 'data: remove', sha: 'abc', branch: 'develop' })
+    },
+  )
+
+  it.each([
+    'periods/2026-09-01_2027-08-31.json',
+    'period-attachments/2026-09-01_2027-08-31/electricity.jpg',
+    'README.md',
+    'other/2026-2027.json',
+    'periods',
+    'periods/a.json',
+    'periods/2026-2027',
+    'periods/2026-2027.json/x',
+    'periods/sub/2026-2027.json',
+    'periods/../periods/2026-2027.json',
+    'period-attachments/2026-2027',
+    'period-attachments/2026-2027/gas.jpg',
+  ])('refuses the delete of %j', async (path) => {
+    const fetchStub = stubGithub()
+
+    const response = expectResponse(await handler(removal(path), CONTEXT))
+
+    expect(response.statusCode).toBe(403)
+    expect(fetchStub).not.toHaveBeenCalled()
+  })
+
+  it('refuses a delete for another repo', async () => {
+    const fetchStub = stubGithub()
+
+    const response = expectResponse(
+      await handler(
+        deleteEvent({
+          repo: 'else',
+          path: 'periods/2026-2027.json',
+          message: 'm',
+          sha: 'abc',
+        }),
+        CONTEXT,
+      ),
+    )
+
+    expect(response.statusCode).toBe(403)
+    expect(fetchStub).not.toHaveBeenCalled()
+  })
+
+  it.each([{ message: 'm' }, { message: 'm', sha: '' }, { sha: 'abc' }])(
+    'answers 400 on a delete with only %j',
+    async (fields) => {
+      const fetchStub = stubGithub()
+
+      const response = expectResponse(
+        await handler(deleteEvent({ path: 'periods/2026-2027.json', ...fields }), CONTEXT),
+      )
+
+      expect(response.statusCode).toBe(400)
+      expect(fetchStub).not.toHaveBeenCalled()
+    },
+  )
 })

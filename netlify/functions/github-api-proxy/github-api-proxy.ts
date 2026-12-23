@@ -1,12 +1,14 @@
-// GET/PUT: forwards three operations to the GitHub Contents API of the data repo, with the token
+// GET/PUT/DELETE: forwards operations to the GitHub Contents API of the data repo, with the token
 // from the `gh_token` cookie (docs/environment-variables.md):
 //   GET ?path=periods                      list the periods folder
-//   GET ?path=periods/2026-2027.json       get one period file (content and SHA)
+//   GET ?path=periods/<period>.json        get one period file (content and SHA)
 //   PUT { path, message, content, sha? }   put one period file (no SHA creates it)
+//   DELETE { path, message, sha }          delete a period file or a picture, old names only
 // and, for the meter pictures (ADR 0014):
-//   GET ?path=period-attachments/2026-2027                      list one period's pictures
-//   GET ?path=period-attachments/2026-2027/electricity.jpg      the picture itself, as binary
+//   GET ?path=period-attachments/<period>                       list one period's pictures
+//   GET ?path=period-attachments/<period>/electricity.jpg       the picture itself, as binary
 //   PUT { path: 'period-attachments/<period>/<meter>.jpg', ... } a JPEG of at most 2 MB
+// <period> is `YYYY-MM-DD_YYYY-MM-DD`, or the old `YYYY-YYYY`.
 // Only the repo named by DATA_REPO and paths under `periods/` or those pictures are accepted, and the branch always
 // comes from DATA_BRANCH (`ref` on reads, `branch` on writes): whatever the client sends is ignored.
 // GitHub's 404 and 409 are passed through; a 401 clears the dead token cookie.
@@ -21,8 +23,17 @@ const GITHUB_ACCEPT_HEADER = 'application/vnd.github+json'
 const USER_AGENT = 'tenant-bills-app/1.0'
 const PERIODS_FOLDER = 'periods'
 // Same names as src/domain/meters.ts (the functions do not import from src).
-const ATTACHMENT_PATH =
-  /^period-attachments\/\d{4}-\d{4}(\/(electricity|softened-water|non-softened-water)\.jpg)?$/
+// A period is named by its date span (ADR 0015); the old year pair stays until the upgrade is done.
+const OLD_PERIOD = String.raw`\d{4}-\d{4}`
+const NEW_PERIOD = String.raw`\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}`
+const PICTURE = String.raw`(electricity|softened-water|non-softened-water)\.jpg`
+const ATTACHMENT_PATH = new RegExp(
+  `^period-attachments/(${OLD_PERIOD}|${NEW_PERIOD})(/${PICTURE})?$`,
+)
+// What the upgrade step may remove: the old names, never a current one.
+const DELETABLE_PATH = new RegExp(
+  `^(periods/${OLD_PERIOD}\\.json|period-attachments/${OLD_PERIOD}/${PICTURE})$`,
+)
 const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
@@ -31,12 +42,12 @@ interface WritePayload {
   repo?: string
   path: string
   message: string
-  content: string
+  content?: string
   sha?: string
 }
 
 export const handler: Handler = async (event: HandlerEvent) => {
-  if (event.httpMethod !== 'GET' && event.httpMethod !== 'PUT') {
+  if (!['GET', 'PUT', 'DELETE'].includes(event.httpMethod)) {
     return jsonResponse(405, { error: 'Method not allowed' })
   }
 
@@ -66,7 +77,29 @@ export const handler: Handler = async (event: HandlerEvent) => {
   }
 
   const payload = parseWritePayload(event.body)
-  if (!payload) {
+  if (event.httpMethod === 'DELETE') {
+    if (!payload?.sha) {
+      return jsonResponse(400, { error: 'Missing path, message or sha' })
+    }
+    const refusal =
+      refuseOutsideDataRepo(target, payload.owner, payload.repo, payload.path, false) ??
+      (DELETABLE_PATH.test(payload.path) ? null : jsonResponse(403, { error: 'Path not allowed' }))
+    return (
+      refusal ??
+      forwardWrite(
+        target,
+        accessToken,
+        'DELETE',
+        payload.path,
+        {
+          message: payload.message,
+          sha: payload.sha,
+        },
+        isSecureRequest,
+      )
+    )
+  }
+  if (payload?.content === undefined) {
     return jsonResponse(400, { error: 'Missing path, message or content' })
   }
   const refusal = refuseOutsideDataRepo(target, payload.owner, payload.repo, payload.path, false)
@@ -79,20 +112,27 @@ export const handler: Handler = async (event: HandlerEvent) => {
       return refused
     }
   }
-  const body: Record<string, string> = {
-    message: payload.message,
-    content: payload.content,
-    branch: target.branch,
-  }
+  const body: Record<string, string> = { message: payload.message, content: payload.content }
   if (payload.sha) {
     body.sha = payload.sha
   }
+  return forwardWrite(target, accessToken, 'PUT', payload.path, body, isSecureRequest)
+}
+
+function forwardWrite(
+  target: DataTarget,
+  accessToken: string,
+  method: 'PUT' | 'DELETE',
+  path: string,
+  body: Record<string, string>,
+  isSecureRequest: boolean,
+): Promise<HandlerResponse> {
   return forward(
-    contentsUrl(target, payload.path),
+    contentsUrl(target, path),
     {
-      method: 'PUT',
+      method,
       headers: { ...githubHeaders(accessToken), 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, branch: target.branch }),
     },
     isSecureRequest,
   )
@@ -174,7 +214,7 @@ function parseWritePayload(body: string | null): WritePayload | null {
   if (
     !isString(candidate.path) ||
     !isString(candidate.message) ||
-    !isString(candidate.content) ||
+    !isOptionalString(candidate.content) ||
     !isOptionalString(candidate.sha) ||
     !isOptionalString(candidate.owner) ||
     !isOptionalString(candidate.repo)
