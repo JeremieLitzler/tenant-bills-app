@@ -12,6 +12,7 @@ import PeriodSettings from '@/components/periods/PeriodSettings.vue'
 import PeriodTable from '@/components/periods/PeriodTable.vue'
 import { Button } from '@/components/ui/button'
 import { usePeriod } from '@/composables/usePeriods'
+import { periodLabel } from '@/domain/periodId'
 import { fr } from '@/i18n/fr'
 
 const route = useRoute('/periods/[period]/')
@@ -48,7 +49,9 @@ const showsClosing = computed(() => !!period.closeChecks.value && !period.file.v
           <Button :as="RouterLink" to="/" data-testid="period-back"
             ><span aria-hidden="true">&lt;</span> {{ fr.period.back }}</Button
           >
-          <h1 class="text-2xl font-semibold">{{ period.file.value?.periodName }}</h1>
+          <h1 class="text-2xl font-semibold">
+            {{ periodLabel(period.file.value?.periodName ?? '') }}
+          </h1>
           <Button
             variant="outline"
             data-testid="period-refresh"

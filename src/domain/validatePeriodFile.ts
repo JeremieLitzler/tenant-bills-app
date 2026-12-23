@@ -2,8 +2,11 @@
 // never writes it. Vue-free.
 import { FIELD_CATALOGUE, SUBSCRIPTION_UNITS, TARIFF_MODES } from './periodFile'
 import type { PeriodFile } from './periodFile'
+import { isPeriodId } from './periodId'
 
-export const SUPPORTED_SCHEMA_VERSION = 3
+export const SUPPORTED_SCHEMA_VERSION = 4
+// Still written: nothing upgrades an open one yet (#330), and a new period starts with it until #328.
+export const SCHEMA_VERSION_3 = 3
 // Still read: an open one is read-only until the landlord upgrades it (ADR 0013), a closed one is read as it is.
 export const PREVIOUS_SCHEMA_VERSION = 2
 
@@ -15,6 +18,7 @@ export type PeriodFileProblemCode =
   | 'water-index'
   | 'estimated-keys'
   | 'closed-on'
+  | 'previous-period-id'
   | 'end-before-start'
 
 // `months` names the months at fault ("YYYY-MM", or "#n" for an entry without one); absent for a
@@ -148,6 +152,7 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   const problems: PeriodFileProblem[] = []
   const isReadable =
     raw.schemaVersion === SUPPORTED_SCHEMA_VERSION ||
+    raw.schemaVersion === SCHEMA_VERSION_3 ||
     (raw.schemaVersion === PREVIOUS_SCHEMA_VERSION && raw.closedOn !== undefined)
   if (!isReadable) problems.push({ code: 'schema-version' })
   const badMonths = monthsAtFault(months)
@@ -164,6 +169,11 @@ export function validatePeriodFile(raw: unknown): PeriodFileValidation {
   }
   const closedOn: unknown = raw.closedOn
   if (closedOn !== undefined && !isRealDate(closedOn)) problems.push({ code: 'closed-on' })
+  // Only the form and the self-reference: the other file is not checked.
+  const previous: unknown = raw.previousPeriodId
+  if (previous !== undefined && (!isPeriodId(previous) || previous === raw.periodName)) {
+    problems.push({ code: 'previous-period-id' })
+  }
   const warnings: PeriodFileWarning[] = []
   const badTariff = electricityChoiceAtFault(months, 'tariffMode', TARIFF_MODES)
   if (badTariff.length) warnings.push({ code: 'invalid-tariff-mode', months: badTariff })

@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { usePeriod } from '@/composables/usePeriods'
+import { periodLabel } from '@/domain/periodId'
 import { fr } from '@/i18n/fr'
 
 import ProvisionalNote from './ProvisionalNote.vue'
@@ -67,7 +68,7 @@ const lastMonth = computed(() => columns.value.at(-1)?.month)
         >{{ fr.period.settlement.print }}</Button
       >
       <h1 class="text-2xl font-semibold">
-        {{ fr.period.settlement.title }} {{ period.file.value?.periodName }}
+        {{ fr.period.settlement.title }} {{ periodLabel(period.file.value?.periodName ?? '') }}
         <span data-testid="settlement-state">({{ statement.stateLabel }})</span>
       </h1>
     </div>

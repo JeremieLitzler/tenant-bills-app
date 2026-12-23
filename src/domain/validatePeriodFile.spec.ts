@@ -53,7 +53,7 @@ describe('validatePeriodFile', () => {
   it.each([
     ['older than 2 (schemaVersion 1)', 1],
     ['unknown (0)', 0],
-    ['newer than the app', 4],
+    ['newer than the app', 5],
     ['not an integer', '2'],
   ])('flags a schemaVersion %s but keeps the file', (_label, schemaVersion) => {
     const result = validatePeriodFile({ ...validPeriodJson(), schemaVersion })
@@ -62,12 +62,13 @@ describe('validatePeriodFile', () => {
     expect(result.file).toBeDefined()
   })
 
-  it('flags an open schemaVersion 2 file, not a closed one, and accepts 3', () => {
+  it('flags an open schemaVersion 2 file, not a closed one, and accepts 3 and 4', () => {
     const v2 = { ...validPeriodJson(), schemaVersion: 2 }
 
     expect(problemsOf(v2)).toEqual(['schema-version'])
     expect(problemsOf({ ...v2, closedOn: '2027-09-10' })).toEqual([])
     expect(problemsOf({ ...v2, schemaVersion: 3 })).toEqual([])
+    expect(problemsOf({ ...v2, schemaVersion: 4 })).toEqual([])
   })
 
   it('accepts a period starting in any month, with fewer than twelve months', () => {

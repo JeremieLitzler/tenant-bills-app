@@ -4,7 +4,7 @@ import { splitHeatPumpAnnual } from './heatPumpSplit'
 import { suggestedEndDate } from './initializeMonth'
 import { FIELD_CATALOGUE } from './periodFile'
 import type { MonthEntry, PeriodFile } from './periodFile'
-import { SUPPORTED_SCHEMA_VERSION } from './validatePeriodFile'
+import { SCHEMA_VERSION_3 } from './validatePeriodFile'
 
 export interface NewPeriodValues {
   tenantName: string
@@ -59,7 +59,7 @@ export function newPeriodFile(id: string, values: NewPeriodValues): PeriodFile {
     month.heatPumpMaintenance.billedAmount = splitHeatPumpAnnual(values.heatPumpInvoiceEstimate)[0]
   }
   return {
-    schemaVersion: SUPPORTED_SCHEMA_VERSION,
+    schemaVersion: SCHEMA_VERSION_3,
     periodName: id,
     tenantName: values.tenantName,
     landlordName: values.landlordName,

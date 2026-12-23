@@ -66,6 +66,12 @@ beforeEach(() => {
 })
 
 describe('Situation comptable', () => {
+  it('titles a date-span period with its readable label', async () => {
+    const { wrapper } = await openSettlement((json) => (json.periodName = '2026-09-14_2027-09-12'))
+    expect(wrapper.text()).toContain('14/09/2026 - 12/09/2027')
+    expect(wrapper.text()).not.toContain('2026-09-14_2027-09-12')
+  })
+
   it('shows the months not yet initialised as ghost columns up to twelve', async () => {
     const { wrapper } = await openSettlement((json) => {
       json.months = json.months.slice(0, 4)
@@ -134,8 +140,9 @@ describe('Situation comptable', () => {
   it('says the tenant owes the landlord 0,00 € for a zero balance', async () => {
     // One month's advance equal to the exact tenant shares cancels them.
     const { wrapper, totals } = await openSettlement((json) => {
-      json.months[0].common.tenantBillAdvance = computePeriodFigures(json as never).totals
-        .totalTenantShares!
+      json.months[0].common.tenantBillAdvance = computePeriodFigures(
+        json as never,
+      ).totals.totalTenantShares!
     })
     expect(totals.settlementAmount).toBe(0)
     expect(wrapper.get('[data-testid="settlement-direction"]').text()).toBe(

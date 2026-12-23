@@ -1,5 +1,7 @@
 // Every UI string of the app, in French. A plain object: no i18n library, one language.
 // Components and composables import from here instead of writing text inline.
+import { periodLabel } from '@/domain/periodId'
+
 const frList = new Intl.ListFormat('fr', { type: 'conjunction' })
 
 export const fr = {
@@ -106,13 +108,14 @@ export const fr = {
         heatPumpInvoiceEstimate: "L'estimation de la pompe à chaleur doit être de 0 ou plus.",
         startDate: 'La date de début doit être une date valide.',
       },
-      exists: (id: string) => `La période ${id} existe déjà : elle est laissée inchangée.`,
+      exists: (id: string) =>
+        `La période ${periodLabel(id)} existe déjà : elle est laissée inchangée.`,
       failed: 'Impossible de créer la période. Merci de réessayer.',
     },
   },
   period: {
     loading: 'Chargement de la période…',
-    notFound: (id: string) => `La période ${id} est introuvable.`,
+    notFound: (id: string) => `La période ${periodLabel(id)} est introuvable.`,
     back: 'Retour',
     retry: 'Réessayer',
     error: 'Impossible de charger la période. Merci de réessayer.',
@@ -142,7 +145,9 @@ export const fr = {
       button: 'Imprimer',
       back: 'Retour à la situation comptable',
       title: 'Bilan de consommation et charges',
-      documentTitle: (period: string) => `Bilan de consommation et charges - ${period}`,
+      // The saved PDF takes this title as its file name: no slash.
+      documentTitle: (period: string) =>
+        `Bilan de consommation et charges - ${periodLabel(period).replaceAll('/', '-')}`,
       from: 'Du',
       to: 'Au',
       tenant: 'Locataire',
@@ -351,6 +356,8 @@ export const fr = {
       'water-index': "Un index du compte d'eau n'est pas un nombre entier.",
       'estimated-keys': "La liste des valeurs estimées d'un mois est mal formée.",
       'closed-on': 'La date de clôture est mal formée.',
+      'previous-period-id':
+        "L'identifiant de la période précédente (previousPeriodId) est mal formé ou désigne la période elle-même.",
       'end-before-start':
         'La date de début du mois ne peut pas être plus avancée que la date de fin de mois.',
     },
@@ -377,9 +384,9 @@ export const fr = {
         : 'Une période ouverte doit être mise à jour vers le nouveau format de fichier.',
     bannerLink: 'Mettre à jour',
     list: (ids: string[]) =>
-      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids)} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
+      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids.map(periodLabel))} ${ids.length > 1 ? 'sont' : 'est'} à mettre à jour vers le nouveau format de fichier.`,
     notUpgradable: (ids: string[]) =>
-      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids)} ne ${ids.length > 1 ? 'peuvent' : 'peut'} pas encore être mise${ids.length > 1 ? 's' : ''} à jour : le fichier a un autre problème, à corriger d'abord (voir la page de la période).`,
+      `${ids.length > 1 ? 'Les périodes' : 'La période'} ${frList.format(ids.map(periodLabel))} ne ${ids.length > 1 ? 'peuvent' : 'peut'} pas encore être mise${ids.length > 1 ? 's' : ''} à jour : le fichier a un autre problème, à corriger d'abord (voir la page de la période).`,
     button: 'Mettre à jour',
     upToDate: 'Toutes les périodes sont à jour',
     backHome: 'Retour à la liste des périodes',

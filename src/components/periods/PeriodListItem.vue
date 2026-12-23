@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import IconTriangleAlert from '@/components/icons/IconTriangleAlert.vue'
 import { usePeriod } from '@/composables/usePeriods'
+import { periodLabel } from '@/domain/periodId'
 import { periodStatus } from '@/domain/periodState'
 import { fr } from '@/i18n/fr'
 
@@ -97,7 +98,7 @@ const balance = computed(() => {
       <h2 class="text-lg font-semibold">
         <!-- Stretched link: the ::after covers the card; the warning button sits above it (z-10) -->
         <RouterLink :to="`/periods/${id}`" class="after:absolute after:inset-0">{{
-          id
+          periodLabel(id)
         }}</RouterLink>
       </h2>
       <span

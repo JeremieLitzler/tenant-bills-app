@@ -31,6 +31,7 @@ import {
   type PeriodFile,
   type SectionName,
 } from '@/domain/periodFile'
+import { isPeriodId } from '@/domain/periodId'
 import { type PeriodFileProblem, validatePeriodFile } from '@/domain/validatePeriodFile'
 import {
   type DataCause,
@@ -125,7 +126,7 @@ async function loadPeriodIds(): Promise<void> {
 // JSON that is not shaped like a period file is an `error`.
 async function loadPeriod(id: string, checkRemote = false): Promise<void> {
   // A malformed id is not found at once: no call to the proxy (#219).
-  if (!/^\d{4}-\d{4}$/.test(id)) {
+  if (!isPeriodId(id)) {
     periodEntries.value[id] = entryWith('not-found')
     return
   }
@@ -269,11 +270,10 @@ async function upgradePeriods(copiesByPeriod: Record<string, EstimateCopies>): P
   await drainQueued()
 }
 
-// The previous period's id: the same form one year earlier, for an id running from one year to the
-// next (2026-2027) or within one year (2026-2026). Any other id has none, so the lookup never
-// reads the period itself. shortcut: the id format is the only link between periods; upgrade
-// when the file carries its predecessor.
-function previousPeriodId(id: string): string | undefined {
+// The fallback for a file without `previousPeriodId` (schema v3): the same form one year earlier,
+// for an id running from one year to the next (2026-2027) or within one year (2026-2026). Any other
+// id has none, so the lookup never reads the period itself. Goes with schema v3.
+function yearBeforeId(id: string): string | undefined {
   const match = /^(\d{4})-(\d{4})$/.exec(id)
   if (!match) return undefined
   const [from, to] = [Number(match[1]), Number(match[2])]
@@ -282,8 +282,8 @@ function previousPeriodId(id: string): string | undefined {
 
 // The previous period's twelfth month, for the estimate: undefined when that period does not exist
 // (the estimate then falls back to this period's eleventh month). Any other failure throws.
-async function readPreviousTwelfth(id: string): Promise<MonthEntry | undefined> {
-  const previous = previousPeriodId(id)
+async function readPreviousTwelfth(id: string, file: PeriodFile): Promise<MonthEntry | undefined> {
+  const previous = file.previousPeriodId ?? yearBeforeId(id)
   if (!previous) return undefined
   try {
     return validatePeriodFile((await getPeriodFile(previous)).json).file?.months[MAX_MONTHS - 1]
@@ -301,7 +301,7 @@ async function initializeNextMonth(id: string): Promise<void> {
   if (!file) return
   let previousTwelfth: MonthEntry | undefined
   try {
-    if (file.months.length === MAX_MONTHS - 1) previousTwelfth = await readPreviousTwelfth(id)
+    if (file.months.length === MAX_MONTHS - 1) previousTwelfth = await readPreviousTwelfth(id, file)
   } catch {
     useToasts().notify({ level: 'error', message: fr.period.initializeMonth.failed })
     return
@@ -463,7 +463,7 @@ export function usePeriod(id: MaybeRefOrGetter<string>, { checkRemote = false } 
 
 // The year-before period of a new period id (#81, after #110): true when it exists and has no twelfth month yet, so the new period is refused.
 async function previousBlocksNew(id: string): Promise<boolean> {
-  const previous = previousPeriodId(id)
+  const previous = yearBeforeId(id)
   if (!previous) return false
   try {
     const file = validatePeriodFile((await getPeriodFile(previous)).json).file

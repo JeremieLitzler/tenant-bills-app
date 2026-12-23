@@ -13,6 +13,7 @@ import { usePeriod } from '@/composables/usePeriods'
 import { useMeterPhotos } from '@/composables/useMeterPhotos'
 import { useOnline } from '@/composables/useOnline'
 import { METERS } from '@/domain/meters'
+import { periodLabel } from '@/domain/periodId'
 import { fr } from '@/i18n/fr'
 
 import { formatValue } from './periodLines'
@@ -221,7 +222,7 @@ onBeforeUnmount(() => {
         class="mx-auto max-w-xl py-8 text-center text-2xl font-semibold"
         data-testid="letter-title"
       >
-        {{ fr.period.print.title }} {{ name }} ({{ statement.stateLabel }})
+        {{ fr.period.print.title }} {{ periodLabel(name ?? '') }} ({{ statement.stateLabel }})
       </h1>
       <p v-if="dates.complete" data-testid="letter-dates">
         <strong>{{ fr.period.print.from }} :</strong> {{ dates.from }}

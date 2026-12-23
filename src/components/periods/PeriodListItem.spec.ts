@@ -200,3 +200,15 @@ describe('PeriodListItem', () => {
     expect(w.get('a').attributes('href')).toBe('/periods/2026-2027')
   })
 })
+
+describe('PeriodListItem title', () => {
+  it('shows a date-span id as a readable label, linked by its id', () => {
+    const w = mount(PeriodListItem, {
+      props: { id: '2026-09-14_2027-09-12' },
+      global: { plugins: [router] },
+    })
+    const link = w.get('h2 a')
+    expect(link.text()).toBe('14/09/2026 - 12/09/2027')
+    expect(link.attributes('href')).toBe('/periods/2026-09-14_2027-09-12')
+  })
+})
